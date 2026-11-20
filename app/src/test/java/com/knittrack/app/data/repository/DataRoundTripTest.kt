@@ -380,4 +380,48 @@ class DataRoundTripTest {
         updatedAt = 200L,
         syncStatus = SyncStatus.PENDING
     )
+
+    /**
+     * Регрессия триггера D: импорт старого бэкапа (v1.2) с `currentStitch > 0`,
+     * но без `currentPatternRowId`, не должен падать с SQLiteConstraintException.
+     *
+     * Старый формат хранил `currentStitch` независимо, новый — требует
+     * `currentPatternRowId != null` при `currentStitch > 0` (триггер
+     * `trg_progress_check_*`). `withoutPatternLink()` теперь обнуляет
+     * `currentStitch` — импорт проходит, stitch сбрасывается в 0.
+     */
+    @Test
+    fun importOldBackupWithCurrentStitchDoesNotFail() = runTest(UnconfinedTestDispatcher()) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dest = openDb(context)
+        try {
+            // Ручной бэкап со старой версией и currentStitch > 0
+            val oldJson = """
+                {
+                  "version": "1.2",
+                  "projects": [
+                    {
+                      "id": 1, "name": "Старый", "category": "KNITTING",
+                      "createdAt": 1000, "updatedAt": 2000,
+                      "totalTimeSeconds": 0, "totalRows": 0,
+                      "currentStitch": 5, "syncStatus": "PENDING"
+                    }
+                  ],
+                  "sessions": []
+                }
+            """.trimIndent()
+
+            val result = importer(dest).importFrom(oldJson.byteInputStream())
+
+            assertTrue("Expected Success, got $result", result is Result.Success)
+
+            val project = dest.projectDao().getProjectById(1L)?.toDomain()
+            assertNotNull(project)
+            assertEquals(0, project?.currentStitch?.value)
+            assertEquals(null, project?.patternId)
+            assertEquals(null, project?.currentPatternRowId)
+        } finally {
+            dest.close()
+        }
+    }
 }

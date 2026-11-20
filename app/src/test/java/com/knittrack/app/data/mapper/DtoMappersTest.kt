@@ -238,4 +238,52 @@ class DtoMappersTest {
         assertTrue(dto.patternRepeats.isEmpty())
         assertTrue(dto.patternOperations.isEmpty())
     }
+
+    /**
+     * `withoutPatternLink()` обнуляет `currentStitch`. Без этого импорт
+     * старого бэкапа (v1.2) с `currentStitch > 0` падает на триггере D
+     * (`current_stitch > 0 AND current_pattern_row_id IS NULL`).
+     */
+    @Test
+    fun withoutPatternLink_resetsCurrentStitch() {
+        val dto = ProjectDto(
+            id = 1L, name = "Свитер", category = Category.KNITTING.name,
+            createdAt = 1000L, updatedAt = 2000L,
+            totalTimeSeconds = 100L, totalRows = 10,
+            currentStitch = 5, currentPatternRowId = 42L, patternId = 7L,
+            syncStatus = SyncStatus.SYNCED.name
+        )
+
+        val sanitized = dto.withoutPatternLink()
+
+        assertEquals(0, sanitized.currentStitch)
+        assertEquals(null, sanitized.patternId)
+        assertEquals(null, sanitized.currentPatternRowId)
+    }
+
+    /**
+     * `withoutPatternLink()` не трогает остальные поля проекта
+     * (id, name, totals, created_at).
+     */
+    @Test
+    fun withoutPatternLink_doesNotTouchOtherFields() {
+        val dto = ProjectDto(
+            id = 1L, name = "Свитер", category = Category.KNITTING.name,
+            createdAt = 1000L, updatedAt = 2000L,
+            totalTimeSeconds = 100L, totalRows = 10,
+            currentStitch = 5, currentPatternRowId = 42L, patternId = 7L,
+            syncStatus = SyncStatus.SYNCED.name
+        )
+
+        val sanitized = dto.withoutPatternLink()
+
+        assertEquals(dto.id, sanitized.id)
+        assertEquals(dto.name, sanitized.name)
+        assertEquals(dto.category, sanitized.category)
+        assertEquals(dto.createdAt, sanitized.createdAt)
+        assertEquals(dto.updatedAt, sanitized.updatedAt)
+        assertEquals(dto.totalTimeSeconds, sanitized.totalTimeSeconds)
+        assertEquals(dto.totalRows, sanitized.totalRows)
+        assertEquals(dto.syncStatus, sanitized.syncStatus)
+    }
 }

@@ -104,5 +104,9 @@ fun SessionDto.toDomain(): Session = Session(
  */
 fun ProjectDto.withoutPatternLink(): ProjectDto = copy(
     patternId = null,
-    currentPatternRowId = null
+    currentPatternRowId = null,
+    // Триггер D (v8) блокирует current_stitch > 0 при current_pattern_row_id IS NULL.
+    // Старый бэкап (v1.2) хранил currentStitch, но не currentPatternRowId —
+    // без сброса stitch импорт падал бы с SQLiteConstraintException.
+    currentStitch = 0
 )
