@@ -410,6 +410,34 @@ class TimerServiceImplTest {
         }
     }
 
+    /**
+     * Reboot в состоянии PAUSED: `sessionStartElapsed > nowElapsed` делает
+     * снимок невалидным независимо от state → clear и IDLE.
+     */
+    @Test
+    fun restoreFromSnapshotPausedRebootClearsAndStaysIdle() = runTest(testDispatcher) {
+        val localRepo = FakeSettingsRepository()
+        localRepo.setSnapshot(
+            TimerSnapshot(
+                state = TimerState.PAUSED,
+                sessionStartTime = 1_000L,
+                sessionStartElapsed = 200_000L,
+                totalPausedDuration = 0L,
+                lastPauseElapsed = 250_000L
+            )
+        )
+        fakeTime.elapsedMillis = 100_000L
+        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
+        try {
+            advanceTimeBy(1L)
+            assertEquals(TimerState.IDLE, manager.state.value)
+            assertEquals(0L, manager.elapsedTime.value)
+            assertNull(localRepo.snapshot)
+        } finally {
+            manager.reset()
+        }
+    }
+
     /** start() сохраняет snapshot в SettingsRepository (async). */
     @Test
     fun startSavesSnapshot() = runTimerTest {
