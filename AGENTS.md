@@ -25,5 +25,5 @@
 - НИКОГДА не делай `git add .` или `git add -u`. Только явный список файлов.
 - Коммиты ТОЛЬКО на русском языке (формат: `тип(scope): тема` + тело).
 - Для файлов из `AppDatabase.kt`, `AppErrorMapper.kt`, `di/*Module.kt` и `Result.kt` — обязателен тег `[Owner-approved: <файл>]` в коммите.
-- Сборка ТОЛЬКО через: `cmd.exe /c "cd C:\Users\decilya\projects\KnitTrac && gradlew.bat test detekt --console=plain"`.
+- Сборка ТОЛЬКО через: `cmd.exe /c "cd C:\Users\decilya\projects\KnitTrac && .\gradlew.bat test detekt --console=plain"`.
 - `--no-verify` запрещён. Если hook упал — фиксить.
