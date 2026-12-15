@@ -17,7 +17,6 @@ import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.repository.BackupRepository
 import javax.inject.Inject
-import javax.inject.Singleton
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.model.PatternRepeatWithId
 import com.knittrack.app.domain.model.PatternRowWithId
@@ -25,7 +24,6 @@ import com.knittrack.app.domain.model.PatternRowWithId
 /**
  * Реализация [BackupRepository] на базе Room.
  */
-@Singleton
 class BackupRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val projectDao: ProjectDao,

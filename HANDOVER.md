@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** см. `git log --oneline -1`, `git status --short`.
-**Тесты:** 529 уникальных, 0 failures. Detekt: 0.
+**Тесты:** 530 уникальных, 0 failures. Detekt: 0.
 
 ---
 
@@ -1597,3 +1597,4 @@ ViewModel с >4 зависимостями — кандидат на деком�
 - **P2-1 (`8e9a279`):** `withoutPatternLink()` обнуляет `currentStitch` (триггер D). Уже в HEAD, повторно не делался.
 - **P2-2 (шаг 1/3):** `TimerServiceImpl.saveSnapshot()` логирует `Result.Error` из `saveTimerSnapshot` через `Timber.e` (причина + `ErrorCode`). Контракт `Unit` не изменён. `FakeSettingsRepository.saveFailure` — эмуляция сбоя. +1 тест `saveSnapshotFailureIsLoggedAsError`. Тесты 527 → 528, Detekt 0.
 - **P3-2 (шаг 2/3):** тест `restoreFromSnapshotPausedRebootClearsAndStaysIdle` — reboot в PAUSED очищает снимок и оставляет IDLE. Продакшн-код не менялся (`isReboot` не зависит от state), поэтому тест зелёный сразу: фиксирует поведение, красной фазы нет. Тесты 528 → 529, Detekt 0.
+- **P3-1 (шаг 3/3):** снят `@Singleton` с `BackupRepositoryImpl` (PHILOSOPHY §9). `RepositoryModule.bindBackupRepository` уже был `@Binds @Singleton` — модуль не менялся. Тест `BackupRepositoryImplTest.implementationIsNotAnnotatedWithSingleton` (reflection). Закрывает пункт `@Singleton` на `BackupRepositoryImpl` из TECHDEBT-списка. Тесты 529 → 530, Detekt 0.
