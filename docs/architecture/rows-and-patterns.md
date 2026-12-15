@@ -336,7 +336,7 @@ NEW.current_pattern_row_id != OLD.current_pattern_row_id` пропускает
 
 - ТЗ v8.0 §3.1 — инварианты прогресса.
 - `.cursorrules §1 п.2` — VO вместо примитивов.
-- `HANDOVER.md §24` — статус проекта.
+- `HANDOVER.md §3` — статус проекта и план.
 - `docs/architecture/vo-pattern.md` — VO-паттерн (создан ранее).
 - Профильные руководства по чтению схем (DROPS, DMC и др.) — общая практика;
   в KnitTrack семантика `rowNumber` как идентификатора definition-позиции
