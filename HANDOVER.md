@@ -1078,7 +1078,30 @@ gradle/libs.versions.toml — НЕ существует.
 
 **Закрыто (сессии 18.11 и 15.12.2026):** P1 «Импорт идемпотентен» (`70c4e8f`, `99d6517`), P2 «Таймер-персистентность» (шаги 1/3–3/3), `withoutPatternLink` + `currentStitch` (`8e9a279`), логирование ошибки `saveTimerSnapshot` (`f78e3bb`), тест reboot в PAUSED (`3d2170d`), снят `@Singleton` с `BackupRepositoryImpl` (`bc21fbd`). Детали — §15.
 
-**Следующий шаг:** выбор из `TECHDEBT.md` §«Текущий техдолг»: P2 UNIQUE `(pattern_id, row_number)` fail-fast (типизированный `ImportConflict`), P2 D-инвариант в Domain. Перед стартом — recon целевых файлов, план в 3 фазы (разведка → проектирование → STOP).
+**Закрыто также:** P2 remap id при импорте, вариант A (`093fd49`).
+
+**План на будущее** (по приоритету; перед каждым пунктом — recon целевых файлов, план в 3 фазы: разведка → проектирование → STOP; статус устаревших пунктов в `TECHDEBT.md` сверять с кодом):
+
+*Этап 1. P2, риски импорта*
+1. UNIQUE `(pattern_id, row_number)` fail-fast: типизированный `ErrorCode.ImportConflict`, строки EN/RU, UI-диалог «Конфликт рядов, обновите бэкап». Вероятно затронет `ErrorCode`/`AppErrorMapper`/`Result.kt` — нужен тег `[Owner-approved: <файл>]`.
+2. D-инвариант (`stitch > 0 → row != null`) в Domain (`Project.markRow` / `ProgressService`): сейчас защищён только триггером БД.
+
+*Этап 2. P2, качество и надёжность*
+3. Инфраструктура Compose-тестов (`createComposeRule` + Robolectric): разблокирует `TimerScreen` permission flow (P1-5), `ProjectsListScreen`, `PatternEditorScreenTest`, sheet и `CreatePatternDialog`.
+4. `TimerForegroundService` без unit-теста (Robolectric `ServiceController`); мелочи P3-A (лишний `startService(ACTION_STOP)`), P3-B (`00:00:00` на паузе после рестарта).
+5. Тест полного пути миграций v5→v10; дополнить `ProjectRepositoryImplRoomTest` (`getAllProjects`, `updateProjectProgress(rowId = null)`).
+6. Производительность: `ProgressService.markNextRow` грузит схему 3 раза на клик, `MarkRowUseCase` дублирует загрузку, `getOperationsForRow` грузит legend на каждый вызов.
+7. `PatternCanvas`: конфликт жестов (`awaitEachGesture` + `touchSlop`).
+
+*Этап 3. P1/P2, архитектура (нужен отдельный дизайн)*
+8. `AppDatabase` God Class (статус сверить с кодом), `Pattern`/`Project` God Aggregate, `PatternDirection` по OCP.
+
+*Этап 4. P3 и подготовка к релизу*
+9. Мёртвая таблица `project_progress`: удалить (миграция v11) или реализовать запись.
+10. Перед Google Play: переименовать пакет `com.knittrackk.app`, property для FGS `specialUse` (TD-PT-14), ручная проверка PDF-экспорта, скриншоты и описание.
+11. Мелочи: дубли SQL-триггеров (`MIGRATION_8_9` / `onCreate`), чистка detekt baseline, настройки DataStore в бэкап, accessibility-иконка списка операций, lazy-load операций на Canvas, стабильный UUID схемы в бэкапе (формат 1.4) для устойчивого remap.
+
+*Окружение:* pre-commit хук работает из WSL (`wsl.exe -e bash -lc 'git commit ...'`); при `NoDefaultCurrentDirectoryInExePath=1` хук и AGENTS.md используют `.\gradlew.bat`.
 
 ---
 
