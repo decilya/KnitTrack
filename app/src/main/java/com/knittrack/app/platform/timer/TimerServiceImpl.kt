@@ -211,7 +211,12 @@ class TimerServiceImpl @Inject constructor(
         }
     }
 
-    /** Сохраняет текущее состояние в [SettingsRepository] (async). */
+    /**
+     * Сохраняет текущее состояние в [SettingsRepository] (async).
+     *
+     * Ошибка сохранения логируется через `Timber.e`; контракт метода
+     * не меняется — таймер продолжает работать в памяти.
+     */
     private fun saveSnapshot() {
         val snapshot = TimerSnapshot(
             state = _state.value,
@@ -220,6 +225,10 @@ class TimerServiceImpl @Inject constructor(
             totalPausedDuration = totalPausedDuration,
             lastPauseElapsed = lastPauseElapsed
         )
-        scope.launch { settingsRepository.saveTimerSnapshot(snapshot) }
+        scope.launch {
+            settingsRepository.saveTimerSnapshot(snapshot).onError { error ->
+                Timber.e(error.cause, "Не удалось сохранить снимок таймера: %s", error.code)
+            }
+        }
     }
 }

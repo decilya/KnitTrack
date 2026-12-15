@@ -27,8 +27,13 @@ class FakeSettingsRepository : SettingsRepository {
 
     override val timerSnapshotFlow: Flow<TimerSnapshot?> = _timerSnapshot.asStateFlow()
 
-    override suspend fun saveTimerSnapshot(snapshot: TimerSnapshot) = Result.Success(Unit).also {
+    /** Если задан — [saveTimerSnapshot] вернёт эту ошибку, не меняя снимок (эмуляция сбоя DataStore). */
+    var saveFailure: AppError? = null
+
+    override suspend fun saveTimerSnapshot(snapshot: TimerSnapshot): Result<Unit> {
+        saveFailure?.let { return Result.Error(it) }
         _timerSnapshot.value = snapshot
+        return Result.Success(Unit)
     }
 
     override suspend fun clearTimerSnapshot() = Result.Success(Unit).also {

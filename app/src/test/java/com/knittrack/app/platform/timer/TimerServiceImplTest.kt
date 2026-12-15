@@ -1,5 +1,6 @@
 package com.knittrack.app.platform.timer
 
+import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.FakeSettingsRepository
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.domain.model.TimerSnapshot
@@ -13,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import timber.log.Timber
 
 /**
  * Юнит-тесты для [TimerServiceImpl].
@@ -416,6 +418,34 @@ class TimerServiceImplTest {
         val s = fakeRepo.snapshot
         assertEquals(TimerState.RUNNING, s?.state)
         assertEquals(FakeTimeProvider.INITIAL_WALL_MILLIS, s?.sessionStartTime)
+    }
+
+    /**
+     * Сбой сохранения снимка не глотается молча: [Result.Error] из
+     * `saveTimerSnapshot` логируется через `Timber.e`. Состояние таймера
+     * при этом не меняется.
+     */
+    @Test
+    fun saveSnapshotFailureIsLoggedAsError() = runTimerTest {
+        val errors = mutableListOf<Throwable?>()
+        val tree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority == android.util.Log.ERROR) errors += t
+            }
+        }
+        Timber.plant(tree)
+        try {
+            val failure = RuntimeException("disk full")
+            fakeRepo.saveFailure = AppError.IoError(failure)
+
+            timerManager.start()
+            advanceTimeBy(1L)
+
+            assertEquals(listOf<Throwable?>(failure), errors)
+            assertEquals(TimerState.RUNNING, timerManager.state.value)
+        } finally {
+            Timber.uproot(tree)
+        }
     }
 
     /** reset() очищает snapshot (async). */
