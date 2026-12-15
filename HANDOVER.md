@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** см. `git log --oneline -1`, `git status --short`.
-**Тесты:** 530 уникальных, 0 failures. Detekt: 0.
+**Тесты:** 532 уникальных, 0 failures. Detekt: 0.
 
 ---
 
@@ -1078,7 +1078,7 @@ gradle/libs.versions.toml — НЕ существует.
 
 **Закрыто (сессии 18.11 и 15.12.2026):** P1 «Импорт идемпотентен» (`70c4e8f`, `99d6517`), P2 «Таймер-персистентность» (шаги 1/3–3/3), `withoutPatternLink` + `currentStitch` (`8e9a279`), логирование ошибки `saveTimerSnapshot` (`f78e3bb`), тест reboot в PAUSED (`3d2170d`), снят `@Singleton` с `BackupRepositoryImpl` (`bc21fbd`). Детали — §15.
 
-**Следующий шаг:** выбор из `TECHDEBT.md` §«Текущий техдолг»: P2 remap id при импорте, P2 UNIQUE `(pattern_id, row_number)` fail-fast (типизированный `ImportConflict`), P2 D-инвариант в Domain. Перед стартом — recon целевых файлов, план в 3 фазы (разведка → проектирование → STOP).
+**Следующий шаг:** выбор из `TECHDEBT.md` §«Текущий техдолг»: P2 UNIQUE `(pattern_id, row_number)` fail-fast (типизированный `ImportConflict`), P2 D-инвариант в Domain. Перед стартом — recon целевых файлов, план в 3 фазы (разведка → проектирование → STOP).
 
 ---
 
@@ -1596,3 +1596,4 @@ ViewModel с >4 зависимостями — кандидат на деком�
 - **P2-2 (шаг 1/3):** `TimerServiceImpl.saveSnapshot()` логирует `Result.Error` из `saveTimerSnapshot` через `Timber.e` (причина + `ErrorCode`). Контракт `Unit` не изменён. `FakeSettingsRepository.saveFailure` — эмуляция сбоя. +1 тест `saveSnapshotFailureIsLoggedAsError`. Тесты 527 → 528, Detekt 0.
 - **P3-2 (шаг 2/3):** тест `restoreFromSnapshotPausedRebootClearsAndStaysIdle` — reboot в PAUSED очищает снимок и оставляет IDLE. Продакшн-код не менялся (`isReboot` не зависит от state), поэтому тест зелёный сразу: фиксирует поведение, красной фазы нет. Тесты 528 → 529, Detekt 0.
 - **P3-1 (шаг 3/3):** снят `@Singleton` с `BackupRepositoryImpl` (PHILOSOPHY §9). `RepositoryModule.bindBackupRepository` уже был `@Binds @Singleton` — модуль не менялся. Тест `BackupRepositoryImplTest.implementationIsNotAnnotatedWithSingleton` (reflection). Закрывает пункт `@Singleton` на `BackupRepositoryImpl` из TECHDEBT-списка. Тесты 529 → 530, Detekt 0.
+- **P2 remap id (шаг 4/4, вариант A):** импорт бэкапа с другого устройства при коллизии `patterns.id` / `pattern_rows.id`. `PatternDao.upsertPatterns` / `upsertRows` возвращают `Map<Long, Long>` переназначенных id: нет локальной записи — INSERT с id из бэкапа; та же схема (id + name + technique + direction) / тот же ряд той же схемы — UPDATE; чужая — INSERT с новым id. `BackupRepository.savePatternsBatch` / `savePatternRowsBatch` возвращают эту карту. `DataImporterImpl`: visitor вынесен в `RemappingImportVisitor`, переписывает `patternId` (ряды, символы, раппорты, проекты) и `patternRowId` (операции, `currentPatternRowId`). Идемпотентность повторного импорта сохранена. Ограничение — в `TECHDEBT.md`. +2 теста `ImportIdCollisionTest`. Тесты 530 → 532, Detekt 0.

@@ -16,13 +16,21 @@ import com.knittrack.app.domain.model.PatternRowWithId
  */
 interface BackupRepository {
     suspend fun <T> withTransaction(block: suspend () -> T): T
-    suspend fun savePatternsBatch(patterns: List<Pattern>)
     /**
-     * Сохраняет батч рядов схем вместе с их patternId.
+     * Сохраняет батч схем. Если локальная схема с тем же id — другая
+     * (бэкап с другого устройства), схема из бэкапа получает новый id.
+     *
+     * @return Карта «id в бэкапе → новый id» только для переназначенных схем.
+     */
+    suspend fun savePatternsBatch(patterns: List<Pattern>): Map<Long, Long>
+    /**
+     * Сохраняет батч рядов схем вместе с их patternId. Ряд, чей id занят
+     * рядом другой схемы, получает новый id.
      *
      * @param rows Список пар (patternId, row).
+     * @return Карта «id в бэкапе → новый id» только для переназначенных рядов.
      */
-    suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>)
+    suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>): Map<Long, Long>
     suspend fun saveSymbolsBatch(symbols: List<Symbol>)
     /**
      * Сохраняет батч раппортов схем вместе с их patternId.

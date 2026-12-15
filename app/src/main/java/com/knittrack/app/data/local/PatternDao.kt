@@ -45,26 +45,42 @@ interface PatternDao {
     /**
      * Вставка схемы. ABORT при конфликте по PK.
      * Используется только внутри [upsertPatterns].
+     *
+     * @return rowId вставленной схемы (при `id = 0` — сгенерированный).
      */
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertPatternOrThrow(pattern: PatternEntity)
+    suspend fun insertPatternOrThrow(pattern: PatternEntity): Long
 
     /** Обновление схемы по PK. @return количество затронутых строк. */
     @Update
     suspend fun updatePattern(pattern: PatternEntity): Int
 
     /**
-     * Upsert списка схем для импорта (UPDATE по PK; при 0 — INSERT ABORT).
+     * Upsert списка схем для импорта с remap id при коллизии.
+     *
+     * - Локальной схемы с таким id нет — INSERT с id из бэкапа.
+     * - Есть и это та же схема ([hasSameIdentityAs]) — UPDATE по PK.
+     * - Есть, но это другая схема (бэкап с другого устройства) — INSERT
+     *   с новым сгенерированным id; локальная схема не затрагивается.
      *
      * Не использует DELETE, поэтому не срабатывают FK CASCADE
      * (pattern_rows, symbols, pattern_repeats) и SET NULL
      * (projects.pattern_id, projects.current_pattern_row_id).
+     *
+     * @return Карта «id в бэкапе → новый id» только для переназначенных схем.
      */
     @Transaction
-    suspend fun upsertPatterns(patterns: List<PatternEntity>) {
+    suspend fun upsertPatterns(patterns: List<PatternEntity>): Map<Long, Long> {
+        val remapped = mutableMapOf<Long, Long>()
         for (p in patterns) {
-            if (updatePattern(p) == 0) insertPatternOrThrow(p)
+            val local = getPatternById(p.id)
+            when {
+                local == null -> insertPatternOrThrow(p)
+                local.hasSameIdentityAs(p) -> updatePattern(p)
+                else -> remapped[p.id] = insertPatternOrThrow(p.copy(id = 0L))
+            }
         }
+        return remapped
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -73,26 +89,45 @@ interface PatternDao {
     /**
      * Вставка ряда. ABORT при конфликте по PK или по UNIQUE
      * (pattern_id, row_number). Используется только внутри [upsertRows].
+     *
+     * @return rowId вставленного ряда (при `id = 0` — сгенерированный).
      */
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertRowOrThrow(row: PatternRowEntity)
+    suspend fun insertRowOrThrow(row: PatternRowEntity): Long
+
+    /** Схема-владелец ряда или `null`, если ряда с таким id нет. */
+    @Query("SELECT pattern_id FROM pattern_rows WHERE id = :rowId")
+    suspend fun getRowPatternId(rowId: Long): Long?
 
     /** Обновление ряда по PK. @return количество затронутых строк. */
     @Update
     suspend fun updateRow(row: PatternRowEntity): Int
 
     /**
-     * Upsert списка рядов для импорта (UPDATE по PK; при 0 — INSERT ABORT).
+     * Upsert списка рядов для импорта с remap id при коллизии.
+     *
+     * - Ряда с таким id нет — INSERT с id из бэкапа.
+     * - Ряд есть в той же схеме — UPDATE по PK.
+     * - Ряд с этим id принадлежит другой схеме — INSERT с новым id.
      *
      * Если локальная схема перестроена (D&D-reorder) и UNIQUE
      * (pattern_id, row_number) конфликтует с бэкапом — импорт
      * откатывается целиком. Осознанный fail-fast вместо тихой потери.
+     *
+     * @return Карта «id в бэкапе → новый id» только для переназначенных рядов.
      */
     @Transaction
-    suspend fun upsertRows(rows: List<PatternRowEntity>) {
+    suspend fun upsertRows(rows: List<PatternRowEntity>): Map<Long, Long> {
+        val remapped = mutableMapOf<Long, Long>()
         for (r in rows) {
-            if (updateRow(r) == 0) insertRowOrThrow(r)
+            val ownerPatternId = getRowPatternId(r.id)
+            when {
+                ownerPatternId == null -> insertRowOrThrow(r)
+                ownerPatternId == r.patternId -> updateRow(r)
+                else -> remapped[r.id] = insertRowOrThrow(r.copy(id = 0L))
+            }
         }
+        return remapped
     }
 
     @Query("SELECT * FROM pattern_rows WHERE pattern_id = :patternId ORDER BY row_number ASC")
@@ -206,3 +241,10 @@ interface PatternDao {
     """)
     suspend fun getOperationSpansForRow(rowId: Long): List<OperationSpanProjection>
 }
+
+/**
+ * Совпадает ли схема из бэкапа с локальной при одинаковом id: имя, техника
+ * и направление. Иначе это другая схема, случайно получившая тот же id.
+ */
+private fun PatternEntity.hasSameIdentityAs(other: PatternEntity): Boolean =
+    name == other.name && technique == other.technique && direction == other.direction

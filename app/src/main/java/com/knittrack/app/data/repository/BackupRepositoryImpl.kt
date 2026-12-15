@@ -34,13 +34,11 @@ class BackupRepositoryImpl @Inject constructor(
         return database.withTransaction { block() }
     }
 
-    override suspend fun savePatternsBatch(patterns: List<Pattern>) {
+    override suspend fun savePatternsBatch(patterns: List<Pattern>): Map<Long, Long> =
         database.patternDao().upsertPatterns(patterns.map { it.toEntity() })
-    }
 
-    override suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>) {
+    override suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>): Map<Long, Long> =
         database.patternDao().upsertRows(rows.map { it.row.toEntity(it.patternId.value) })
-    }
 
     override suspend fun saveSymbolsBatch(symbols: List<Symbol>) {
         database.symbolDao().upsertSymbols(symbols.map { it.toEntity() })

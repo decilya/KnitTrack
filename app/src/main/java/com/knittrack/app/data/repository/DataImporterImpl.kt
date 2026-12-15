@@ -51,52 +51,7 @@ class DataImporterImpl @Inject constructor(
         withContext(dispatcher) {
             try {
                 backupRepository.withTransaction {
-                    val visitor = object : BackupImportVisitor {
-                        var currentVersion = ""
-                        override suspend fun onVersion(version: String) {
-                            currentVersion = version
-                            warnIfOld(version)
-                        }
-
-                        override suspend fun onPatternsBatch(batch: List<PatternDto>) {
-                            backupRepository.savePatternsBatch(batch.map { it.toDomain() })
-                        }
-
-                        override suspend fun onPatternRowsBatch(batch: List<PatternRowDto>) {
-                            backupRepository.savePatternRowsBatch(
-                                batch.map { PatternRowWithId(PatternId.createOrDefault(it.patternId), it.toDomain()) }
-                            )
-                        }
-
-                        override suspend fun onSymbolsBatch(batch: List<SymbolDto>) {
-                            backupRepository.saveSymbolsBatch(batch.map { it.toDomain() })
-                        }
-
-                        override suspend fun onPatternRepeatsBatch(batch: List<PatternRepeatDto>) {
-                            backupRepository.savePatternRepeatsBatch(
-                                batch.map { PatternRepeatWithId(PatternId.createOrDefault(it.patternId), it.toDomain()) }
-                            )
-                        }
-
-                        override suspend fun onPatternOperationsBatch(batch: List<PatternOperationDto>) {
-                            when (val result = backupRepository.savePatternOperationsBatch(batch.map { it.toDomain() })) {
-                                is Result.Success -> Unit
-                                is Result.Error -> throw ImportRollbackException(result.error)
-                            }
-                        }
-
-                        override suspend fun onProjectsBatch(batch: List<ProjectDto>) {
-                            val safe = batch.map { dto ->
-                                val safeDto = if (currentVersion == ExportDataDto.CURRENT_VERSION) dto else dto.withoutPatternLink()
-                                safeDto.toDomain()
-                            }
-                            backupRepository.saveProjectsBatch(safe)
-                        }
-
-                        override suspend fun onSessionsBatch(batch: List<SessionDto>) {
-                            backupRepository.saveSessionsBatch(batch.map { it.toDomain() })
-                        }
-                    }
+                    val visitor = RemappingImportVisitor(backupRepository)
                     parser.parse(inputStream, visitor)
                     backupRepository.recomputeProjectTotals()
                 }
@@ -117,8 +72,31 @@ class DataImporterImpl @Inject constructor(
                 Result.Error(AppError.DatabaseError(e))
             }
         }
+}
 
-    private fun warnIfOld(version: String) {
+/**
+ * Visitor импорта, переписывающий ссылки на схемы и ряды при коллизии id.
+ *
+ * Бэкап с другого устройства может содержать `patterns.id` / `pattern_rows.id`,
+ * уже занятые другими локальными данными. Репозиторий возвращает карту
+ * переназначенных id; visitor применяет её ко всем зависимым сущностям
+ * (ряды, символы, раппорты, операции, проекты). Порядок секций в бэкапе
+ * гарантирует, что родитель сохраняется раньше потомков.
+ */
+private class RemappingImportVisitor(
+    private val backupRepository: BackupRepository
+) : BackupImportVisitor {
+
+    private var currentVersion = ""
+    private val patternIdMap = mutableMapOf<Long, Long>()
+    private val rowIdMap = mutableMapOf<Long, Long>()
+
+    private fun patternId(backupId: Long): Long = patternIdMap.getOrDefault(backupId, backupId)
+
+    private fun rowId(backupId: Long): Long = rowIdMap.getOrDefault(backupId, backupId)
+
+    override suspend fun onVersion(version: String) {
+        currentVersion = version
         if (version != ExportDataDto.CURRENT_VERSION) {
             Timber.w(
                 "Backup version '%s' != current '%s'; pattern links will be dropped",
@@ -126,5 +104,54 @@ class DataImporterImpl @Inject constructor(
                 ExportDataDto.CURRENT_VERSION
             )
         }
+    }
+
+    override suspend fun onPatternsBatch(batch: List<PatternDto>) {
+        patternIdMap += backupRepository.savePatternsBatch(batch.map { it.toDomain() })
+    }
+
+    override suspend fun onPatternRowsBatch(batch: List<PatternRowDto>) {
+        rowIdMap += backupRepository.savePatternRowsBatch(
+            batch.map { PatternRowWithId(PatternId.createOrDefault(patternId(it.patternId)), it.toDomain()) }
+        )
+    }
+
+    override suspend fun onSymbolsBatch(batch: List<SymbolDto>) {
+        backupRepository.saveSymbolsBatch(
+            batch.map { dto -> dto.copy(ownerPatternId = dto.ownerPatternId?.let(::patternId)).toDomain() }
+        )
+    }
+
+    override suspend fun onPatternRepeatsBatch(batch: List<PatternRepeatDto>) {
+        backupRepository.savePatternRepeatsBatch(
+            batch.map { PatternRepeatWithId(PatternId.createOrDefault(patternId(it.patternId)), it.toDomain()) }
+        )
+    }
+
+    override suspend fun onPatternOperationsBatch(batch: List<PatternOperationDto>) {
+        val operations = batch.map { it.copy(patternRowId = rowId(it.patternRowId)).toDomain() }
+        when (val result = backupRepository.savePatternOperationsBatch(operations)) {
+            is Result.Success -> Unit
+            is Result.Error -> throw ImportRollbackException(result.error)
+        }
+    }
+
+    override suspend fun onProjectsBatch(batch: List<ProjectDto>) {
+        backupRepository.saveProjectsBatch(batch.map { dto -> sanitize(dto).toDomain() })
+    }
+
+    /** Старые версии бэкапа теряют привязку к схеме, новые — переписываются по карте id. */
+    private fun sanitize(dto: ProjectDto): ProjectDto =
+        if (currentVersion == ExportDataDto.CURRENT_VERSION) {
+            dto.copy(
+                patternId = dto.patternId?.let(::patternId),
+                currentPatternRowId = dto.currentPatternRowId?.let(::rowId)
+            )
+        } else {
+            dto.withoutPatternLink()
+        }
+
+    override suspend fun onSessionsBatch(batch: List<SessionDto>) {
+        backupRepository.saveSessionsBatch(batch.map { it.toDomain() })
     }
 }

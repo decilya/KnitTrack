@@ -1,0 +1,180 @@
+package com.knittrack.app.data.repository
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.google.gson.Gson
+import com.knittrack.app.core.common.FakeTimeProvider
+import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.SyncStatus
+import com.knittrack.app.data.local.AppDatabase
+import com.knittrack.app.data.local.DatabaseCallback
+import com.knittrack.app.data.mapper.toDomain
+import com.knittrack.app.data.mapper.toEntity
+import com.knittrack.app.data.parser.GsonBackupParser
+import com.knittrack.app.domain.entity.Category
+import com.knittrack.app.domain.entity.ColumnStart
+import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternDirection
+import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.entity.PatternOperation
+import com.knittrack.app.domain.entity.PatternRepeat
+import com.knittrack.app.domain.entity.PatternRow
+import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowNumber
+import com.knittrack.app.domain.entity.StitchCount
+import com.knittrack.app.domain.entity.Symbol
+import com.knittrack.app.domain.entity.SymbolCategory
+import com.knittrack.app.domain.entity.Technique
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+
+/**
+ * Импорт бэкапа с другого устройства: коллизии `patterns.id` и
+ * `pattern_rows.id` с локальными данными (remap id, вариант A).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class ImportIdCollisionTest {
+
+    /**
+     * В бэкапе схема «Схема» (id=1, ряд id=10), локально под теми же id лежит
+     * другая схема «Чужая». Локальная схема остаётся нетронутой, схема из
+     * бэкапа получает новые id, а все ссылки на неё (ряд, раппорт, операция,
+     * проект) переписываются.
+     */
+    @Test
+    fun importWithIdCollision_remapsBackupPatternAndKeepsLocalOne() = runTest(UnconfinedTestDispatcher()) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = openDb(context)
+        val dest = openDb(context)
+        try {
+            seed(source, patternName = "Схема")
+            seed(dest, patternName = "Чужая", withProject = false)
+            val bytes = ByteArrayOutputStream()
+            assertTrue(exporter(source).exportTo(bytes) is Result.Success)
+
+            val result = importer(dest).importFrom(ByteArrayInputStream(bytes.toByteArray()))
+
+            assertTrue("Expected Success, got $result", result is Result.Success)
+            val patterns = dest.patternDao().getAllPatterns().associateBy { it.name }
+            assertEquals(setOf("Чужая", "Схема"), patterns.keys)
+            val local = patterns.getValue("Чужая")
+            val imported = patterns.getValue("Схема")
+            assertEquals(1L, local.id)
+            assertNotEquals(1L, imported.id)
+
+            val rowsByPattern = dest.patternDao().getAllRows().associateBy { it.patternId }
+            assertEquals(10L, rowsByPattern.getValue(local.id).id)
+            val importedRow = rowsByPattern.getValue(imported.id)
+            assertNotEquals(10L, importedRow.id)
+
+            val operationsByRow = dest.patternDao().getAllOperations().associateBy { it.patternRowId }
+            assertEquals(setOf(10L, importedRow.id), operationsByRow.keys)
+            assertEquals(
+                setOf(local.id, imported.id),
+                dest.patternRepeatDao().getAllRepeats().map { it.patternId }.toSet()
+            )
+
+            val project = dest.projectDao().getAllProjects().single().toDomain()
+            assertEquals(imported.id, project.patternId?.value)
+            assertEquals(importedRow.id, project.currentPatternRowId?.value)
+        } finally {
+            source.close()
+            dest.close()
+        }
+    }
+
+    /**
+     * Повторный импорт того же бэкапа на том же устройстве не создаёт
+     * дубликатов: коллизия «своя же схема» обновляется по PK.
+     */
+    @Test
+    fun importSameBackupTwice_doesNotDuplicatePatterns() = runTest(UnconfinedTestDispatcher()) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dest = openDb(context)
+        try {
+            seed(dest, patternName = "Схема")
+            val bytes = ByteArrayOutputStream()
+            assertTrue(exporter(dest).exportTo(bytes) is Result.Success)
+
+            assertTrue(importer(dest).importFrom(ByteArrayInputStream(bytes.toByteArray())) is Result.Success)
+
+            assertEquals(1, dest.patternDao().getAllPatterns().size)
+            assertEquals(1, dest.patternDao().getAllRows().size)
+        } finally {
+            dest.close()
+        }
+    }
+
+    private fun openDb(context: Context): AppDatabase =
+        Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .addCallback(DatabaseCallback)
+            .build()
+
+    private fun exporter(db: AppDatabase) = DataExporterImpl(
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        GsonBackupParser(Gson()),
+        FakeTimeProvider(wallClock = 1L),
+        UnconfinedTestDispatcher()
+    )
+
+    private fun importer(db: AppDatabase) = DataImporterImpl(
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        GsonBackupParser(Gson()),
+        UnconfinedTestDispatcher()
+    )
+
+    /** Схема id=1 с рядом id=10, раппортом A, операцией K и (опционально) проектом на них. */
+    private suspend fun seed(db: AppDatabase, patternName: String, withProject: Boolean = true) {
+        val symbol = Symbol(code = "K", displayName = "Лицевая", textGlyph = "V", category = SymbolCategory.STANDARD)
+        db.symbolDao().insertSymbols(listOf(symbol.toEntity()))
+        val pattern = Pattern(
+            id = PatternId.create(1L),
+            name = PatternName.create(patternName),
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        )
+        db.patternDao().insertPattern(pattern.toEntity())
+        val row = PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(1))
+        db.patternDao().insertRows(listOf(row.toEntity(1L)))
+        val repeat = PatternRepeat(code = "A", stitchCount = StitchCount.create(2), rowCount = RowCount.create(1))
+        db.patternRepeatDao().insertRepeats(listOf(repeat.toEntity(1L)))
+        val operation = PatternOperation(
+            patternRowId = PatternRowId.create(10L),
+            columnStart = ColumnStart.create(0),
+            symbol = symbol,
+            repeatCode = "A"
+        )
+        db.patternDao().insertOperations(listOf(operation.toEntity()))
+        if (withProject) db.projectDao().insertProject(linkedProject().toEntity())
+    }
+
+    private fun linkedProject() = Project(
+        id = ProjectId.create(1L),
+        name = ProjectName.create("Проект"),
+        category = Category.KNITTING,
+        createdAt = 100L,
+        patternId = PatternId.create(1L),
+        currentRowNumber = RowCount.create(1),
+        currentPatternRowId = PatternRowId.create(10L),
+        updatedAt = 200L,
+        syncStatus = SyncStatus.PENDING
+    )
+}
