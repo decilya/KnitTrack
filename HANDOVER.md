@@ -1076,11 +1076,9 @@ gradle/libs.versions.toml — НЕ существует.
 
 ### Next
 
-**P2 Импорт идемпотентен — закрыт** (`70c4e8f`, `99d6517`, docs). Обновлённый диагноз и детали — §15, сессия 18.11.2026. Открытые риски перенесены в `TECHDEBT.md`: `project_progress` мёртвая, remap id при импорте, UNIQUE `(pattern_id, row_number)` fail-fast, `withoutPatternLink` + триггер D, `@Singleton` на `BackupRepositoryImpl:28`.
+**Закрыто (сессии 18.11 и 15.12.2026):** P1 «Импорт идемпотентен» (`70c4e8f`, `99d6517`), P2 «Таймер-персистентность» (шаги 1/3–3/3), `withoutPatternLink` + `currentStitch` (`8e9a279`), логирование ошибки `saveTimerSnapshot` (`f78e3bb`), тест reboot в PAUSED (`3d2170d`), снят `@Singleton` с `BackupRepositoryImpl` (`bc21fbd`). Детали — §15.
 
-**В работе:** P2 «Таймер не переживает смерть процесса» (шаги 1/3–3/3, сессия 18.11.2026). Шаг 1/3 закрыт (`TimerSnapshot` + DataStore 1.1.0). Шаги 2/3 (`TimerServiceImpl` restore) и 3/3 (`TimerForegroundService.handleSystemRestart`) — в следующих коммитах. Детали — §15.
-
-**После закрытия:** выбор из `TECHDEBT.md` §«Текущий техдолг» (P2 remap id, P2 UNIQUE fail-fast, P2 `withoutPatternLink` + триггер D). Перед стартом — recon целевых файлов, план в 3 фазы (разведка → проектирование → STOP).
+**Следующий шаг:** выбор из `TECHDEBT.md` §«Текущий техдолг»: P2 remap id при импорте, P2 UNIQUE `(pattern_id, row_number)` fail-fast (типизированный `ImportConflict`), P2 D-инвариант в Domain. Перед стартом — recon целевых файлов, план в 3 фазы (разведка → проектирование → STOP).
 
 ---
 

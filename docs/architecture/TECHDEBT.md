@@ -12,7 +12,6 @@
 | `project_progress` | Мёртвая таблица: триггеры `trg_progress_check_*` только `RAISE(ABORT)`, ни одного `INSERT INTO project_progress` в коде. DDL в `MIGRATION_9_10`, но заполнения нет | Историческая заготовка под детальный прогресс (row-by-row), в v10 не реализована | **P3.** Решить: удалить таблицу (миграция v11) или реализовать писателя. В импорте не восстанавливается — потерь нет, таблица пустая |
 | Импорт бэкапа с другого устройства | Импорт идёт по PK из бэкапа (`patterns.id`, `pattern_rows.id`). При коллизии с локальными id разных схем — пересечение данных (upsert обновит локальную схему именем из бэкапа) | ТЗ §5 требует remap id, но реализация отложена | **P2.** `MutableMap<Long, Long>` для `patterns.id` и `pattern_rows.id` в `DataImporterImpl`. Вне scope фикса импорт-идемпотентности |
 | UNIQUE `(pattern_id, row_number)` при D&D-reorder | Локальный reorder рядов (`6555ade`, 15.11) меняет `row_number`; бэкап до reorder даёт коллизию UNIQUE → `SQLiteConstraintException` → откат импорта с `DatabaseError` | UPDATE-then-INSERT осознанно fail-fast: лучше явный отказ, чем тихая потеря (REPLACE сносил данные) | **P2.** Типизированный `ErrorCode` (`ImportConflict`) + EN/RU строки + UI-диалог «Конфликт рядов, обновите бэкап». Отдельный коммит |
-| `BackupRepositoryImpl:28` | `@Singleton` на impl (нарушение PHILOSOPHY §9: scope только на `@Binds`) | Унаследовано от старых сессий, не трогали в фиксе импорта | **Fix-очередь.** Снять `@Singleton`, проверить `RepositoryModule` — там ли `@Binds` со `@Singleton` |
 
 
 
@@ -158,7 +157,7 @@
 - [x] `PatternRowIdTest` — включён в коммит 0188029 (не 7d).
 
 ### Шаг 7b — открытые P2 (из ревью adb730b)
-- [ ] `Symbol.ownerPatternId: Long?` -> `PatternId?` (LIN, Primitive Obsession).
+- [x] `Symbol.ownerPatternId: Long?` -> `PatternId?` (LIN, Primitive Obsession). **Закрыт 02.11.2026** (P2-1).
 - [x] `Project.patternId: Long?` -> `PatternId?` (LIN, 7c) — закрыто в 4f9baab (7c-prep).
 - [x] `Project.currentPatternRowId: Long?` -> `PatternRowId?` — закрыто в 4f9baab (7c-prep).
 - [ ] `RowCount.isPositive()` / `StitchCount.isPositive()` (BIZ, 7e+):
@@ -303,14 +302,14 @@
 - [x] **P1 (Pattern Editor, rowSpan):** Поддержка вертикальных спанов — **Закрыто 15.11.2026.** `PatternOperation` разделен на `columnSpanOverride` и `rowSpanOverride`. Обновлены мапперы, SQL (`PatternDao.updateOperation`), UI (`EditOperationDialog`). Canvas использует двухпроходный рендер (Z-index). Тест: `PatternOperationMappersTest` (round-trip DTO) + фикстура `aran_with_bobbles.json`.
 - [ ] **P3**: Перемещение ряда использует временный номер `999999` (`TEMP_ROW_NUMBER`) для обхода `UNIQUE(pattern_id, row_number)` при сдвиге. Альтернатива: `MAX(row_number) + 1` или удаление+вставка. Текущий вариант быстрый и работает, но магическое число.
 
-- [ ] **P3**: `ownerPatternId` в `Symbol` — это `Long?`, а не `PatternId?`. Символы нельзя проверить на принадлежность схеме через VO. Нужно будет отрефакторить при внедрении `PatternId` во все места.
+- [x] **P3**: `ownerPatternId` в `Symbol` — это `Long?`, а не `PatternId?`. Символы нельзя проверить на принадлежность схеме через VO. Нужно будет отрефакторить при внедрении `PatternId` во все места. **Закрыт 02.11.2026** (P2-1).
 
 - [ ] **P3**: Правило D (`stitch > 0 → row IS NOT NULL`) дублируется в двух SQL-константах (`CREATE_TRIGGER_PROGRESS_INSERT_V8`, `CREATE_TRIGGER_PROGRESS_UPDATE_V8`). При изменении правила нужно править оба. Причина — SQLite не поддерживает `INSERT OR UPDATE` в одном триггере.
 - [ ] **P2**: D-инвариант (`stitch > 0 → row IS NOT NULL`) защищён только в БД (триггер). В Domain (`Project.markRow` / `ProgressService`) проверки нет. Нужно добавить, чтобы инвариант был primary в Domain (DDD). Иначе `ImportDataService` или другие пути записи могут обойти триггер.
 
 - [ ] **P3**: Альтернативный вход для accessibility — иконка `List` в `TopAppBar` PatternEditorScreen (список всех операций для пользователей, которым недоступен long-press). Нужна для WCAG 2.1 (2.5.1 Pointer Gestures). Отложено до 7f-D-6+.
 
-- [ ] **P2**: `PatternEditorViewModelTest` — LargeClass (338 строк, >300). Разбить на `PatternEditorViewModelTest` (базовые) + `PatternEditorViewModelEditingTest` (6 новых кейсов 7f-D-6). После 7f-D-8.
+- [x] **P2**: `PatternEditorViewModelTest` — LargeClass (338 строк, >300). Разбить на `PatternEditorViewModelTest` (базовые) + `PatternEditorViewModelEditingTest` (6 новых кейсов 7f-D-6). После 7f-D-8. **Закрыт 05.11.2026** (разбит на 3 файла).
 
 - [ ] **P3**: Широкий аудит `Pair`/`Triple` в `app/src/main/` (grep по сигнатурам и локальным переменным). Заменить на явные DTO где читаемость страдает (как `PendingCell` в `PatternEditorScreen`). Правило — Урок 26 (HANDOVER §9).
 
