@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
@@ -121,6 +123,35 @@ class ImportIdCollisionTest {
         }
     }
 
+    /**
+     * Ряд из бэкапа (id=10, №1) занимает позицию, которую локально уже держит
+     * другой ряд той же схемы (id=11, №1) — UNIQUE `(pattern_id, row_number)`.
+     * Импорт откатывается целиком и возвращает типизированный
+     * [ErrorCode.IMPORT_ROW_CONFLICT], а не общий `DatabaseError`.
+     */
+    @Test
+    fun importWithRowPositionConflict_returnsImportConflictAndRollsBack() = runTest(UnconfinedTestDispatcher()) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = openDb(context)
+        val dest = openDb(context)
+        try {
+            seed(source, patternName = "Схема")
+            seed(dest, patternName = "Схема", withProject = false, rowId = 11L)
+            val bytes = ByteArrayOutputStream()
+            assertTrue(exporter(source).exportTo(bytes) is Result.Success)
+
+            val result = importer(dest).importFrom(ByteArrayInputStream(bytes.toByteArray()))
+
+            val error = (result as Result.Error).error
+            assertTrue("Expected ValidationError, got $error", error is AppError.ValidationError)
+            assertEquals(ErrorCode.IMPORT_ROW_CONFLICT, error.code)
+            assertEquals(listOf(11L), dest.patternDao().getAllRows().map { it.id })
+        } finally {
+            source.close()
+            dest.close()
+        }
+    }
+
     private fun openDb(context: Context): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
@@ -140,8 +171,8 @@ class ImportIdCollisionTest {
         UnconfinedTestDispatcher()
     )
 
-    /** Схема id=1 с рядом id=10, раппортом A, операцией K и (опционально) проектом на них. */
-    private suspend fun seed(db: AppDatabase, patternName: String, withProject: Boolean = true) {
+    /** Схема id=1 с рядом id=[rowId] (по умолчанию 10), раппортом A, операцией K и (опционально) проектом на них. */
+    private suspend fun seed(db: AppDatabase, patternName: String, withProject: Boolean = true, rowId: Long = 10L) {
         val symbol = Symbol(code = "K", displayName = "Лицевая", textGlyph = "V", category = SymbolCategory.STANDARD)
         db.symbolDao().insertSymbols(listOf(symbol.toEntity()))
         val pattern = Pattern(
@@ -152,12 +183,12 @@ class ImportIdCollisionTest {
             isReversible = false
         )
         db.patternDao().insertPattern(pattern.toEntity())
-        val row = PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(1))
+        val row = PatternRow(id = PatternRowId.create(rowId), rowNumber = RowNumber.create(1))
         db.patternDao().insertRows(listOf(row.toEntity(1L)))
         val repeat = PatternRepeat(code = "A", stitchCount = StitchCount.create(2), rowCount = RowCount.create(1))
         db.patternRepeatDao().insertRepeats(listOf(repeat.toEntity(1L)))
         val operation = PatternOperation(
-            patternRowId = PatternRowId.create(10L),
+            patternRowId = PatternRowId.create(rowId),
             columnStart = ColumnStart.create(0),
             symbol = symbol,
             repeatCode = "A"

@@ -138,6 +138,7 @@
     <string name="error_empty_session">Пустая сессия</string>
     <string name="error_invalid_argument">Некорректный аргумент</string>
     <string name="error_invalid_backup">Некорректные данные бэкапа</string>
+    <string name="error_import_row_conflict">Конфликт рядов схемы с локальными данными. Обновите бэкап и повторите импорт</string>
     <string name="error_invalid_row_count">Количество рядов должно быть не меньше 1</string>
     <string name="error_io">Ошибка ввода-вывода</string>
     <string name="error_last_row_in_schema">Текущий ряд — последний</string>

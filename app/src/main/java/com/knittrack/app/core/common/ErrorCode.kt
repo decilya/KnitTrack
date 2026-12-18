@@ -10,6 +10,7 @@ package com.knittrack.app.core.common
 enum class ErrorCode {
     // Validation
     INVALID_BACKUP_OPERATIONS,
+    IMPORT_ROW_CONFLICT,
     STITCH_WITHOUT_ROW,
     PATTERN_NOT_ATTACHED,
     REPEAT_NOT_FOUND_IN_SCHEMA,

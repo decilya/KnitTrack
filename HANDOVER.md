@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 530 тестов (debug), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
+**Метрики:** 532 тестов (debug), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -53,6 +53,7 @@ Firebase: Spark бесплатный — 50k чтений/день, 20k запи
 ### 3.1. Что закрыто в последних сессиях
 
 - **Импорт бэкапа:** идемпотентный (UPDATE-then-INSERT вместо REPLACE, `recomputeProjectTotals`); `withoutPatternLink()` обнуляет `currentStitch` (старые бэкапы v1.2 не падают на триггере D); remap id при коллизии `patterns.id` / `pattern_rows.id` с локальными данными — вариант A: «та же схема» = совпали id, имя, техника, направление, иначе вставка с новым id и переписывание ссылок (`RemappingImportVisitor`). Известное ограничение — в `TECHDEBT.md`.
+- **Конфликт позиций рядов при импорте:** `PatternDao.upsertRows` до записи проверяет `(pattern_id, row_number)` и бросает `ImportRowConflictException`; `DataImporterImpl` отдаёт `ValidationError(ErrorCode.IMPORT_ROW_CONFLICT)` вместо общего `DatabaseError`; `SettingsViewModel` → `Effect.ImportConflict` → Snackbar `error_import_row_conflict` (EN/RU). Импорт откатывается целиком. Не диалог, а Snackbar — достаточно для одной строки текста.
 - **Таймер:** `TimerSnapshot` в DataStore, восстановление после смерти процесса (`TimerServiceImpl`, `TimerForegroundService.handleSystemRestart`, `isRestored`); ошибка `saveTimerSnapshot` логируется через `Timber.e`; тесты reboot в RUNNING и PAUSED. `TimerSnapshot` — Domain-объект; неизвестное состояние — `fromStringOrNull`, не fallback на IDLE.
 - **DI:** `@Singleton` только на `@Binds` (PHILOSOPHY §9), с `BackupRepositoryImpl` снят.
 - **Процесс:** pre-commit хук и `AGENTS.md` используют `.\gradlew.bat`.
@@ -71,23 +72,20 @@ Firebase: Spark бесплатный — 50k чтений/день, 20k запи
 
 Перед каждым пунктом — разведка целевых файлов, план в 3 фазы (разведка → проектирование → STOP), TDD (красный тест → реализация). Статус устаревших пунктов в `TECHDEBT.md` сверять с кодом.
 
-**Этап 1. P2, риск импорта** (D-инвариант `stitch > 0 → row != null` уже первичен в Domain: `Project.markRow`, `UpdateStitchUseCase`; триггер БД — вторая линия защиты)
-1. UNIQUE `(pattern_id, row_number)`: типизированный `ErrorCode.ImportConflict` вместо общего `DatabaseError`, строки EN/RU, UI-диалог «Конфликт рядов, обновите бэкап». Вероятно затронет `ErrorCode` / `AppErrorMapper` / `Result.kt` — нужен тег `[Owner-approved: <файл>]`.
+**Этап 1. P2, качество и надёжность**
+1. Инфраструктура Compose-тестов (`createComposeRule` + Robolectric): разблокирует `TimerScreen` permission flow (P1-5), `ProjectsListScreen`, `PatternEditorScreen`, sheet и `CreatePatternDialog`.
+2. `TimerForegroundService` без unit-теста (Robolectric `ServiceController`); мелочи P3: лишний `startService(ACTION_STOP)`, `00:00:00` на паузе после рестарта.
+3. Тест полного пути миграций v5→v10; дополнить `ProjectRepositoryImplRoomTest` (`getAllProjects`, `updateProjectProgress(rowId = null)`).
+4. Производительность: `ProgressService.markNextRow` грузит схему 3 раза на клик, `MarkRowUseCase` дублирует загрузку, `getOperationsForRow` грузит legend на каждый вызов.
+5. `PatternCanvas`: конфликт жестов (`awaitEachGesture` + `touchSlop`).
 
-**Этап 2. P2, качество и надёжность**
-2. Инфраструктура Compose-тестов (`createComposeRule` + Robolectric): разблокирует `TimerScreen` permission flow (P1-5), `ProjectsListScreen`, `PatternEditorScreen`, sheet и `CreatePatternDialog`.
-3. `TimerForegroundService` без unit-теста (Robolectric `ServiceController`); мелочи P3: лишний `startService(ACTION_STOP)`, `00:00:00` на паузе после рестарта.
-4. Тест полного пути миграций v5→v10; дополнить `ProjectRepositoryImplRoomTest` (`getAllProjects`, `updateProjectProgress(rowId = null)`).
-5. Производительность: `ProgressService.markNextRow` грузит схему 3 раза на клик, `MarkRowUseCase` дублирует загрузку, `getOperationsForRow` грузит legend на каждый вызов.
-6. `PatternCanvas`: конфликт жестов (`awaitEachGesture` + `touchSlop`).
+**Этап 2. Архитектура (нужен отдельный дизайн)**
+6. `Pattern` / `Project` как God Aggregate, `PatternDirection` по OCP; статус пункта про `AppDatabase` как God Class сверить с кодом (миграции уже вынесены в `AppDatabaseMigrations`, callback — в `DatabaseCallback`).
 
-**Этап 3. Архитектура (нужен отдельный дизайн)**
-7. `Pattern` / `Project` как God Aggregate, `PatternDirection` по OCP; статус пункта про `AppDatabase` как God Class сверить с кодом (миграции уже вынесены в `AppDatabaseMigrations`, callback — в `DatabaseCallback`).
-
-**Этап 4. P3 и подготовка к релизу**
-8. Мёртвая таблица `project_progress`: удалить (миграция v11) или реализовать запись.
-9. Перед Google Play: property для FGS `specialUse` (TD-PT-14), ручная проверка PDF-экспорта в Chrome/Adobe Reader, скриншоты и описание.
-10. Мелочи: дубли SQL-триггеров (`MIGRATION_8_9` / `onCreate`), чистка Detekt baseline, настройки DataStore в бэкап, accessibility-иконка списка операций, lazy-load операций на Canvas, UUID схемы в бэкапе (формат 1.4).
+**Этап 3. P3 и подготовка к релизу**
+7. Мёртвая таблица `project_progress`: удалить (миграция v11) или реализовать запись.
+8. Перед Google Play: property для FGS `specialUse` (TD-PT-14), ручная проверка PDF-экспорта в Chrome/Adobe Reader, скриншоты и описание.
+9. Мелочи: дубли SQL-триггеров (`MIGRATION_8_9` / `onCreate`), чистка Detekt baseline, настройки DataStore в бэкап, accessibility-иконка списка операций, lazy-load операций на Canvas, UUID схемы в бэкапе (формат 1.4).
 
 **Не в плане (продуктовые идеи, §13):** библиотека символов 100+, colorwork UI, `ChartLayout` (radial/offset), бисероплетение, импорт .knt2/.PAT/.OXS, Sync (Фаза 3).
 

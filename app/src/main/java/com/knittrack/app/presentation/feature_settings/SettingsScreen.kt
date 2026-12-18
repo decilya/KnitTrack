@@ -138,6 +138,11 @@ fun SettingsScreen(
                     activeInputStream = null
                     snackbarHostState.showSnackbar(context.getString(R.string.settings_import_error))
                 }
+                SettingsContract.Effect.ImportConflict -> {
+                    activeInputStream?.close()
+                    activeInputStream = null
+                    snackbarHostState.showSnackbar(context.getString(R.string.error_import_row_conflict))
+                }
                 SettingsContract.Effect.RecreateActivity -> {
                     // Перезапуск Activity для применения нового языка (ресурсы + LayoutDirection)
                     (context as? ComponentActivity)?.recreate()

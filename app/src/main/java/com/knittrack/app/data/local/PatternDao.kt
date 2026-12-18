@@ -2,6 +2,7 @@ package com.knittrack.app.data.local
 
 import androidx.room.*
 import com.knittrack.app.data.local.entity.PatternEntity
+import com.knittrack.app.data.local.exceptions.ImportRowConflictException
 import com.knittrack.app.data.local.entity.PatternRowEntity
 import com.knittrack.app.data.local.entity.PatternOperationEntity
 import kotlinx.coroutines.flow.Flow
@@ -95,6 +96,10 @@ interface PatternDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRowOrThrow(row: PatternRowEntity): Long
 
+    /** Id ряда, занимающего позицию [rowNumber] в схеме, или `null`, если позиция свободна. */
+    @Query("SELECT id FROM pattern_rows WHERE pattern_id = :patternId AND row_number = :rowNumber")
+    suspend fun getRowIdAtPosition(patternId: Long, rowNumber: Int): Long?
+
     /** Схема-владелец ряда или `null`, если ряда с таким id нет. */
     @Query("SELECT pattern_id FROM pattern_rows WHERE id = :rowId")
     suspend fun getRowPatternId(rowId: Long): Long?
@@ -110,16 +115,22 @@ interface PatternDao {
      * - Ряд есть в той же схеме — UPDATE по PK.
      * - Ряд с этим id принадлежит другой схеме — INSERT с новым id.
      *
-     * Если локальная схема перестроена (D&D-reorder) и UNIQUE
-     * (pattern_id, row_number) конфликтует с бэкапом — импорт
-     * откатывается целиком. Осознанный fail-fast вместо тихой потери.
+     * Если локальная схема перестроена (D&D-reorder) и позиция
+     * (pattern_id, row_number) уже занята другим рядом — бросает
+     * [ImportRowConflictException], импорт откатывается целиком.
+     * Осознанный fail-fast вместо тихой потери.
      *
      * @return Карта «id в бэкапе → новый id» только для переназначенных рядов.
+     * @throws ImportRowConflictException если позиция ряда занята другим рядом.
      */
     @Transaction
     suspend fun upsertRows(rows: List<PatternRowEntity>): Map<Long, Long> {
         val remapped = mutableMapOf<Long, Long>()
         for (r in rows) {
+            val occupantId = getRowIdAtPosition(r.patternId, r.rowNumber)
+            if (occupantId != null && occupantId != r.id) {
+                throw ImportRowConflictException(r.patternId, r.rowNumber)
+            }
             val ownerPatternId = getRowPatternId(r.id)
             when {
                 ownerPatternId == null -> insertRowOrThrow(r)

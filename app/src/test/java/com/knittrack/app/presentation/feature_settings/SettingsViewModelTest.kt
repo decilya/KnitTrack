@@ -289,6 +289,25 @@ class SettingsViewModelTest {
         coVerify { importDataService(stream) }
     }
 
+    /**
+     * ImportData при конфликте рядов ([ErrorCode.IMPORT_ROW_CONFLICT]):
+     * эффект ImportConflict (отдельное сообщение), isImporting снят.
+     */
+    @Test
+    fun importData_onRowConflict_emitsImportConflict() = runTest(testDispatcher) {
+        val stream = mockk<InputStream>(relaxed = true)
+        coEvery { importDataService(stream) } returns
+            Result.Error(AppError.ValidationError(ErrorCode.IMPORT_ROW_CONFLICT))
+
+        val viewModel = createViewModel()
+
+        val effectDeferred = async { viewModel.effect.first() }
+        viewModel.onAction(SettingsContract.Action.ImportData(stream))
+
+        assertEquals(SettingsContract.Effect.ImportConflict, effectDeferred.await())
+        assertEquals(false, viewModel.state.value.isImporting)
+    }
+
     @Test
     fun toggleLegendAddButtonSuccess() = runTest {
         coEvery { settingsRepository.setLegendAddButtonVisible(any()) } returns Result.Success(Unit)

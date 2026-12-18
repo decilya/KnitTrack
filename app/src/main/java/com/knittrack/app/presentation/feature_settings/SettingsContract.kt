@@ -50,6 +50,8 @@ object SettingsContract {
         data object ExportError : Effect()
         data object ImportSuccess : Effect()
         data object ImportError : Effect()
+        /** Импорт отклонён: позиции рядов бэкапа конфликтуют с локальными (нужен свежий бэкап). */
+        data object ImportConflict : Effect()
         /** Требуется перезапуск Activity для применения нового языка. */
         data object RecreateActivity : Effect()
         /** Общая ошибка сохранения настройки — Snackbar с generic-текстом. */

@@ -137,6 +137,7 @@
     <string name="stitch_counter_label">Stitches per row: %1$d</string>
 
     <string name="error_invalid_backup">Invalid backup data</string>
+    <string name="error_import_row_conflict">Backup rows conflict with local pattern rows. Update the backup and try again</string>
     <string name="error_stitch_without_row">Cannot count stitches without a row</string>
     <string name="error_pattern_not_attached">No pattern attached to this project</string>
     <string name="error_repeat_not_in_schema">Repeat not found in schema</string>

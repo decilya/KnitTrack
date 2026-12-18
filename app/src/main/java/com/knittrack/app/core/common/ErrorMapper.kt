@@ -14,6 +14,7 @@ object ErrorMapper {
 
     private val resourceMap = mapOf(
         ErrorCode.INVALID_BACKUP_OPERATIONS to R.string.error_invalid_backup,
+        ErrorCode.IMPORT_ROW_CONFLICT to R.string.error_import_row_conflict,
         ErrorCode.STITCH_WITHOUT_ROW to R.string.error_stitch_without_row,
         ErrorCode.PATTERN_NOT_ATTACHED to R.string.error_pattern_not_attached,
         ErrorCode.REPEAT_NOT_FOUND_IN_SCHEMA to R.string.error_repeat_not_in_schema,

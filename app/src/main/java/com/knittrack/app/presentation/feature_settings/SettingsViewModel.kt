@@ -2,6 +2,7 @@ package com.knittrack.app.presentation.feature_settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.domain.repository.SettingsRepository
@@ -152,6 +153,14 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Эффект ошибки импорта: конфликт позиций рядов показывается отдельным сообщением. */
+    private fun importErrorEffect(code: ErrorCode): SettingsContract.Effect =
+        if (code == ErrorCode.IMPORT_ROW_CONFLICT) {
+            SettingsContract.Effect.ImportConflict
+        } else {
+            SettingsContract.Effect.ImportError
+        }
+
     private fun importData(inputStream: InputStream) {
         if (_state.value.isImporting) return
         _state.update { it.copy(isImporting = true) }
@@ -161,7 +170,7 @@ class SettingsViewModel @Inject constructor(
                     is Result.Success -> _effect.send(SettingsContract.Effect.ImportSuccess)
                     is Result.Error -> {
                         Timber.e(result.error.cause, "Import failed")
-                        _effect.send(SettingsContract.Effect.ImportError)
+                        _effect.send(importErrorEffect(result.error.code))
                     }
                 }
             } finally {

@@ -1,6 +1,7 @@
 package com.knittrack.app.data.repository
 
 import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.data.dto.ExportDataDto
@@ -11,6 +12,7 @@ import com.knittrack.app.data.dto.PatternRowDto
 import com.knittrack.app.data.dto.ProjectDto
 import com.knittrack.app.data.dto.SessionDto
 import com.knittrack.app.data.dto.SymbolDto
+import com.knittrack.app.data.local.exceptions.ImportRowConflictException
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.data.mapper.withoutPatternLink
 import com.knittrack.app.data.parser.BackupImportVisitor
@@ -64,6 +66,9 @@ class DataImporterImpl @Inject constructor(
             } catch (e: IllegalStateException) {
                 Timber.e(e, "importFrom failed: malformed JSON")
                 Result.Error(AppError.IoError(e))
+            } catch (e: ImportRowConflictException) {
+                Timber.e(e, "importFrom failed: row position conflict")
+                Result.Error(AppError.ValidationError(ErrorCode.IMPORT_ROW_CONFLICT))
             } catch (e: ImportRollbackException) {
                 Timber.e("importFrom failed: invalid operations in backup")
                 Result.Error(e.error)
