@@ -72,13 +72,13 @@
 
 ### Открыто (P2/P3)
 
-- [ ] **P2**: Compose-тест `ProjectsListScreen` (иконка stats на карточке). Robolectric `createComposeRule` в проекте нет. Тот же класс, что P1-5 у `TimerScreen`.
+- [ ] **P2**: Compose-тест `ProjectsListScreen` (иконка stats на карточке). Инфраструктура есть (`ComposeUiTestBase`), теста пока нет. Тот же класс, что P1-5 у `TimerScreen`.
 - [x] **P2 #24**: `deleteProject` при 0 строк возвращает `NotFoundError`. Контракт изменён осознанно: удаление больше не идемпотентно. Закрыто в этом коммите.
 - [x] **P2 #25**: `addSessionAtomically` — нет проекта → `NotFoundError` (`ProjectNotFoundException`). Строки 161 и 169 `SessionDao` по-прежнему `IllegalStateException` → `DatabaseError`. Закрыто в этом коммите.
 - [x] **P2 #27**: `ProjectsListViewModel.retry` отменяет предыдущий `collect`. `StatsViewModel.retry` отменяет предыдущий `launch` (`getDailyStats` — не Flow). Закрыто в этом коммите.
 - [x] **P2 #28**: `TimerViewModel` на `Result.Error` от `getAllProjects` шлёт `ShowError(error_load_projects)`. Закрыто в этом коммите.
 - [x] **P2 #34**: повторный `ACTION_START` отменяет предыдущий `collect` уведомления. `handleStop` тоже отменяет его. Закрыто в этом коммите.
-- [ ] **P2**: `PatternEditorScreenTest` не создан: `createComposeRule` в проекте нет. Zoom/pan/tap на устройстве.
+- [ ] **P2**: `PatternEditorScreenTest` не создан: Инфраструктура есть (`ComposeUiTestBase`). Zoom/pan/tap на устройстве.
 - [x] **P2-A**: `PatternCanvas` рисует номера рядов в header через `TextMeasurer.measure` + `DrawScope.drawText`. Закрыто в этом коммите.
 - [x] **P2-B**: `PatternCanvas` guard `localY < 0f` в `detectTapGestures` — тап «выше первой строки» после pan не попадает в row 0. Закрыто в этом коммите.
 - [x] **P2 #30**: backup `1.2` пишет patterns, patternRows, symbols, patternRepeats, patternOperations. Импорт `1.0`/`1.1` обнуляет patternId, currentPatternRowId и currentRowNumber. Закрыто в этом коммите.
@@ -109,11 +109,11 @@
 - [ ] **P3**: `getPatternById` грузит operations всех рядов. Отложенная загрузка видимых рядов — P3.
 - [ ] **P3**: `getPatternById` мапит `PatternRowEntity` дважды (`attachOperations` и `PatternEntity.toDomain`). Оптимизация: передать уже собранные ряды в `toDomain`.
 - [ ] **P3**: подписи техники и направления в диалоге создания схемы — `enum.name`. Локализация отдельно.
-- [ ] **P3**: `CreatePatternDialog` без compose-теста (`createComposeRule` в проекте нет).
+- [x] **P3**: `CreatePatternDialog` без compose-теста. **Закрыт 19.12.2026** (`CreatePatternDialogTest`, 3 теста).
 - [ ] **P3**: одинаковые `PatternName` разрешены.
 - [ ] **P3**: после создания схемы маршрут остаётся `pattern_editor_new`. Позже `navigate("pattern_editor/{id}")` с `popUpTo(pattern_editor_new) { inclusive = true }`.
 - [ ] **P3**: undo — стек 25. Redo и сохранение стека через process death позже: `SavedStateHandle` не хранит `PatternOperation`.
-- [ ] **P3**: sheet (`ModalBottomSheet`) без compose-теста: `createComposeRule` в проекте нет.
+- [ ] **P3**: sheet (`ModalBottomSheet`) без compose-теста: инфраструктура есть (`ComposeUiTestBase`).
 - [ ] **P3**: номера рядов масштабируются с zoom/pan (MVP). Фиксированный размер шрифта — отдельный `Canvas` в `Row`, синхронизация `offset`/`scale` вручную.
 
 ---
@@ -416,7 +416,8 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [ ] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue.
 - [x] **P2 (Bug):** `TimerViewModel.combine` — race condition — **Закрыто 11.11.2026:** `combine` больше не читает `_state.value` и не делает `_state.value = it`; только `_state.update { current -> current.copy(elapsedTime, status, startTimestamp) }`. CAS по контракту `MutableStateFlow`, конкурентные `onIntent`-апдейты не затираются.
 - [ ] **P2 (Compose):** `PatternCanvas` — конфликт жестов (`pointerInput` × 3: tap vs pan vs long-press). Нужен `awaitEachGesture` + `touchSlop`.
-- [ ] **P2 (QA):** Нет Compose-тестов (`createComposeRule`). UI не покрыт.
+- [ ] **P2 (QA):** Compose-тестов мало: инфраструктура и 2 экрана/компонента покрыты (`EmptyStateView`, `CreatePatternDialog`), остальной UI — нет.
+- [ ] **P3 (UX):** `CreatePatternDialog` — `AlertDialog` без прокрутки: длинный список RadioButton (техники + направления) на малых экранах обрезает нижнюю часть вместе с текстом ошибки. Найдено Compose-тестом (19.12.2026): `assertIsDisplayed` падает на 320x470dp. Решение: `verticalScroll` в `text`-слоте или компактные `FilterChip`.
 
 ### Стратегия / CTO / PM / SMM
 - [x] **P1 (bug):** Экспорт SVG/PDF (поток закрывался через use до записи). **[Закрыто 16.11.2026]**
@@ -439,7 +440,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 
 - [ ] **P2 (SOLID/OCP):** Нарушение OCP в `Pattern.getDirectionForRow`. `when` по enum `PatternDirection`. При добавлении нового направления (например, по спирали) придется менять код агрегата. Заменить на sealed class с полиморфным методом (паттерн Стратегия).
 - [x] **P2 (Clean Arch):** `Result<T>` без комбинаторов (`map`, `fold`, `onError`). — **Закрыто 10.11.2026 (`1bd767f`):** добавлены комбинаторы, применены в сервисах.
-- [ ] **P3 (QA):** Отсутствие инфраструктуры Compose-тестов (`createComposeRule`). UI-компоненты (ColorPicker, диалоги, Long-press) не покрыты тестами. Настроить `androidx.compose.ui:ui-test-junit4` + Robolectric.
+- [x] **P3 (QA):** Инфраструктура Compose-тестов. **Закрыт 19.12.2026:** `ComposeUiTestBase` (Robolectric + `createComposeRule`, `ComponentActivity` регистрируется правилом, без `ui-test-manifest`), эталон — `EmptyStateViewTest`. Покрытие экранов — отдельные пункты.
 
 ## Открытые P3 после сессии 07.11.2026
 

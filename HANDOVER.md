@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 532 тестов (debug), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
+**Метрики:** 537 тестов (debug), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -54,6 +54,7 @@ Firebase: Spark бесплатный — 50k чтений/день, 20k запи
 
 - **Импорт бэкапа:** идемпотентный (UPDATE-then-INSERT вместо REPLACE, `recomputeProjectTotals`); `withoutPatternLink()` обнуляет `currentStitch` (старые бэкапы v1.2 не падают на триггере D); remap id при коллизии `patterns.id` / `pattern_rows.id` с локальными данными — вариант A: «та же схема» = совпали id, имя, техника, направление, иначе вставка с новым id и переписывание ссылок (`RemappingImportVisitor`). Известное ограничение — в `TECHDEBT.md`.
 - **Конфликт позиций рядов при импорте:** `PatternDao.upsertRows` до записи проверяет `(pattern_id, row_number)` и бросает `ImportRowConflictException`; `DataImporterImpl` отдаёт `ValidationError(ErrorCode.IMPORT_ROW_CONFLICT)` вместо общего `DatabaseError`; `SettingsViewModel` → `Effect.ImportConflict` → Snackbar `error_import_row_conflict` (EN/RU). Импорт откатывается целиком. Не диалог, а Snackbar — достаточно для одной строки текста.
+- **Compose-тесты:** инфраструктура готова — `ComposeUiTestBase` (Robolectric + `createComposeRule`; `ComponentActivity` регистрируется правилом в `PackageManager`, `ui-test-manifest` не используется, иначе ломается release-прогон). Покрыты `EmptyStateView` и `CreatePatternDialog`. Тексты в Compose-тестах брать из ресурсов (`stringResource` в `setContent`), не литералами: соседние тесты могут оставить в JVM другую локаль, и в полном прогоне (но не в одиночном) литерал «OK» не находится. Найден UX-риск: диалог создания схемы не прокручивается (TECHDEBT).
 - **Таймер:** `TimerSnapshot` в DataStore, восстановление после смерти процесса (`TimerServiceImpl`, `TimerForegroundService.handleSystemRestart`, `isRestored`); ошибка `saveTimerSnapshot` логируется через `Timber.e`; тесты reboot в RUNNING и PAUSED. `TimerSnapshot` — Domain-объект; неизвестное состояние — `fromStringOrNull`, не fallback на IDLE.
 - **DI:** `@Singleton` только на `@Binds` (PHILOSOPHY §9), с `BackupRepositoryImpl` снят.
 - **Процесс:** pre-commit хук и `AGENTS.md` используют `.\gradlew.bat`.
@@ -73,7 +74,7 @@ Firebase: Spark бесплатный — 50k чтений/день, 20k запи
 Перед каждым пунктом — разведка целевых файлов, план в 3 фазы (разведка → проектирование → STOP), TDD (красный тест → реализация). Статус устаревших пунктов в `TECHDEBT.md` сверять с кодом.
 
 **Этап 1. P2, качество и надёжность**
-1. Инфраструктура Compose-тестов (`createComposeRule` + Robolectric): разблокирует `TimerScreen` permission flow (P1-5), `ProjectsListScreen`, `PatternEditorScreen`, sheet и `CreatePatternDialog`.
+1. Compose-тесты экранов на готовой `ComposeUiTestBase`: `TimerScreen` permission flow (P1-5), `ProjectsListScreen`, `PatternEditorScreen`, sheet-ы (`RowEditorSheet`, `LegendEditorSheet`); поправить прокрутку `CreatePatternDialog`.
 2. `TimerForegroundService` без unit-теста (Robolectric `ServiceController`); мелочи P3: лишний `startService(ACTION_STOP)`, `00:00:00` на паузе после рестарта.
 3. Тест полного пути миграций v5→v10; дополнить `ProjectRepositoryImplRoomTest` (`getAllProjects`, `updateProjectProgress(rowId = null)`).
 4. Производительность: `ProgressService.markNextRow` грузит схему 3 раза на клик, `MarkRowUseCase` дублирует загрузку, `getOperationsForRow` грузит legend на каждый вызов.

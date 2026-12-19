@@ -94,6 +94,10 @@ dependencies {
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.11.1")
+    // Compose UI-тесты на JVM (Robolectric). Activity регистрируется в ComposeUiTestBase,
+    // а не через ui-test-manifest: тот не попадает в манифест unit-тестов и ломает release-прогон.
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test:core-ktx:1.5.0")
     testImplementation("androidx.room:room-testing:2.6.1")
     testImplementation("io.mockk:mockk:1.13.9")
