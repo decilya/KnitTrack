@@ -3,9 +3,10 @@ package com.knittrack.app.presentation
 import android.app.Application
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import org.junit.Rule
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
@@ -34,7 +35,8 @@ abstract class ComposeUiTestBase {
     val activityRegistration = ActivityRegistrationRule()
 
     @get:Rule(order = 1)
-    val composeRule: ComposeContentTestRule = createComposeRule()
+    val composeRule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> =
+        createAndroidComposeRule<ComponentActivity>()
 
     /** Регистрирует [ComponentActivity] в Robolectric до запуска Compose-правила. */
     class ActivityRegistrationRule : TestWatcher() {
