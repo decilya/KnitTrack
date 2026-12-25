@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
-    <ID>LongMethod:AppDatabase.kt$AppDatabase.Companion.&lt;no name provided&gt;$override fun migrate(db: SupportSQLiteDatabase)</ID>
     <ID>LongMethod:SettingsViewModel.kt$SettingsViewModel$fun onAction(action: SettingsContract.Action)</ID>
     <ID>LongParameterList:EmptyStateView.kt$( icon: ImageVector, title: String, description: String, modifier: Modifier = Modifier, actionText: String? = null, onActionClick: (() -&gt; Unit)? = null )</ID>
     <ID>UndocumentedPublicClass:AdService.kt$AdService</ID>
@@ -18,8 +17,6 @@
     <ID>UndocumentedPublicClass:AddProjectViewModel.kt$AddProjectContract.Intent$UpdateTargetRowCount : Intent</ID>
     <ID>UndocumentedPublicClass:AddProjectViewModel.kt$AddProjectViewModel : ViewModel</ID>
     <ID>UndocumentedPublicClass:AddSymbolServiceTest.kt$AddSymbolServiceTest</ID>
-    <ID>UndocumentedPublicClass:AppDatabase.kt$AppDatabase$Companion</ID>
-    <ID>UndocumentedPublicClass:AppError.kt$AppError$IoError : AppError</ID>
     <ID>UndocumentedPublicClass:BackupRepository.kt$BackupRepository$ExportContext</ID>
     <ID>UndocumentedPublicClass:BaseTest.kt$BaseTest</ID>
     <ID>UndocumentedPublicClass:Category.kt$Category$Companion</ID>
@@ -29,7 +26,6 @@
     <ID>UndocumentedPublicClass:CreatePatternUseCaseTest.kt$CreatePatternUseCaseTest : BaseTest</ID>
     <ID>UndocumentedPublicClass:DailyStat.kt$DailyStat</ID>
     <ID>UndocumentedPublicClass:DataExporterImplTest.kt$DataExporterImplTest</ID>
-    <ID>UndocumentedPublicClass:DataImporterImpl.kt$DataImporterImpl$Companion</ID>
     <ID>UndocumentedPublicClass:DataImporterImplTest.kt$DataImporterImplTest</ID>
     <ID>UndocumentedPublicClass:DataRoundTripTest.kt$DataRoundTripTest</ID>
     <ID>UndocumentedPublicClass:DataStoreModule.kt$DataStoreModule</ID>
@@ -165,17 +161,11 @@
     <ID>UndocumentedPublicFunction:AppNavHost.kt$@Composable fun AppNavHost()</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun &lt;T&gt; exportSnapshot(block: suspend (ExportContext) -&gt; T): T</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun &lt;T&gt; withTransaction(block: suspend () -&gt; T): T</ID>
-    <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun savePatternOperationsBatch(operations: List&lt;PatternOperation&gt;)</ID>
-    <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun savePatternRepeatsBatch(repeats: List&lt;Pair&lt;Long, PatternRepeat&gt;&gt;)</ID>
-    <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun savePatternRowsBatch(rows: List&lt;Pair&lt;Long, PatternRow&gt;&gt;)</ID>
-    <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun savePatternsBatch(patterns: List&lt;Pattern&gt;)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun saveProjectsBatch(batch: List&lt;Project&gt;)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun saveSessionsBatch(batch: List&lt;Session&gt;)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository$suspend fun saveSymbolsBatch(symbols: List&lt;Symbol&gt;)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachPattern(action: suspend (Pattern) -&gt; Unit)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachPatternOperation(action: suspend (PatternOperation) -&gt; Unit)</ID>
-    <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachPatternRepeat(action: suspend (patternId: Long, repeat: PatternRepeat) -&gt; Unit)</ID>
-    <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachPatternRow(action: suspend (patternId: Long, row: PatternRow) -&gt; Unit)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachProject(action: suspend (Project) -&gt; Unit)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachSession(action: suspend (Session) -&gt; Unit)</ID>
     <ID>UndocumentedPublicFunction:BackupRepository.kt$BackupRepository.ExportContext$suspend fun forEachSymbol(action: suspend (Symbol) -&gt; Unit)</ID>
@@ -406,7 +396,6 @@
     <ID>UndocumentedPublicFunction:RowCountTest.kt$RowCountTest$@Test(expected = IllegalArgumentException::class) fun create_withNegative_throws()</ID>
     <ID>UndocumentedPublicFunction:RowMarkServiceTest.kt$RowMarkServiceTest$@Test fun markRow_alreadyExists_doesNotCallUpdate()</ID>
     <ID>UndocumentedPublicFunction:RowMarkServiceTest.kt$RowMarkServiceTest$@Test fun markRow_patternIdNull_returnsValidationError()</ID>
-    <ID>UndocumentedPublicFunction:RowMarkServiceTest.kt$RowMarkServiceTest$@Test fun markRow_patternRepositoryError_propagates()</ID>
     <ID>UndocumentedPublicFunction:RowMarkServiceTest.kt$RowMarkServiceTest$@Test fun markRow_rowNotInPattern_returnsValidationError()</ID>
     <ID>UndocumentedPublicFunction:RowMarkServiceTest.kt$RowMarkServiceTest$@Test fun markRow_success_added_callsUpdateProjectProgress()</ID>
     <ID>UndocumentedPublicFunction:RowMarkServiceTest.kt$RowMarkServiceTest$@Test fun markRow_updateProjectProgressError_propagates()</ID>
