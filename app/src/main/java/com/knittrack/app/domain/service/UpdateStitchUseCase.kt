@@ -27,7 +27,7 @@ class UpdateStitchUseCase @Inject constructor(
             is Result.Error -> projectResult
             is Result.Success -> {
                 val project = projectResult.data
-                val currentRowId = project.currentPatternRowId
+                val currentRowId = project.progress.currentPatternRowId
                 if (currentRowId == null) {
                     Result.Error(AppError.ValidationError(ErrorCode.STITCH_WITHOUT_ROW))
                 } else {

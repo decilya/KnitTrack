@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.AppError
@@ -39,9 +40,11 @@ class MarkNextRowUseCaseTest : BaseTest() {
         id = ProjectId.create(1L),
         name = ProjectName.create("Тест"),
         category = Category.KNITTING,
-        createdAt = 0L,
-        updatedAt = 0L,
-        syncStatus = SyncStatus.PENDING
+        metadata = RecordMetadata(
+            createdAt = 0L,
+            updatedAt = 0L,
+            syncStatus = SyncStatus.PENDING
+        )
     )
 
     private fun params(): MarkNextRowParams =

@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.SessionId
@@ -37,13 +39,17 @@ class DataExporterImplTest {
     fun exportToWritesJSONVersion14WithProjectsSessionsAndPatternTables() =
         runTest(UnconfinedTestDispatcher()) {
         val project = Project(
-            id = ProjectId.create(1L), 
-            name = ProjectName.create("Project A"), 
+            id = ProjectId.create(1L),
+            name = ProjectName.create("Project A"),
             category = Category.KNITTING,
-            createdAt = 100L, 
-            updatedAt = 200L, 
-            totalTimeSeconds = Duration.create(500L),
-            syncStatus = SyncStatus.PENDING
+            metadata = RecordMetadata(
+                createdAt = 100L,
+                updatedAt = 200L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                time = Duration.create(500L)
+            )
         )
         val session = Session(
             id = SessionId.create(1L), 

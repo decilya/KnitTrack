@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.KnittingProgress
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
@@ -46,12 +48,16 @@ class NextRowServiceTest {
         id = ProjectId.create(1L),
         name = ProjectName.create("Тест"),
         category = Category.KNITTING,
-        createdAt = 0L,
-        updatedAt = 0L,
-        patternId = patternId,
-        currentPatternRowId = currentPatternRowId,
-        currentRowNumber = RowCount.ZERO,
-        syncStatus = SyncStatus.PENDING
+        metadata = RecordMetadata(
+            createdAt = 0L,
+            updatedAt = 0L,
+            syncStatus = SyncStatus.PENDING
+        ),
+        progress = KnittingProgress(
+            patternId = patternId,
+            currentPatternRowId = currentPatternRowId,
+            currentRowNumber = RowCount.ZERO
+        )
     )
 
     private fun row(id: Long = 1L, number: Int = 1): PatternRow = PatternRow(

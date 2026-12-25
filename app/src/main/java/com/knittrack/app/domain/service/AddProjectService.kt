@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.ErrorCode
 
 import com.knittrack.app.core.base.BaseUseCase
@@ -70,10 +72,14 @@ class AddProjectService @Inject constructor(
                 Project(
                     name = name,
                     category = params.category,
-                    createdAt = now,
-                    updatedAt = now,
-                    syncStatus = SyncStatus.PENDING,
-                    targetRowCount = targetRowCount
+                    metadata = RecordMetadata(
+                        createdAt = now,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.PENDING
+                    ),
+                    totals = ProjectTotals(
+                        targetRows = targetRowCount
+                    )
                 )
             )
         } catch (e: IllegalArgumentException) {

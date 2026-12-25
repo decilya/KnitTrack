@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
@@ -84,10 +86,14 @@ class ProjectRepositoryImplTest {
             id = ProjectId.ZERO,
             name = ProjectName.create("Новый проект"),
             category = Category.CROCHET,
-            createdAt = 1_000L,
-            totalTimeSeconds = Duration.ZERO,
-            updatedAt = 1_000L,
-            syncStatus = SyncStatus.PENDING
+            metadata = RecordMetadata(
+                createdAt = 1_000L,
+                updatedAt = 1_000L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO
+            )
         )
 
         val result = repository.addProject(project)
@@ -121,10 +127,14 @@ class ProjectRepositoryImplTest {
             id = ProjectId.create(99L),
             name = ProjectName.create("Несуществующий"),
             category = Category.KNITTING,
-            createdAt = 1_000L,
-            totalTimeSeconds = Duration.ZERO,
-            updatedAt = 1_000L,
-            syncStatus = SyncStatus.PENDING
+            metadata = RecordMetadata(
+                createdAt = 1_000L,
+                updatedAt = 1_000L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO
+            )
         )
 
         val result = repository.updateProject(project)
@@ -143,10 +153,14 @@ class ProjectRepositoryImplTest {
             id = ProjectId.create(1L),
             name = ProjectName.create("Существующий"),
             category = Category.KNITTING,
-            createdAt = 1_000L,
-            totalTimeSeconds = Duration.ZERO,
-            updatedAt = 1_000L,
-            syncStatus = SyncStatus.PENDING
+            metadata = RecordMetadata(
+                createdAt = 1_000L,
+                updatedAt = 1_000L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO
+            )
         )
 
         val result = repository.updateProject(project)

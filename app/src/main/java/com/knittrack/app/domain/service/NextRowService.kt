@@ -57,7 +57,7 @@ class NextRowService @Inject constructor(
      * Загружает [Pattern] и выбирает следующий ряд для [project].
      */
     private suspend fun selectNextRow(project: Project): Result<NextRow> {
-        val patternId = project.patternId
+        val patternId = project.progress.patternId
             ?: return Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
 
         return when (val patternResult = patternRepository.getPatternById(patternId)) {
@@ -83,7 +83,7 @@ class NextRowService @Inject constructor(
      * Если текущего ряда нет — первый ряд; иначе — следующий после текущего.
      */
     private fun pickFromNonEmpty(project: Project, pattern: Pattern): Result<PatternRow> {
-        val currentId = project.currentPatternRowId
+        val currentId = project.progress.currentPatternRowId
             ?: return Result.Success(pattern.rows.first())
         return findAndAdvance(pattern, currentId)
     }

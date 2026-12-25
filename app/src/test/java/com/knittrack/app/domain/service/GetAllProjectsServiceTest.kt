@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
@@ -39,10 +41,14 @@ class GetAllProjectsServiceTest : BaseTest() {
                 id = ProjectId.create(1L),
                 name = ProjectName.create("P1"),
                 category = Category.KNITTING,
-                createdAt = 0L,
-                totalTimeSeconds = Duration.ZERO,
-                updatedAt = 0L,
-                syncStatus = SyncStatus.SYNCED
+                metadata = RecordMetadata(
+                    createdAt = 0L,
+                    updatedAt = 0L,
+                    syncStatus = SyncStatus.SYNCED
+                ),
+                totals = ProjectTotals(
+                    time = Duration.ZERO
+                )
             )
         )
         coEvery { projectRepository.getAllProjectsFlow() } returns flowOf(projects)

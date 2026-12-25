@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_timer
 
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
@@ -41,9 +42,11 @@ class ProjectProgressCoordinatorTest {
         id = ProjectId.create(id),
         name = ProjectName.create("P$id"),
         category = Category.KNITTING,
-        createdAt = 0L,
-        updatedAt = 0L,
-        syncStatus = SyncStatus.PENDING
+        metadata = RecordMetadata(
+            createdAt = 0L,
+            updatedAt = 0L,
+            syncStatus = SyncStatus.PENDING
+        )
     )
 
     @Test

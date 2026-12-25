@@ -60,7 +60,7 @@ class AddProjectServiceTest {
             projectRepository.addProject(match { project ->
                 project.name.value == "Test" &&
                 project.category == Category.KNITTING &&
-                project.syncStatus == SyncStatus.PENDING
+                project.metadata.syncStatus == SyncStatus.PENDING
             })
         }
     }
@@ -79,7 +79,7 @@ class AddProjectServiceTest {
 
         assertTrue(result is Result.Success)
         coVerify {
-            projectRepository.addProject(match { it.targetRowCount == RowCount.create(120) })
+            projectRepository.addProject(match { it.totals.targetRows == RowCount.create(120) })
         }
     }
 
@@ -111,7 +111,7 @@ class AddProjectServiceTest {
 
         assertTrue(result is Result.Success)
         coVerify {
-            projectRepository.addProject(match { it.targetRowCount == null })
+            projectRepository.addProject(match { it.totals.targetRows == null })
         }
     }
 }

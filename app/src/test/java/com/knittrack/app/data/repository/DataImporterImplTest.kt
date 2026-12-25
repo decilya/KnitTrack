@@ -65,9 +65,9 @@ class DataImporterImplTest {
                 match {
                     it.size == 1 &&
                         it[0].name.value == "Project A" &&
-                        it[0].patternId == null &&
-                        it[0].currentPatternRowId == null &&
-                        it[0].currentRowNumber.value == 0
+                        it[0].progress.patternId == null &&
+                        it[0].progress.currentPatternRowId == null &&
+                        it[0].progress.currentRowNumber.value == 0
                 }
             )
         }

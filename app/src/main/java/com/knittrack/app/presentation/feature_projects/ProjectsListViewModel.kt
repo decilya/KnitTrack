@@ -145,9 +145,9 @@ class ProjectsListViewModel @Inject constructor(
             name = name.value,
             isUntitled = name == com.knittrack.app.domain.entity.ProjectName.DEFAULT,
             localizedCategoryName = categoryLocalizer.localize(category),
-            totalRows = totalRows.value,
-            targetRowCount = targetRowCount?.value,
-            patternId = patternId?.value,
+            totalRows = totals.rows.value,
+            targetRowCount = totals.targetRows?.value,
+            patternId = progress.patternId?.value,
             canOpenPatternEditor = canOpenPatternEditor()
         )
 }

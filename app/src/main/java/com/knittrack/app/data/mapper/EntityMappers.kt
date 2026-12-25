@@ -1,5 +1,8 @@
 package com.knittrack.app.data.mapper
 
+import com.knittrack.app.domain.entity.KnittingProgress
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.ProjectId
 
 import com.knittrack.app.domain.entity.SessionId
@@ -29,15 +32,21 @@ private fun ProjectEntity.toDomainBase(): Project = Project(
     id = ProjectId.createOrNull(id) ?: ProjectId.ZERO,
     name = ProjectName.createOrDefault(name),
     category = Category.fromNameOrDefault(category),
-    createdAt = createdAt,
-    totalTimeSeconds = Duration.createOrNull(totalTimeSeconds) ?: Duration.ZERO,
-    totalRows = RowCount.createOrDefault(totalRows),
-    targetRowCount = targetRowCount?.let { RowCount.createOrDefault(it) },
-    patternId = patternId?.let { PatternId.createOrNull(it) },
-    currentPatternRowId = currentPatternRowId?.let { PatternRowId.createOrNull(it) },
-    currentStitch = StitchCount.createOrDefault(currentStitch),
-    updatedAt = updatedAt,
-    syncStatus = SyncStatus.fromNameOrDefault(syncStatus)
+    metadata = RecordMetadata(
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        syncStatus = SyncStatus.fromNameOrDefault(syncStatus)
+    ),
+    progress = KnittingProgress(
+        patternId = patternId?.let { PatternId.createOrNull(it) },
+        currentPatternRowId = currentPatternRowId?.let { PatternRowId.createOrNull(it) },
+        currentStitch = StitchCount.createOrDefault(currentStitch)
+    ),
+    totals = ProjectTotals(
+        time = Duration.createOrNull(totalTimeSeconds) ?: Duration.ZERO,
+        rows = RowCount.createOrDefault(totalRows),
+        targetRows = targetRowCount?.let { RowCount.createOrDefault(it) }
+    )
 )
 
 /**
@@ -48,15 +57,15 @@ fun Project.toEntity(): ProjectEntity = ProjectEntity(
     id = id.value,
     name = name.value,
     category = category.name,
-    createdAt = createdAt,
-    totalTimeSeconds = totalTimeSeconds.seconds,
-    totalRows = totalRows.value,
-    targetRowCount = targetRowCount?.value,
-    patternId = patternId?.value,
-    currentPatternRowId = currentPatternRowId?.value,
-    currentStitch = currentStitch.value,
-    updatedAt = updatedAt,
-    syncStatus = syncStatus.name
+    createdAt = metadata.createdAt,
+    totalTimeSeconds = totals.time.seconds,
+    totalRows = totals.rows.value,
+    targetRowCount = totals.targetRows?.value,
+    patternId = progress.patternId?.value,
+    currentPatternRowId = progress.currentPatternRowId?.value,
+    currentStitch = progress.currentStitch.value,
+    updatedAt = metadata.updatedAt,
+    syncStatus = metadata.syncStatus.name
 )
 
 
@@ -67,9 +76,13 @@ fun Project.toEntity(): ProjectEntity = ProjectEntity(
  * null (нет current_pattern_row_id) → [RowCount.ZERO].
  */
 fun ProjectWithCurrentRowNumber.toDomain(): Project =
-    project.toDomainBase().copy(
-        currentRowNumber = RowCount.createOrDefault(derivedCurrentRowNumber ?: 0)
-    )
+    project.toDomainBase().let { base ->
+        base.copy(
+            progress = base.progress.copy(
+                currentRowNumber = RowCount.createOrDefault(derivedCurrentRowNumber ?: 0)
+            )
+        )
+    }
 
 /**
  * Маппер [SessionEntity] (Data слой) в [Session] (Domain слой).

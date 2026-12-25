@@ -43,7 +43,7 @@ class RowMarkService @Inject constructor(
      *   ряд не принадлежит схеме, или [AppError.DatabaseError] при сбое БД.
      */
     suspend fun markRow(project: Project, pattern: Pattern, row: PatternRow): Result<MarkResult> {
-        return when (val markResult = project.markRow(row)) {
+        return when (val markResult = project.progress.markRow(row)) {
             is Result.Error -> markResult
             is Result.Success -> when (markResult.data) {
                 is MarkResult.AlreadyExists -> markResult
@@ -54,9 +54,9 @@ class RowMarkService @Inject constructor(
 
     private suspend fun addRow(project: Project, pattern: Pattern, row: PatternRow): Result<MarkResult> {
         return when {
-            project.patternId == null ->
+            project.progress.patternId == null ->
                 Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
-            pattern.id != project.patternId || pattern.rows.none { it.id == row.id } ->
+            pattern.id != project.progress.patternId || pattern.rows.none { it.id == row.id } ->
                 Result.Error(AppError.ValidationError(ErrorCode.ROW_NOT_IN_SCHEMA))
             else -> updateProgress(project.id, row)
         }

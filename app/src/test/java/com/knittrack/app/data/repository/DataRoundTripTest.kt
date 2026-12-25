@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.KnittingProgress
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.data.local.DatabaseCallback
 
 import com.knittrack.app.domain.entity.ProjectId
@@ -83,9 +85,9 @@ class DataRoundTripTest {
             assertEquals("K", operation.symbolCode)
             assertEquals("A", operation.repeatCode)
             val project = dest.projectDao().getAllProjects().single().toDomain()
-            assertEquals(1L, project.patternId?.value)
-            assertEquals(10L, project.currentPatternRowId?.value)
-            assertEquals(1, project.currentRowNumber.value)
+            assertEquals(1L, project.progress.patternId?.value)
+            assertEquals(10L, project.progress.currentPatternRowId?.value)
+            assertEquals(1, project.progress.currentRowNumber.value)
             assertEquals(1L, dest.sessionDao().getAllSessions().single().projectId)
         } finally {
             source.close()
@@ -157,8 +159,8 @@ class DataRoundTripTest {
 
             val localProject = dest.projectDao().getProjectById(99L)?.toDomain()
             assertNotNull(localProject)
-            assertEquals(PatternId.create(1L), localProject?.patternId)
-            assertEquals(PatternRowId.create(10L), localProject?.currentPatternRowId)
+            assertEquals(PatternId.create(1L), localProject?.progress?.patternId)
+            assertEquals(PatternRowId.create(10L), localProject?.progress?.currentPatternRowId)
         } finally {
             source.close()
             dest.close()
@@ -287,8 +289,8 @@ class DataRoundTripTest {
 
             val project = dest.projectDao().getProjectById(1L)?.toDomain()
             assertNotNull(project)
-            assertEquals(Duration.create(100L), project?.totalTimeSeconds)
-            assertEquals(RowCount.create(10), project?.totalRows)
+            assertEquals(Duration.create(100L), project?.totals?.time)
+            assertEquals(RowCount.create(10), project?.totals?.rows)
         } finally {
             source.close()
             dest.close()
@@ -364,12 +366,16 @@ class DataRoundTripTest {
         id = ProjectId.create(1L),
         name = ProjectName.create("Проект"),
         category = Category.KNITTING,
-        createdAt = 100L,
-        patternId = PatternId.create(1L),
-        currentRowNumber = RowCount.create(1),
-        currentPatternRowId = PatternRowId.create(10L),
-        updatedAt = 200L,
-        syncStatus = SyncStatus.PENDING
+        metadata = RecordMetadata(
+            createdAt = 100L,
+            updatedAt = 200L,
+            syncStatus = SyncStatus.PENDING
+        ),
+        progress = KnittingProgress(
+            patternId = PatternId.create(1L),
+            currentRowNumber = RowCount.create(1),
+            currentPatternRowId = PatternRowId.create(10L)
+        )
     )
 
     private fun session() = Session(
@@ -419,9 +425,9 @@ class DataRoundTripTest {
 
             val project = dest.projectDao().getProjectById(1L)?.toDomain()
             assertNotNull(project)
-            assertEquals(0, project?.currentStitch?.value)
-            assertEquals(null, project?.patternId)
-            assertEquals(null, project?.currentPatternRowId)
+            assertEquals(0, project?.progress?.currentStitch?.value)
+            assertEquals(null, project?.progress?.patternId)
+            assertEquals(null, project?.progress?.currentPatternRowId)
         } finally {
             dest.close()
         }

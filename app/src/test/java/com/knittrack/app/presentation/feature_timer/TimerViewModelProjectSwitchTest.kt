@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_timer
 
+import com.knittrack.app.domain.entity.KnittingProgress
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.ProjectId
@@ -156,10 +158,14 @@ class TimerViewModelProjectSwitchTest {
         id = ProjectId.create(id),
         name = ProjectName.create("Проект"),
         category = Category.KNITTING,
-        createdAt = 0L,
-        updatedAt = 0L,
-        syncStatus = SyncStatus.PENDING,
-        currentStitch = StitchCount.create(stitch)
+        metadata = RecordMetadata(
+            createdAt = 0L,
+            updatedAt = 0L,
+            syncStatus = SyncStatus.PENDING
+        ),
+        progress = KnittingProgress(
+            currentStitch = StitchCount.create(stitch)
+        )
     )
 
     private companion object {

@@ -1,5 +1,8 @@
 package com.knittrack.app.presentation.feature_projects
 
+import com.knittrack.app.domain.entity.KnittingProgress
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.R
 import com.knittrack.app.core.common.Result
@@ -72,12 +75,16 @@ class ProjectsListViewModelTest {
             id = ProjectId.create(1L),
             name = ProjectName.create("Тестовый проект"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            totalTimeSeconds = Duration.ZERO,
-            totalRows = RowCount.create(50),
-            targetRowCount = RowCount.create(120),
-            updatedAt = 0L,
-            syncStatus = SyncStatus.SYNCED
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.SYNCED
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO,
+                rows = RowCount.create(50),
+                targetRows = RowCount.create(120)
+            )
         )
         val expectedUiModel = ProjectsContract.ProjectUiModel(
             id = 1L,
@@ -134,10 +141,14 @@ class ProjectsListViewModelTest {
             id = ProjectId.create(2L),
             name = ProjectName.create("После retry"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            totalTimeSeconds = Duration.ZERO,
-            updatedAt = 0L,
-            syncStatus = SyncStatus.SYNCED
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.SYNCED
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO
+            )
         )
         coEvery { getAllProjectsService(Unit) } returns
             flowOf(Result.Success(listOf(mockProject)))
@@ -157,12 +168,16 @@ class ProjectsListViewModelTest {
             id = ProjectId.create(3L),
             name = ProjectName.create("Без цели"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            totalTimeSeconds = Duration.ZERO,
-            totalRows = RowCount.create(30),
-            targetRowCount = null,
-            updatedAt = 0L,
-            syncStatus = SyncStatus.SYNCED
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.SYNCED
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO,
+                rows = RowCount.create(30),
+                targetRows = null
+            )
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
         every { categoryLocalizer.localize(Category.KNITTING) } returns "Вязание спицами"
@@ -200,11 +215,17 @@ class ProjectsListViewModelTest {
             id = ProjectId.create(4L),
             name = ProjectName.create("Со схемой"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            totalTimeSeconds = Duration.ZERO,
-            patternId = PatternId.create(7L),
-            updatedAt = 0L,
-            syncStatus = SyncStatus.SYNCED
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.SYNCED
+            ),
+            progress = KnittingProgress(
+                patternId = PatternId.create(7L)
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO
+            )
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
         every { categoryLocalizer.localize(Category.KNITTING) } returns "Вязание спицами"

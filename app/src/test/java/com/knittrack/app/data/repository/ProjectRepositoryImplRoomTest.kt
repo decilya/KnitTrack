@@ -100,8 +100,8 @@ class ProjectRepositoryImplRoomTest {
 
             assertTrue("expected Success, got $result", result is Result.Success)
             val project = (result as Result.Success).data
-            assertEquals(10L, project.currentPatternRowId?.value)
-            assertEquals(5, project.currentRowNumber.value)
+            assertEquals(10L, project.progress.currentPatternRowId?.value)
+            assertEquals(5, project.progress.currentRowNumber.value)
         } finally {
             db.close()
         }
@@ -123,8 +123,8 @@ class ProjectRepositoryImplRoomTest {
 
             assertTrue(result is Result.Success)
             val project = (result as Result.Success).data
-            assertEquals(null, project.currentPatternRowId)
-            assertEquals(0, project.currentRowNumber.value)
+            assertEquals(null, project.progress.currentPatternRowId)
+            assertEquals(0, project.progress.currentRowNumber.value)
         } finally {
             db.close()
         }
@@ -147,9 +147,9 @@ class ProjectRepositoryImplRoomTest {
             val projects = repository.getAllProjectsFlow().first()
 
             assertEquals(3, projects.size)
-            assertEquals(5, projects.first { it.id.value == id1 }.currentRowNumber.value)
-            assertEquals(7, projects.first { it.id.value == id2 }.currentRowNumber.value)
-            assertEquals(0, projects.first { it.id.value == id3 }.currentRowNumber.value)
+            assertEquals(5, projects.first { it.id.value == id1 }.progress.currentRowNumber.value)
+            assertEquals(7, projects.first { it.id.value == id2 }.progress.currentRowNumber.value)
+            assertEquals(0, projects.first { it.id.value == id3 }.progress.currentRowNumber.value)
         } finally {
             db.close()
         }
@@ -178,7 +178,7 @@ class ProjectRepositoryImplRoomTest {
 
             val collector = launch {
                 repository.getAllProjectsFlow()
-                    .map { list -> list.firstOrNull { it.id.value == id }?.currentRowNumber?.value }
+                    .map { list -> list.firstOrNull { it.id.value == id }?.progress?.currentRowNumber?.value }
                     .filterNotNull()
                     .collect { received.send(it) }
             }
@@ -210,7 +210,7 @@ class ProjectRepositoryImplRoomTest {
 
             val result = repository.getAllProjects()
 
-            assertEquals(7, (result as Result.Success).data.single().currentRowNumber.value)
+            assertEquals(7, (result as Result.Success).data.single().progress.currentRowNumber.value)
         } finally {
             db.close()
         }
@@ -229,8 +229,8 @@ class ProjectRepositoryImplRoomTest {
 
             assertTrue("expected Success, got $update", update is Result.Success)
             val project = (repository.getProjectById(id) as Result.Success).data
-            assertNull(project.currentPatternRowId)
-            assertEquals(0, project.currentRowNumber.value)
+            assertNull(project.progress.currentPatternRowId)
+            assertEquals(0, project.progress.currentRowNumber.value)
         } finally {
             db.close()
         }

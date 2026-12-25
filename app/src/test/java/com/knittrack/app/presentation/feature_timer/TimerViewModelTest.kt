@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_timer
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.ErrorMapper
@@ -197,10 +199,14 @@ class TimerViewModelTest {
             id = ProjectId.create(1L),
             name = ProjectName.create("Test"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            updatedAt = 0L,
-            syncStatus = SyncStatus.PENDING,
-            targetRowCount = RowCount.create(120)
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                targetRows = RowCount.create(120)
+            )
         )
         every { progressCoordinator.projects() } returns flowOf(Result.Success(listOf(project)))
 

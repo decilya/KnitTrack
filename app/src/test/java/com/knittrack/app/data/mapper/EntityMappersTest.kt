@@ -1,5 +1,7 @@
 package com.knittrack.app.data.mapper
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.SessionId
@@ -46,10 +48,10 @@ class EntityMappersTest {
         assertEquals(ProjectId.create(1L), domain.id)
         assertEquals("Свитер", domain.name.value)
         assertEquals(Category.KNITTING, domain.category)
-        assertEquals(1000L, domain.createdAt)
-        assertEquals(2000L, domain.updatedAt)
-        assertEquals(3600L, domain.totalTimeSeconds.seconds)
-        assertEquals(SyncStatus.PENDING, domain.syncStatus)
+        assertEquals(1000L, domain.metadata.createdAt)
+        assertEquals(2000L, domain.metadata.updatedAt)
+        assertEquals(3600L, domain.totals.time.seconds)
+        assertEquals(SyncStatus.PENDING, domain.metadata.syncStatus)
     }
 
     /**
@@ -62,10 +64,14 @@ class EntityMappersTest {
             id = ProjectId.create(2L),
             name = ProjectName.create("Шарф"),
             category = Category.CROCHET,
-            createdAt = 3000L,
-            updatedAt = 4000L,
-            totalTimeSeconds = Duration.create(1800L),
-            syncStatus = SyncStatus.SYNCED
+            metadata = RecordMetadata(
+                createdAt = 3000L,
+                updatedAt = 4000L,
+                syncStatus = SyncStatus.SYNCED
+            ),
+            totals = ProjectTotals(
+                time = Duration.create(1800L)
+            )
         )
         val entity = domain.toEntity()
         assertEquals(2L, entity.id)
@@ -105,10 +111,14 @@ class EntityMappersTest {
                 id = ProjectId.create(1L),
                 name = ProjectName.create("Тест"),
                 category = category,
-                createdAt = 1L,
-                updatedAt = 1L,
-                totalTimeSeconds = Duration.create(1L),
-                syncStatus = SyncStatus.PENDING
+                metadata = RecordMetadata(
+                    createdAt = 1L,
+                    updatedAt = 1L,
+                    syncStatus = SyncStatus.PENDING
+                ),
+                totals = ProjectTotals(
+                    time = Duration.create(1L)
+                )
             ).toEntity()
             assertEquals(
                 "Категория $category потерялась при round-trip",

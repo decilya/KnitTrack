@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.KnittingProgress
+import com.knittrack.app.domain.entity.RecordMetadata
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -94,8 +96,8 @@ class ImportIdCollisionTest {
             )
 
             val project = dest.projectDao().getAllProjects().single().toDomain()
-            assertEquals(imported.id, project.patternId?.value)
-            assertEquals(importedRow.id, project.currentPatternRowId?.value)
+            assertEquals(imported.id, project.progress.patternId?.value)
+            assertEquals(importedRow.id, project.progress.currentPatternRowId?.value)
         } finally {
             source.close()
             dest.close()
@@ -184,7 +186,7 @@ class ImportIdCollisionTest {
 
         assertEquals(listOf(11L), dest.patternDao().getAllRows().map { it.id })
         val project = dest.projectDao().getAllProjects().single().toDomain()
-        assertEquals(11L, project.currentPatternRowId?.value)
+        assertEquals(11L, project.progress.currentPatternRowId?.value)
     }
 
     /** Бэкап 1.3 по-прежнему сохраняет привязку проекта к схеме. */
@@ -195,7 +197,7 @@ class ImportIdCollisionTest {
         assertImported(importer(dest).importFrom(asVersion13(export(source))))
 
         val project = dest.projectDao().getAllProjects().single().toDomain()
-        assertEquals(1L, project.patternId?.value)
+        assertEquals(1L, project.progress.patternId?.value)
     }
 
     private fun withTwoDbs(body: suspend (AppDatabase, AppDatabase) -> Unit) = runTest(UnconfinedTestDispatcher()) {
@@ -284,11 +286,15 @@ class ImportIdCollisionTest {
         id = ProjectId.create(1L),
         name = ProjectName.create("Проект"),
         category = Category.KNITTING,
-        createdAt = 100L,
-        patternId = PatternId.create(1L),
-        currentRowNumber = RowCount.create(1),
-        currentPatternRowId = PatternRowId.create(rowId),
-        updatedAt = 200L,
-        syncStatus = SyncStatus.PENDING
+        metadata = RecordMetadata(
+            createdAt = 100L,
+            updatedAt = 200L,
+            syncStatus = SyncStatus.PENDING
+        ),
+        progress = KnittingProgress(
+            patternId = PatternId.create(1L),
+            currentRowNumber = RowCount.create(1),
+            currentPatternRowId = PatternRowId.create(rowId)
+        )
     )
 }

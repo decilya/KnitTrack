@@ -1,5 +1,7 @@
 package com.knittrack.app.data.mapper
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.SessionId
@@ -37,10 +39,14 @@ class DtoMappersTest {
             id = ProjectId.create(1L),
             name = ProjectName.create("Свитер"),
             category = Category.KNITTING,
-            createdAt = 1000L,
-            updatedAt = 2000L,
-            totalTimeSeconds = Duration.create(3600L),
-            syncStatus = SyncStatus.PENDING
+            metadata = RecordMetadata(
+                createdAt = 1000L,
+                updatedAt = 2000L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                time = Duration.create(3600L)
+            )
         )
 
         val dto = domain.toDto()
@@ -72,10 +78,10 @@ class DtoMappersTest {
         assertEquals(ProjectId.create(2L), domain.id)
         assertEquals("Шарф", domain.name.value)
         assertEquals(Category.CROCHET, domain.category)
-        assertEquals(3000L, domain.createdAt)
-        assertEquals(4000L, domain.updatedAt)
-        assertEquals(1800L, domain.totalTimeSeconds.seconds)
-        assertEquals(SyncStatus.SYNCED, domain.syncStatus)
+        assertEquals(3000L, domain.metadata.createdAt)
+        assertEquals(4000L, domain.metadata.updatedAt)
+        assertEquals(1800L, domain.totals.time.seconds)
+        assertEquals(SyncStatus.SYNCED, domain.metadata.syncStatus)
     }
 
     /**
@@ -106,10 +112,14 @@ class DtoMappersTest {
             id = ProjectId.create(42L),
             name = ProjectName.create("Макраме-панно"),
             category = Category.MACRAME,
-            createdAt = 111L,
-            updatedAt = 222L,
-            totalTimeSeconds = Duration.create(333L),
-            syncStatus = SyncStatus.PENDING
+            metadata = RecordMetadata(
+                createdAt = 111L,
+                updatedAt = 222L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            totals = ProjectTotals(
+                time = Duration.create(333L)
+            )
         )
 
         assertEquals(original, original.toDto().toDomain())
@@ -123,10 +133,14 @@ class DtoMappersTest {
                 id = ProjectId.create(1L),
                 name = ProjectName.create("Тест"),
                 category = category,
-                createdAt = 1L,
-                updatedAt = 1L,
-                totalTimeSeconds = Duration.create(1L),
-                syncStatus = SyncStatus.PENDING
+                metadata = RecordMetadata(
+                    createdAt = 1L,
+                    updatedAt = 1L,
+                    syncStatus = SyncStatus.PENDING
+                ),
+                totals = ProjectTotals(
+                    time = Duration.create(1L)
+                )
             )
 
             assertEquals(

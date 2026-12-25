@@ -97,7 +97,7 @@ fun TimerScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                val patternId = selectedProject?.patternId
+                val patternId = selectedProject?.progress?.patternId
                 if (selectedProject?.canOpenPatternEditor() == true && patternId != null) {
                     IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)

@@ -18,12 +18,16 @@ class ProjectTest {
         id = ProjectId.create(1L),
         name = ProjectName.create("Тест"),
         category = Category.KNITTING,
-        createdAt = 0L,
-        updatedAt = 0L,
-        patternId = patternId,
-        currentPatternRowId = currentPatternRowId,
-        currentRowNumber = currentRowNumber,
-        syncStatus = SyncStatus.PENDING
+        metadata = RecordMetadata(
+            createdAt = 0L,
+            updatedAt = 0L,
+            syncStatus = SyncStatus.PENDING
+        ),
+        progress = KnittingProgress(
+            patternId = patternId,
+            currentPatternRowId = currentPatternRowId,
+            currentRowNumber = currentRowNumber
+        )
     )
 
     private fun row(id: Long = 1L): PatternRow = PatternRow(
@@ -37,7 +41,7 @@ class ProjectTest {
             currentPatternRowId = PatternRowId.create(1L),
             currentRowNumber = RowCount.create(1)
         )
-        val result = p.markRow(row(1L))
+        val result = p.progress.markRow(row(1L))
         assertTrue(result is Result.Success)
         assertEquals(MarkResult.AlreadyExists, (result as Result.Success).data)
     }
@@ -45,7 +49,7 @@ class ProjectTest {
     @Test
     fun markRow_returnsAdded_whenCurrentRowDiffers() {
         val p = project(currentPatternRowId = PatternRowId.create(2L))
-        val result = p.markRow(row(1L))
+        val result = p.progress.markRow(row(1L))
         assertTrue(result is Result.Success)
         assertEquals(MarkResult.Added, (result as Result.Success).data)
     }
@@ -53,7 +57,7 @@ class ProjectTest {
     @Test
     fun markRow_returnsValidationError_whenPatternIdIsNull() {
         val p = project(patternId = null)
-        val result = p.markRow(row(1L))
+        val result = p.progress.markRow(row(1L))
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
@@ -64,14 +68,18 @@ class ProjectTest {
             id = ProjectId.create(1L),
             name = ProjectName.create("Тест"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            updatedAt = 0L,
-            syncStatus = SyncStatus.PENDING,
-            patternId = PatternId.create(1L),
-            currentPatternRowId = null,
-            currentStitch = StitchCount.create(5)
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            progress = KnittingProgress(
+                patternId = PatternId.create(1L),
+                currentPatternRowId = null,
+                currentStitch = StitchCount.create(5)
+            )
         )
-        val result = project.markRow(PatternRow(
+        val result = project.progress.markRow(PatternRow(
             id = PatternRowId.create(1L),
             rowNumber = RowNumber.create(1)
         ))
@@ -89,14 +97,18 @@ class ProjectTest {
             id = ProjectId.create(1L),
             name = ProjectName.create("Тест"),
             category = Category.KNITTING,
-            createdAt = 0L,
-            updatedAt = 0L,
-            syncStatus = SyncStatus.PENDING,
-            patternId = PatternId.create(1L),
-            currentPatternRowId = PatternRowId.create(1L),
-            currentStitch = StitchCount.create(5)
+            metadata = RecordMetadata(
+                createdAt = 0L,
+                updatedAt = 0L,
+                syncStatus = SyncStatus.PENDING
+            ),
+            progress = KnittingProgress(
+                patternId = PatternId.create(1L),
+                currentPatternRowId = PatternRowId.create(1L),
+                currentStitch = StitchCount.create(5)
+            )
         )
-        val result = project.markRow(PatternRow(
+        val result = project.progress.markRow(PatternRow(
             id = PatternRowId.create(2L),
             rowNumber = RowNumber.create(2)
         ))

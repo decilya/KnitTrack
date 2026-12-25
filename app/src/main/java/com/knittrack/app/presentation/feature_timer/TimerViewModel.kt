@@ -99,7 +99,7 @@ class TimerViewModel @Inject constructor(
                         val selected = result.data.find { it.id.value == currentState.projectId }
                         currentState.copy(
                             projects = result.data,
-                            targetRowCount = selected?.targetRowCount?.value,
+                            targetRowCount = selected?.totals?.targetRows?.value,
                             currentStitch = stitchOf(selected),
                             currentPatternRowNumber = currentPatternRowNumberFor(selected)
                         )
@@ -176,7 +176,7 @@ class TimerViewModel @Inject constructor(
         _state.update {
             it.copy(
                 projectId = projectId,
-                targetRowCount = selectedProject?.targetRowCount?.value,
+                targetRowCount = selectedProject?.totals?.targetRows?.value,
                 currentStitch = stitchOf(selectedProject),
                 currentPatternRowNumber = currentPatternRowNumberFor(selectedProject)
             )
@@ -241,7 +241,7 @@ class TimerViewModel @Inject constructor(
      * Текущий ряд схемы (из проекта) или null, если схема не привязана.
      */
     private fun currentPatternRowNumberFor(project: Project?): Int? =
-        if (project?.currentPatternRowId != null) project.currentRowNumber.value else null
+        if (project?.progress?.currentPatternRowId != null) project.progress.currentRowNumber.value else null
 
     /**
      * Сохранение сессии.
@@ -251,7 +251,7 @@ class TimerViewModel @Inject constructor(
      */
 
     /** Сохранённая петля проекта; без проекта — ноль. */
-    private fun stitchOf(project: Project?): Int = (project?.currentStitch ?: StitchCount.ZERO).value
+    private fun stitchOf(project: Project?): Int = (project?.progress?.currentStitch ?: StitchCount.ZERO).value
 
     private fun handleIncrementStitch() {
         val projectId = _state.value.projectId ?: return

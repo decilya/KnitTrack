@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
@@ -38,10 +40,14 @@ class GetProjectByIdServiceTest : BaseTest() {
             id = ProjectId.create(1L),
             name = ProjectName.create("Тест"),
             category = Category.KNITTING,
-            createdAt = now,
-            totalTimeSeconds = Duration.ZERO,
-            updatedAt = now,
-            syncStatus = SyncStatus.SYNCED
+            metadata = RecordMetadata(
+                createdAt = now,
+                updatedAt = now,
+                syncStatus = SyncStatus.SYNCED
+            ),
+            totals = ProjectTotals(
+                time = Duration.ZERO
+            )
         )
         coEvery { projectRepository.getProjectById(ProjectId.create(1L)) } returns Result.Success(project)
         val result = service(ProjectId.create(1L))
