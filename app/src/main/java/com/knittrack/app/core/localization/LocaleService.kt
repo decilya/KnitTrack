@@ -11,6 +11,8 @@ import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.preferences.editSafely
+import com.knittrack.app.core.preferences.safeData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -134,16 +136,10 @@ class LocaleService @Inject constructor(
     }
 
     /**
-     * Поток текущей локали (для чтения, если нужно в UI).
-     */
-    fun getCurrentLocaleFlow(): Flow<Locale> =
-        dataStore.data.map { prefs -> Locale(prefs[languageKey] ?: defaultLanguage) }
-
-    /**
      * Поток текущего кода языка (для UI-селектора в настройках).
      */
     fun getCurrentLanguageFlow(): Flow<String> =
-        dataStore.data.map { prefs -> prefs[languageKey] ?: defaultLanguage }
+        dataStore.safeData.map { prefs -> prefs[languageKey] ?: defaultLanguage }
 
     /**
      * Устанавливает язык пользователя.
@@ -161,19 +157,8 @@ class LocaleService @Inject constructor(
                 )
             )
         }
-        return try {
-            dataStore.edit { it[languageKey] = langCode }
-            updateLocale(langCode)
-            Result.Success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            Timber.e(e, "setLanguage(%s) failed", langCode)
-            Result.Error(AppError.IoError(e))
-        } catch (e: Exception) {
-            Timber.e(e, "setLanguage(%s) unexpected error", langCode)
-            Result.Error(AppError.UnknownError(e))
-        }
+        return dataStore.editSafely("setLanguage") { it[languageKey] = langCode }
+            .onSuccess { updateLocale(langCode) }
     }
 
     /**
