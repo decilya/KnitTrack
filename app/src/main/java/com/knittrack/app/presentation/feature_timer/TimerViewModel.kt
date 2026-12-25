@@ -3,7 +3,9 @@ package com.knittrack.app.presentation.feature_timer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.knittrack.app.R
 import com.knittrack.app.core.common.ErrorStringProvider
+import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
@@ -144,18 +146,40 @@ class TimerViewModel @Inject constructor(
     }
 
     /**
-     * Выбор проекта: State + savedStateHandle.
+     * Смена проекта. Накопленная сессия принадлежит прежнему проекту: она
+     * сохраняется до переключения, а не переписывается на новый.
      */
     private fun handleSelectProject(intent: TimerContract.Intent.SelectProject) {
-        val selectedProject = _state.value.projects.find { it.id.value == intent.projectId }
+        val current = _state.value
+        if (intent.projectId == current.projectId || current.isSaving) return
+        val hasSession = current.projectId != null && current.elapsedTime > 0L
+        when {
+            hasSession -> saveAndSwitch(intent.projectId)
+            current.projectId != null && current.rowCount > 0 -> viewModelScope.launch {
+                _effect.send(TimerContract.Effect.ShowError(R.string.timer_switch_unsaved_rows))
+            }
+            else -> applyProject(intent.projectId)
+        }
+    }
+
+    private fun saveAndSwitch(newProjectId: Long) {
+        val wasRunning = _state.value.status == TimerState.RUNNING
+        saveSession(afterSaved = {
+            applyProject(newProjectId)
+            if (wasRunning) sessionCoordinator.start()
+        })
+    }
+
+    private fun applyProject(projectId: Long) {
+        val selectedProject = _state.value.projects.find { it.id.value == projectId }
         _state.update {
             it.copy(
-                projectId = intent.projectId,
+                projectId = projectId,
                 targetRowCount = selectedProject?.targetRowCount?.value,
                 currentPatternRowNumber = currentPatternRowNumberFor(selectedProject)
             )
         }
-        savedStateHandle["projectId"] = intent.projectId
+        savedStateHandle["projectId"] = projectId
     }
 
     /**
@@ -247,7 +271,7 @@ class TimerViewModel @Inject constructor(
             }
         }
     }
-    private fun saveSession() {
+    private fun saveSession(afterSaved: () -> Unit = {}) {
         if (_state.value.isSaving) return
 
         val currentState = _state.value
@@ -265,20 +289,21 @@ class TimerViewModel @Inject constructor(
                     endTimestamp = endTimestamp,
                     rowCount = RowCount.createOrDefault(currentState.rowCount)
                 )
-                handleSessionResult(sessionCoordinator.saveSession(params))
+                handleSessionResult(sessionCoordinator.saveSession(params), afterSaved)
             } finally {
                 _state.update { it.copy(isSaving = false) }
             }
         }
     }
 
-    private suspend fun handleSessionResult(result: Result<*>) {
+    private suspend fun handleSessionResult(result: Result<*>, afterSaved: () -> Unit) {
         when (result) {
             is Result.Success -> {
                 _effect.send(TimerContract.Effect.SessionSaved)
                 sessionCoordinator.reset()
                 _state.update { it.copy(rowCount = 0) }
                 savedStateHandle["rowCount"] = 0
+                afterSaved()
             }
             is Result.Error -> {
                 Timber.e(result.error.cause, "Failed to save session")
