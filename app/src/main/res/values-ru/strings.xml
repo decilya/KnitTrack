@@ -190,4 +190,5 @@
     <string name="error_category_required">Выберите категорию</string>
     <string name="open_projects_list">К списку проектов</string>
     <string name="timer_switch_unsaved_rows">Перед сменой проекта сохраните или сбросьте счётчик рядов</string>
+    <string name="pattern_editor_redo">Повторить</string>
 </resources>

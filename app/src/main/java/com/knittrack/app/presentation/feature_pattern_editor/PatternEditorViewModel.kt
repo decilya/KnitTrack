@@ -84,6 +84,8 @@ class PatternEditorViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     /** Job активной загрузки — отменяется при повторном loadPattern. */
+    private val historyHandler = PatternEditorHistoryHandler(operationUseCases)
+
     private var loadJob: Job? = null
     private var summariesJob: Job? = null
 
@@ -108,7 +110,7 @@ class PatternEditorViewModel @Inject constructor(
             is PatternEditorContract.Intent.ToggleMode -> toggleMode()
             is PatternEditorContract.Intent.AddOperation -> addOperation(intent)
             is PatternEditorContract.Intent.CreatePattern -> createPattern(intent.params)
-            is PatternEditorContract.Intent.UndoLastOperation -> undoLastOperation()
+            PatternEditorContract.Intent.UndoLastOperation, PatternEditorContract.Intent.RedoOperation -> changeHistory(intent)
             is PatternEditorContract.Intent.ShowEditTutorial -> showEditTutorialManually()
             is PatternEditorContract.Intent.DismissEditTutorial -> dismissEditTutorial()
             is PatternEditorContract.Intent.Retry -> retry()
@@ -177,7 +179,7 @@ class PatternEditorViewModel @Inject constructor(
      * Вынесено из [onIntent] ради detekt LongMethod (30/30 = предел).
      */
     private fun selectPattern(patternId: PatternId) {
-        _state.update { it.copy(data = it.data.copy(lastOperations = emptyList())) }
+        _state.update { it.copy(data = it.data.copy(history = OperationHistory())) }
         loadPattern(patternId)
     }
 
@@ -264,7 +266,7 @@ class PatternEditorViewModel @Inject constructor(
             onError = { e -> Timber.e(e.cause, "Failed to create pattern"); showError(e) },
             block = { patternUseCases.createPattern(params) },
             onSuccess = { id ->
-                _state.update { it.copy(data = it.data.copy(lastOperations = emptyList())) }
+                _state.update { it.copy(data = it.data.copy(history = OperationHistory())) }
                 loadPattern(id)
             }
         )
@@ -281,35 +283,35 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private fun addOperation(intent: PatternEditorContract.Intent.AddOperation) {
-        val context = resolveAddContext(_state.value, intent) 
+        val context = resolveAddContext(_state.value, intent)
             ?: return showError(R.string.pattern_editor_add_error)
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to add operation"); showError(e) },
-            block = { operationUseCases.addPatternOperation(context.params) },
-            onSuccess = { op ->
-                pushToUndoStack(op)
-                _effect.send(PatternEditorContract.Effect.OperationAdded(op))
-                loadPattern(context.patternId)
-            }
-        )
+        runHistory(historyHandler.add(context))
     }
 
-    private fun pushToUndoStack(operation: PatternOperation) {
-        _state.update {
-            it.copy(data = it.data.copy(lastOperations = (it.data.lastOperations + operation).takeLast(MAX_UNDO)))
+    private fun changeHistory(intent: PatternEditorContract.Intent) {
+        val data = _state.value.data
+        val action = if (intent == PatternEditorContract.Intent.RedoOperation) {
+            historyHandler.redo(data)
+        } else {
+            historyHandler.undo(data)
         }
+        action?.let(::runHistory)
     }
 
-    private fun undoLastOperation() {
-        val last = _state.value.data.lastOperations.lastOrNull() ?: return
+    private fun runHistory(action: HistoryAction) {
         executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to undo operation"); showError(e) },
-            block = { operationUseCases.deleteOperation(DeleteOperationParams(last.patternRowId, last.columnStart)) },
-            onSuccess = {
-                _state.update { it.copy(data = it.data.copy(lastOperations = it.data.lastOperations.dropLast(1))) }
-                _state.value.data.currentPatternId?.let { loadPattern(it) }
+            onError = { e -> Timber.e(e.cause, "Failed to change operation history"); showError(e) },
+            block = action,
+            onSuccess = { step ->
+                updateHistory(step.update)
+                step.effect?.let { _effect.send(it) }
+                loadPattern(step.patternId)
             }
         )
+    }
+
+    private fun updateHistory(change: (OperationHistory) -> OperationHistory) {
+        _state.update { it.copy(data = it.data.copy(history = change(it.data.history))) }
     }
 
     private fun updateOperation(intent: PatternEditorContract.Intent.UpdateOperation) {
@@ -358,6 +360,7 @@ class PatternEditorViewModel @Inject constructor(
             block = { rowUseCases.deletePatternRow(params) },
             onSuccess = {
                 _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
+                updateHistory(OperationHistory::discardRedo)
                 loadPattern(patternId)
             }
         )
@@ -403,7 +406,6 @@ class PatternEditorViewModel @Inject constructor(
         const val KEY_SELECTED_COLUMN = "selectedColumn"
         const val KEY_SELECTED_SYMBOL = "selectedSymbolCode"
         const val KEY_IS_STICKY_MODE = "isStickyMode"
-        const val MAX_UNDO = 25
     }
 
     /**

@@ -109,7 +109,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         ))
         advanceUntilIdle()
 
-        assertEquals(listOf(operation(0)), vm.state.value.data.lastOperations)
+        assertEquals(listOf(operation(0)), vm.state.value.data.history.done)
     }
 
     /**
@@ -134,7 +134,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
             advanceUntilIdle()
         }
 
-        val stack = vm.state.value.data.lastOperations
+        val stack = vm.state.value.data.history.done
         assertEquals(25, stack.size)
         assertEquals(1, stack.first().columnStart.value)
         assertEquals(25, stack.last().columnStart.value)
@@ -161,7 +161,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         vm.onIntent(PatternEditorContract.Intent.UndoLastOperation)
         advanceUntilIdle()
 
-        assertTrue(vm.state.value.data.lastOperations.isEmpty())
+        assertTrue(vm.state.value.data.history.done.isEmpty())
         coVerify(exactly = 3) { getPatternByIdService(any()) }
     }
 
@@ -189,7 +189,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
 
         val effect = effectDeferred.await()
-        assertEquals(listOf(operation(0)), vm.state.value.data.lastOperations)
+        assertEquals(listOf(operation(0)), vm.state.value.data.history.done)
         assertTrue(effect is PatternEditorContract.Effect.ShowError)
         assertEquals(
             ErrorMapper.map(ErrorCode.PROJECT_NOT_FOUND),
@@ -210,7 +210,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
 
         coVerify(exactly = 0) { deleteOperationUseCase(any()) }
-        assertTrue(vm.state.value.data.lastOperations.isEmpty())
+        assertTrue(vm.state.value.data.history.done.isEmpty())
     }
 
     /**

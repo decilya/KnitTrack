@@ -51,7 +51,7 @@ object PatternEditorContract {
         val isLoading: Boolean = false,
         val isSaving: Boolean = false,
         @StringRes val errorRes: Int? = null,
-        val lastOperations: List<PatternOperation> = emptyList()
+        val history: OperationHistory = OperationHistory()
     )
 
     /**
@@ -101,6 +101,9 @@ object PatternEditorContract {
         data class CreatePattern(val params: CreatePatternParams) : Intent()
         /** Снять последнюю операцию со стека undo. */
         object UndoLastOperation : Intent()
+
+        /** Повторить отменённую операцию. */
+        object RedoOperation : Intent()
         /** Открыть диалог редактирования операции. */
         data class EditOperation(val operation: PatternOperation) : Intent()
         /** Открыть диалог редактирования ряда. */

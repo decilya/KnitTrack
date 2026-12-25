@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AdsClick
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TouchApp
@@ -143,15 +142,7 @@ fun PatternEditorScreen(
                             contentDescription = stringResource(R.string.pattern_editor_tutorial_open)
                         )
                     }
-                    IconButton(
-                        onClick = { viewModel.onIntent(Intent.UndoLastOperation) },
-                        enabled = state.data.lastOperations.isNotEmpty() && !state.data.isSaving
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Undo,
-                            contentDescription = stringResource(R.string.pattern_editor_undo)
-                        )
-                    }
+                    HistoryActions(state.data, viewModel::onIntent)
                     IconButton(onClick = { viewModel.onIntent(Intent.ToggleMode) }) {
                         Icon(
                             imageVector = if (state.selection.isStickyMode) {
