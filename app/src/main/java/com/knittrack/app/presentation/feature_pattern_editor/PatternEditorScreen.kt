@@ -142,6 +142,7 @@ fun PatternEditorScreen(
                             contentDescription = stringResource(R.string.pattern_editor_tutorial_open)
                         )
                     }
+                    pattern?.let { OperationListAction(it.content, viewModel::onIntent) }
                     HistoryActions(state.data, viewModel::onIntent)
                     IconButton(onClick = { viewModel.onIntent(Intent.ToggleMode) }) {
                         Icon(

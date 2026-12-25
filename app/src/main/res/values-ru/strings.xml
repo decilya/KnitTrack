@@ -191,4 +191,6 @@
     <string name="open_projects_list">К списку проектов</string>
     <string name="timer_switch_unsaved_rows">Перед сменой проекта сохраните или сбросьте счётчик рядов</string>
     <string name="pattern_editor_redo">Повторить</string>
+    <string name="pattern_editor_operations_open">Список операций</string>
+    <string name="pattern_editor_operations_item">Петля %1$d: %2$s</string>
 </resources>

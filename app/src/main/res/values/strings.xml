@@ -190,4 +190,6 @@
     <string name="open_projects_list">Go to projects</string>
     <string name="timer_switch_unsaved_rows">Save or reset the row counter before switching projects</string>
     <string name="pattern_editor_redo">Redo</string>
+    <string name="pattern_editor_operations_open">List of operations</string>
+    <string name="pattern_editor_operations_item">Stitch %1$d: %2$s</string>
 </resources>
