@@ -107,11 +107,11 @@
 ### Pattern Editor
 
 - [ ] **P3**: `getPatternById` грузит operations всех рядов. Отложенная загрузка видимых рядов — P3.
-- [ ] **P3**: `getPatternById` мапит `PatternRowEntity` дважды (`attachOperations` и `PatternEntity.toDomain`). Оптимизация: передать уже собранные ряды в `toDomain`.
+- [x] **P3:** ряды в `getPatternById` мапятся один раз. **Закрыто 25.12.2026.**
 - [x] **P3**: подписи техники, направления и категории (диалог схемы, создание проекта) локализованы (`EnumLabels.kt`), в EN-ресурсах убраны русские строки. **Закрыто 25.12.2026.**
 - [x] **P3**: `CreatePatternDialog` без compose-теста. **Закрыт 19.12.2026** (`CreatePatternDialogTest`, 3 теста).
 - [ ] **P3**: одинаковые `PatternName` разрешены.
-- [ ] **P3**: после создания схемы маршрут остаётся `pattern_editor_new`. Позже `navigate("pattern_editor/{id}")` с `popUpTo(pattern_editor_new) { inclusive = true }`.
+- [x] **P3:** маршрут `pattern_editor_new` остаётся, но id схемы восстанавливается из `SavedStateHandle` — переделывать не нужно. **Проверено 25.12.2026.**
 - [ ] **P3**: undo — стек 25. Redo и сохранение стека через process death позже: `SavedStateHandle` не хранит `PatternOperation`.
 - [x] **P3**: compose-тесты sheet-ов. **Закрыто 25.12.2026** (`PatternEditorSheetsTest`).
 - [ ] **P3**: номера рядов масштабируются с zoom/pan (MVP). Фиксированный размер шрифта — отдельный `Canvas` в `Row`, синхронизация `offset`/`scale` вручную.
@@ -295,7 +295,7 @@
 
 - [x] **P2**: `PatternEditorViewModelTest` — LargeClass (338 строк, >300). Разбить на `PatternEditorViewModelTest` (базовые) + `PatternEditorViewModelEditingTest` (6 новых кейсов 7f-D-6). После 7f-D-8. **Закрыт 05.11.2026** (разбит на 3 файла).
 
-- [ ] **P3**: Широкий аудит `Pair`/`Triple` в `app/src/main/` (grep по сигнатурам и локальным переменным). Заменить на явные DTO где читаемость страдает (как `PendingCell` в `PatternEditorScreen`). Правило — Урок 26 (HANDOVER §9).
+- [x] **P3:** `Pair`/`Triple` в сигнатурах `app/src/main` нет. **Проверено 25.12.2026.**
 
 - [ ] **P3**: Настройки DataStore (`THEME_MODE`, `NOTIFICATIONS_ENABLED`, `LEGEND_ADD_BUTTON_VISIBLE`) не попадают в `ExportDataDto` (backup v1.2). При импорте на новом устройстве пользователь получает defaults. Решение: включить SettingsKeys в backup v1.3 (или отдельный файл). Не блокер — defaults разумны.
 

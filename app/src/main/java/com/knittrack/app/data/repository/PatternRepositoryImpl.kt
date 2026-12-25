@@ -71,7 +71,7 @@ class PatternRepositoryImpl @Inject constructor(
                 is Result.Error -> attached
                 is Result.Success -> Result.Success(
                     entity.toDomain(
-                        rows = rows,
+                        rows = emptyList(),
                         legend = legend,
                         repeats = repeats.map { it.toDomain() }
                     ).copy(rows = attached.data)
