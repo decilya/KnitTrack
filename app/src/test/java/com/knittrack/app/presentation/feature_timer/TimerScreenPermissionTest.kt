@@ -28,6 +28,7 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
     private val timerViewModel = mockk<TimerViewModel>(relaxed = true)
     private val permissionViewModel = mockk<PermissionViewModel>()
     private var startText = ""
+    private var resetText = ""
 
     private fun showScreen(notificationsGranted: Boolean) {
         every { timerViewModel.state } returns MutableStateFlow(TimerContract.State())
@@ -35,6 +36,7 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
         every { permissionViewModel.isGranted() } returns notificationsGranted
         composeRule.setContent {
             startText = stringResource(R.string.start)
+            resetText = stringResource(R.string.reset)
             TimerScreen(viewModel = timerViewModel, permissionViewModel = permissionViewModel)
         }
     }
@@ -64,6 +66,18 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
         assertNull(shadowOf(composeRule.activity).lastRequestedPermission)
         assertServiceStarted()
         verify(exactly = 1) { timerViewModel.onIntent(TimerContract.Intent.Start) }
+    }
+
+    /** Reset останавливает сервис через stopService, не поднимая его заново (P3-A). */
+    @Test
+    fun resetStopsServiceWithoutStartingIt() {
+        showScreen(notificationsGranted = true)
+
+        composeRule.onNodeWithText(resetText).performClick()
+
+        val app = shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        assertNull(app.nextStartedService)
+        assertEquals(TimerForegroundService::class.java.name, app.nextStoppedService?.component?.className)
     }
 
     private fun assertServiceStarted() {

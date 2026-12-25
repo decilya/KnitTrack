@@ -67,7 +67,7 @@
 - [x] **P1 #1**: Timber убран из `SaveSessionService`. Лог остаётся в `SessionRepositoryImpl`. Закрыто в этом коммите.
 - [x] **P1 #2**: `AppErrorMapper` — `android.database.SQLException` → `DatabaseError`. `Owner-approved`. Закрыто в этом коммите.
 - [x] **P1 #5**: `TimerForegroundService` стартует из `TimerScreen.onClick(Start)` через `ContextCompat.startForegroundService` + `ACTION_START`. `Reset` / `SessionSaved` → `ACTION_STOP`. `ServiceCompat.startForeground` с `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` (API 34+). Manifest: +`FOREGROUND_SERVICE_SPECIAL_USE`. Закрыто в этом коммите.
-- [ ] **P2**: `TimerForegroundService` не покрыт unit-тестом (Robolectric + `ServiceController` + `ShadowService`). Отложено.
+- [x] **P2**: unit-тесты `TimerForegroundService`. **Закрыто 25.12.2026.** Тесты нашли P0: `serviceScope` читал `@Inject`-поле в конструкторе, сервис падал при каждом создании. Исправлено (`by lazy`).
 - [ ] **P2 (7g-D2)**: foreground-старт вынести в `ForegroundServiceStarter` после декомпозиции `TimerViewModel` (detekt `LongParameterList=6`). Сейчас сервис стартует `TimerScreen`.
 
 ### Открыто (P2/P3)
@@ -82,7 +82,7 @@
 - [x] **P2-A**: `PatternCanvas` рисует номера рядов в header через `TextMeasurer.measure` + `DrawScope.drawText`. Закрыто в этом коммите.
 - [x] **P2-B**: `PatternCanvas` guard `localY < 0f` в `detectTapGestures` — тап «выше первой строки» после pan не попадает в row 0. Закрыто в этом коммите.
 - [x] **P2 #30**: backup `1.2` пишет patterns, patternRows, symbols, patternRepeats, patternOperations. Импорт `1.0`/`1.1` обнуляет patternId, currentPatternRowId и currentRowNumber. Закрыто в этом коммите.
-- [ ] **P3-A**: `Reset`/`SessionSaved` шлют `startService(ACTION_STOP)` даже если сервис не запущен — лишний onCreate/onDestroy.
+- [x] **P3-A**: лишний `startService(ACTION_STOP)` — заменён на `stopService`, `ACTION_STOP` удалён. **Закрыто 25.12.2026.**
 - [ ] **P3-B**: `handleSystemRestart` показывает `00:00:00`, таймер при этом на паузе.
 - [ ] **P3**: `project_progress` в бэкап не входит. В коде нет INSERT в эту таблицу.
 - [x] **P2 #9, #10** — закрыты попутно: `Session` VO (P1-D), `Project` VO (P1-E).

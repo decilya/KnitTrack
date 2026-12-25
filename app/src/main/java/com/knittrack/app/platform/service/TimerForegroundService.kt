@@ -45,8 +45,8 @@ import timber.log.Timber
  *
  * - [onCreate] — создаёт канал уведомлений (Android 8+ требует канал
  *   до первого notify).
- * - [onStartCommand] — обрабатывает ACTION_START / ACTION_STOP и
- *   случай intent == null при перезапуске системы.
+ * - [onStartCommand] — обрабатывает ACTION_START и случай intent == null
+ *   при перезапуске системы. Остановка — через `stopService`.
  * - [onDestroy] — отменяет serviceScope, чтобы не утекали корутины.
  *
  * ## START_STICKY и перезапуск после убийства
@@ -93,8 +93,11 @@ class TimerForegroundService : Service() {
      * collect упадёт, остальные не отменятся.
      *
      * Отменяется в [onDestroy] через serviceScope.cancel().
+     *
+     * `by lazy` обязателен: [ioDispatcher] инжектится Hilt только в `onCreate`,
+     * обращение к нему из инициализатора поля роняло сервис при создании.
      */
-    private val serviceScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val serviceScope by lazy { CoroutineScope(SupervisorJob() + ioDispatcher) }
     private var collectJob: Job? = null
 
     /**
@@ -109,9 +112,6 @@ class TimerForegroundService : Service() {
     companion object {
         /** Действие: запустить сервис и начать показывать таймер в уведомлении. */
         const val ACTION_START = "ACTION_START"
-
-        /** Действие: остановить сервис и убрать уведомление. */
-        const val ACTION_STOP = "ACTION_STOP"
 
         /**
          * Идентификатор уведомления. Одно и то же значение — чтобы
@@ -139,10 +139,9 @@ class TimerForegroundService : Service() {
     /**
      * Вызывается при каждом startService() / startForegroundService().
      *
-     * Обрабатывает три случая:
+     * Обрабатывает два случая:
      * 1. ACTION_START — пользователь запустил таймер.
-     * 2. ACTION_STOP — пользователь остановил таймер.
-     * 3. intent == null — система перезапустила сервис после убийства
+     * 2. intent == null — система перезапустила сервис после убийства
      *    процесса (START_STICKY). Обязаны вызвать startForeground()
      *    в течение 5 секунд, иначе ANR.
      *
@@ -152,7 +151,6 @@ class TimerForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> handleStart()
-            ACTION_STOP -> handleStop()
             null -> handleSystemRestart()
         }
         return START_STICKY
@@ -193,20 +191,6 @@ class TimerForegroundService : Service() {
                 notificationManager.notify(NOTIFICATION_ID, updatedNotification)
             }
         }
-    }
-
-    /**
-     * Обработка остановки таймера.
-     *
-     * STOP_FOREGROUND_REMOVE — убирает уведомление при остановке.
-     * stopSelf() — сервис завершится после onStartCommand, вызовется
-     * [onDestroy], где serviceScope будет отменён.
-     */
-    private fun handleStop() {
-        collectJob?.cancel()
-        timerManager.pause()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.feature_timer
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -68,10 +69,7 @@ fun TimerScreen(
                         context.getString(R.string.session_saved),
                         Toast.LENGTH_SHORT
                     ).show()
-                    context.startService(
-                        Intent(context, TimerForegroundService::class.java)
-                            .setAction(TimerForegroundService.ACTION_STOP)
-                    )
+                    context.stopTimerService()
                 }
                 is TimerContract.Effect.ShowError -> {
                     Toast.makeText(
@@ -277,10 +275,7 @@ fun TimerScreen(
             Button(onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.onIntent(TimerContract.Intent.Reset)
-                context.startService(
-                    Intent(context, TimerForegroundService::class.java)
-                        .setAction(TimerForegroundService.ACTION_STOP)
-                )
+                context.stopTimerService()
             }) {
                 Text(stringResource(R.string.reset))
             }
@@ -300,6 +295,14 @@ fun TimerScreen(
             }
         }
     }
+}
+
+/**
+ * Останавливает foreground-сервис таймера. `stopService`, а не `ACTION_STOP`:
+ * если сервис не запущен, он не создаётся заново ради остановки.
+ */
+private fun Context.stopTimerService() {
+    stopService(Intent(this, TimerForegroundService::class.java))
 }
 
 /**
