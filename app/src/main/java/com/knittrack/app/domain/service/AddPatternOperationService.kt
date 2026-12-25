@@ -56,7 +56,7 @@ class AddPatternOperationService @Inject constructor(
     ): Result<PatternOperation> {
         return when (val validation = validateAll(pattern, params)) {
             is Result.Error -> validation
-            is Result.Success -> persist(params)
+            is Result.Success -> persist(params, validation.data)
         }
     }
 
@@ -70,7 +70,7 @@ class AddPatternOperationService @Inject constructor(
     private suspend fun validateAll(
         pattern: Pattern,
         params: AddPatternOperationParams
-    ): Result<Unit> {
+    ): Result<Symbol> {
         val legendSymbol = pattern.legend.firstOrNull { it.code == params.symbol.code }
             ?: return Result.Error(
                 AppError.ValidationError(
@@ -80,7 +80,10 @@ class AddPatternOperationService @Inject constructor(
             )
         return when (val repeatCheck = validateRepeat(pattern, params)) {
             is Result.Error -> repeatCheck
-            is Result.Success -> validateOverlap(params, legendSymbol)
+            is Result.Success -> when (val overlap = validateOverlap(params, legendSymbol)) {
+                is Result.Error -> overlap
+                is Result.Success -> Result.Success(legendSymbol)
+            }
         }
     }
 
@@ -142,11 +145,14 @@ class AddPatternOperationService @Inject constructor(
     /**
      * Создаёт [PatternOperation] и сохраняет через репозиторий.
      */
-    private suspend fun persist(params: AddPatternOperationParams): Result<PatternOperation> {
+    private suspend fun persist(
+        params: AddPatternOperationParams,
+        legendSymbol: Symbol
+    ): Result<PatternOperation> {
         val operation = PatternOperation(
             patternRowId = params.row.id,
             columnStart = params.columnStart,
-            symbol = params.symbol,
+            symbol = legendSymbol,
             backSymbol = params.backSymbol,
             colorHex = params.colorHex,
             columnSpanOverride = params.columnSpanOverride,

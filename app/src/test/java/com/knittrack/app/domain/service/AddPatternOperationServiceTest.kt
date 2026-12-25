@@ -99,6 +99,22 @@ class AddPatternOperationServiceTest {
         assertEquals(0, op.columnStart.value)
     }
 
+    /** Сохраняется символ из легенды, а не устаревшая копия из UI. */
+    @Test
+    fun add_staleSymbolFromUi_persistsLegendSymbol() = runTest {
+        val legendSymbol = symbol(span = Span.create(3))
+        coEvery { patternRepository.getPatternById(any()) } returns
+            Result.Success(pattern(legend = setOf(legendSymbol)))
+        coEvery { patternRepository.getOperationSpansForRow(any()) } returns Result.Success(emptyList())
+        coEvery { patternRepository.addOperation(any()) } returns Result.Success(Unit)
+
+        val result = service.add(params(sym = symbol(span = Span.ONE)))
+
+        val operation = (result as Result.Success).data
+        assertEquals(legendSymbol, operation.symbol)
+        assertEquals(3, operation.effectiveColumnSpan.value)
+    }
+
     @Test
     fun add_symbolNotInLegend_returnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns
