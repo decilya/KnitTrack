@@ -211,7 +211,7 @@ class DataRoundTripTest {
             val result = importer(dest).importFrom(ByteArrayInputStream(bytes.toByteArray()))
             assertTrue("Expected Success, got $result", result is Result.Success)
 
-            val localOps = dest.patternDao().getOperationsForRow(770L)
+            val localOps = dest.patternDao().getAllOperations().filter { it.patternRowId == 770L }
             assertEquals(1, localOps.size)
             assertEquals("K", localOps[0].symbolCode)
         } finally {

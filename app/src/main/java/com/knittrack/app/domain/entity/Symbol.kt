@@ -24,7 +24,7 @@ import androidx.annotation.Keep
  * @property ownerPatternId Идентификатор схемы-владельца для кастомных
  *   символов. null — системный символ.
  * @property displayName Внутреннее название для редактора схем. НЕ для UI:
- *   локализация в Presentation через SymbolLocalizer (аналогично Category).
+ *   локализованное имя при необходимости задаётся в Presentation.
  * @property textGlyph Текстовый глиф (например, "V" для лицевой).
  * @property category Категория (STANDARD или CUSTOM).
  * @property defaultColumnSpan Ширина символа по умолчанию в колонках.

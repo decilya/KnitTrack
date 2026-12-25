@@ -37,22 +37,6 @@ interface PatternRepository {
      * @return [Result.Success] или [Result.Error] с [com.knittrack.app.core.common.AppError.DatabaseError].
      */
     /**
-     * Загружает операции ряда с полной доменной моделью [com.knittrack.app.domain.entity.PatternOperation].
-     *
-     * Символы операций (`pattern_operations.symbol_code` → `symbols.code`) резолвятся
-     * через legend схемы — поэтому нужен `patternId`, а не только `rowId`.
-     *
-     * @param patternId Схема-владелец (для загрузки legend).
-     * @param rowId Ряд-владелец.
-     * @return [Result.Success] со списком операций, упорядоченных по `columnStart`;
-     *   [Result.Error] с [com.knittrack.app.core.common.AppError.DatabaseError] при сбое БД.
-     */
-    suspend fun getOperationsForRow(
-        patternId: PatternId,
-        rowId: PatternRowId
-    ): Result<List<PatternOperation>>
-
-    /**
      * Поток лёгких проекций всех схем для селектора (7f-B).
      *
      * ISP: только `id + name`. Полный `Pattern` — через [getPatternById].

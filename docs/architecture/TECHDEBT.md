@@ -47,7 +47,7 @@
 - [x] **P2-4**: `PatternEditorViewModel.retry()` — **закрыт 05.11.2026**. Добавлен `summariesJob`, `retry()` перезапускает подписку на summaries и сбрасывает `errorRes`. Fallback: savedStateHandle → firstAvailable.
 - [x] **P2 (i18n):** Синхронизация EN/RU (152 строки), хардкод заменен на stringResource. **(Закрыто 16.11.2026)**
 - [x] **P2-5**: `Migration5To6Test` создаёт настоящую v5-схему (`LegacySchemaHelper`). **Проверено 25.12.2026.**
-- [ ] **P2-1 (P3→P2)**: `getOperationsForRow` грузит legend на каждый вызов. На Canvas с N видимыми рядами — N загрузок. Batch-запрос.
+- [x] **P2-1:** `getOperationsForRow` удалён как неиспользуемый (25.12.2026).
 
 
 ## Аудит 31.10.2026 (Grok, полный)
@@ -136,7 +136,7 @@
   `imageOffsetX: Float`, `imageOffsetY: Float`, `imageScale: Float` — кандидаты
   на единый VO, если появится калибровка с инвариантами (сейчас YAGNI).
 - [ ] `Symbol.displayName` — не локализован. Локализация через
-  `SymbolLocalizer` (Presentation), появится в 7d+.
+  строковые ресурсы в Presentation (`SymbolLocalizer` удалён 25.12.2026).
 - [x] `PatternRepeat` — закрыто в 7b-prep: `.value` заменено на сравнение с
   `StitchCount.ZERO` / `RowCount.ZERO`.
 - [x] `TechniqueTest`, `PatternDirectionTest` — закрыто в 7b-prep.
@@ -396,7 +396,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 ### DDD / Domain
 - [ ] **P2 (DDD):** `Pattern` — God Aggregate (13+ полей). Разделить на `PatternMetadata`, `PatternCalibration`, `PatternContent`.
 - [ ] **P2 (DDD):** `Project` — God Aggregate. Смешаны прогресс, метаданные и sync. Кандидат на разделение.
-- [ ] **P3 (DDD):** `PatternRow` без `patternId` — утечка границ агрегата в Data-слой (`getOperationsForRow` требует оба id).
+- [ ] **P3 (DDD):** `PatternRow` без `patternId` — утечка границ агрегата в Data-слой (метод `getOperationsForRow`, из-за которого пункт заведён, удалён 25.12.2026; он требовал оба id).
 
 ### Presentation / Android
 - [ ] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue.

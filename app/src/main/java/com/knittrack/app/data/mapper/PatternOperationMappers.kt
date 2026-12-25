@@ -34,7 +34,7 @@ fun PatternOperation.toEntity(): PatternOperationEntity = PatternOperationEntity
  * Требует `symbol` и `backSymbol` параметрами: `PatternOperationEntity`
  * хранит `symbolCode: String` (FK на `symbols.code`), а `PatternOperation`
  * — полный [com.knittrack.app.domain.entity.Symbol]. Резолв символов — в
- * `PatternRepositoryImpl.getOperationsForRow` через legend схемы.
+ * `PatternRepositoryImpl.getPatternById` через legend схемы.
  */
 fun PatternOperationEntity.toDomain(
     symbol: Symbol,

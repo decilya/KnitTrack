@@ -285,54 +285,6 @@ class PatternRepositoryImplTest {
     }
 
     @Test
-    fun getOperationsForRowReturnsOperationsWithResolvedSymbols() = runTest {
-        coEvery { symbolDao.getSymbolsForPattern(1L) } returns listOf(
-            SymbolEntity(code = "K", displayName = "Лицевая", textGlyph = "V", category = "STANDARD")
-        )
-        coEvery { patternDao.getOperationsForRow(10L) } returns listOf(
-            PatternOperationEntity(
-                patternRowId = 10L,
-                columnStart = 0,
-                symbolCode = "K",
-                backSymbolCode = null,
-                colorHex = null,
-                columnSpanOverride = null,
-                rowSpanOverride = null,
-                repeatCode = null
-            )
-        )
-
-        val result = repository.getOperationsForRow(PatternId.create(1L), PatternRowId.create(10L))
-
-        assertTrue(result is Result.Success)
-        val ops = (result as Result.Success).data
-        assertEquals(1, ops.size)
-        assertEquals("K", ops[0].symbol.code)
-    }
-
-    @Test
-    fun getOperationsForRowReturnsDatabaseErrorWhenSymbolMissing() = runTest {
-        coEvery { symbolDao.getSymbolsForPattern(1L) } returns emptyList()
-        coEvery { patternDao.getOperationsForRow(10L) } returns listOf(
-            PatternOperationEntity(
-                patternRowId = 10L,
-                columnStart = 0,
-                symbolCode = "MISSING",
-                backSymbolCode = null,
-                colorHex = null,
-                columnSpanOverride = null,
-                rowSpanOverride = null,
-                repeatCode = null
-            )
-        )
-
-        val result = repository.getOperationsForRow(PatternId.create(1L), PatternRowId.create(10L))
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.DatabaseError)
-    }
-
-    @Test
     fun getAllPatternSummariesMapsEntitiesToSummaries() = runTest {
         coEvery { patternDao.getAllPatternsFlow() } returns kotlinx.coroutines.flow.flowOf(listOf(entity))
 

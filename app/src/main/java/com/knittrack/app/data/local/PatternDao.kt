@@ -189,10 +189,6 @@ interface PatternDao {
         }
     }
 
-    /** Операции ряда по колонке. */
-    @Query("SELECT * FROM pattern_operations WHERE pattern_row_id = :rowId ORDER BY column_start ASC")
-    suspend fun getOperationsForRow(rowId: Long): List<PatternOperationEntity>
-
     /**
      * Удаляет операцию по композитному ключу ряда и колонки.
      * @return Количество удаленных строк.

@@ -27,17 +27,6 @@ data class SaveSessionParams(
 )
 
 /**
- * Параметры для отметки ряда как связанного.
- *
- * @property projectId Идентификатор проекта.
- * @property rowId Идентификатор ряда схемы (внутри привязанной к проекту схемы).
- */
-data class MarkRowParams(
-    val projectId: ProjectId,
-    val rowId: PatternRowId
-)
-
-/**
  * Параметры для отметки следующего ряда схемы как связанного.
  *
  * «Следующий» определяется в [NextRowService.markNextRow]: если у проекта

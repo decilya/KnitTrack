@@ -194,34 +194,6 @@ class PatternRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getOperationsForRow(
-        patternId: PatternId,
-        rowId: PatternRowId
-    ): Result<List<PatternOperation>> = try {
-        val symbols = symbolDao.getSymbolsForPattern(patternId.value)
-            .map { it.toDomain() }
-            .associateBy { it.code }
-        val entities = patternDao.getOperationsForRow(rowId.value)
-        val operations = entities.map { entity ->
-            val symbol = symbols[entity.symbolCode]
-                ?: return Result.Error(
-                    AppError.DatabaseError(
-                        IllegalStateException(
-                            "Symbol '${entity.symbolCode}' not found in legend for pattern ${patternId.value}"
-                        )
-                    )
-                )
-            val backSymbol = entity.backSymbolCode?.let { symbols[it] }
-            entity.toDomain(symbol, backSymbol)
-        }
-        Result.Success(operations)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getOperationsForRow patternId=%d rowId=%d failed", patternId.value, rowId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
     override fun getAllPatternSummaries(): Flow<List<PatternSummary>> =
         patternDao.getAllPatternsFlow().map { entities ->
             entities.map { it.toSummary() }

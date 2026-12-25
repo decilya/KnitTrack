@@ -4,7 +4,6 @@
   <CurrentIssues>
     <ID>LongMethod:SettingsViewModel.kt$SettingsViewModel$fun onAction(action: SettingsContract.Action)</ID>
     <ID>LongParameterList:EmptyStateView.kt$( icon: ImageVector, title: String, description: String, modifier: Modifier = Modifier, actionText: String? = null, onActionClick: (() -&gt; Unit)? = null )</ID>
-    <ID>UndocumentedPublicClass:AdService.kt$AdService</ID>
     <ID>UndocumentedPublicClass:AddSymbolServiceTest.kt$AddSymbolServiceTest</ID>
     <ID>UndocumentedPublicClass:BaseTest.kt$BaseTest</ID>
     <ID>UndocumentedPublicClass:CoroutineTestRule.kt$CoroutineTestRule : TestRule</ID>
@@ -32,13 +31,6 @@
     <ID>UndocumentedPublicClass:SettingsKeys.kt$SettingsKeys</ID>
     <ID>UndocumentedPublicClass:StitchCountTest.kt$StitchCountTest</ID>
     <ID>UndocumentedPublicClass:SymbolDtoMappersTest.kt$SymbolDtoMappersTest</ID>
-    <ID>UndocumentedPublicFunction:AdService.kt$AdService$fun hideBanner()</ID>
-    <ID>UndocumentedPublicFunction:AdService.kt$AdService$fun initialize()</ID>
-    <ID>UndocumentedPublicFunction:AdService.kt$AdService$fun showBanner()</ID>
-    <ID>UndocumentedPublicFunction:AdService.kt$AdService$fun showInterstitial()</ID>
-    <ID>UndocumentedPublicFunction:AdService.kt$AdService$fun showRewarded()</ID>
-    <ID>UndocumentedPublicFunction:AdServiceImpl.kt$AdServiceImpl$fun initialize()</ID>
-    <ID>UndocumentedPublicFunction:AdServiceImpl.kt$AdServiceImpl$fun loadBannerAd()</ID>
     <ID>UndocumentedPublicFunction:AddPatternOperationServiceTest.kt$AddPatternOperationServiceTest$@Test fun add_addOperationError_propagates()</ID>
     <ID>UndocumentedPublicFunction:AddPatternOperationServiceTest.kt$AddPatternOperationServiceTest$@Test fun add_adjacentSpans_noOverlap_success()</ID>
     <ID>UndocumentedPublicFunction:AddPatternOperationServiceTest.kt$AddPatternOperationServiceTest$@Test fun add_overlap_partial_returnsValidationError()</ID>
@@ -169,8 +161,6 @@
     <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun deleteOperation_rows0_returnsNotFoundError()</ID>
     <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun deleteOperation_rows1_returnsSuccess()</ID>
     <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun getAllPatternSummariesMapsEntitiesToSummaries()</ID>
-    <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun getOperationsForRowReturnsDatabaseErrorWhenSymbolMissing()</ID>
-    <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun getOperationsForRowReturnsOperationsWithResolvedSymbols()</ID>
     <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun getPatternById_includesOperationsOnMatchingRow()</ID>
     <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun getPatternById_keepsDaoOrderInsideRow()</ID>
     <ID>UndocumentedPublicFunction:PatternRepositoryImplTest.kt$PatternRepositoryImplTest$@Test fun getPatternById_missingSymbol_returnsDatabaseError()</ID>
@@ -266,7 +256,6 @@
     <ID>UndocumentedPublicFunction:SymbolCategoryTest.kt$SymbolCategoryTest$@Test fun fromNameOrDefault_withUnknown_returnsStandard()</ID>
     <ID>UndocumentedPublicFunction:SymbolCategoryTest.kt$SymbolCategoryTest$@Test fun name_isStable()</ID>
     <ID>UndocumentedPublicFunction:SymbolDtoMappersTest.kt$SymbolDtoMappersTest$@Test fun symbol_roundTripKeepsCodeAndSpans()</ID>
-    <ID>UndocumentedPublicFunction:SymbolLocalizerTest.kt$SymbolLocalizerTest$@Test fun localize_returnsTextGlyph()</ID>
     <ID>UndocumentedPublicFunction:TechniqueTest.kt$TechniqueTest$@Test fun fromNameOrDefault_withBeading_returnsBeading()</ID>
     <ID>UndocumentedPublicFunction:TechniqueTest.kt$TechniqueTest$@Test fun fromNameOrDefault_withCrochet_returnsCrochet()</ID>
     <ID>UndocumentedPublicFunction:TechniqueTest.kt$TechniqueTest$@Test fun fromNameOrDefault_withCrossStitch_returnsCrossStitch()</ID>
@@ -306,6 +295,7 @@
     <ID>UndocumentedPublicFunction:UpdatePatternRowNumberServiceTest.kt$UpdatePatternRowNumberServiceTest$@Test fun updateRowNotFoundReturnsNotFound()</ID>
     <ID>UndocumentedPublicFunction:UpdatePatternRowNumberServiceTest.kt$UpdatePatternRowNumberServiceTest$@Test fun updateSameNumberEarlyReturnsSuccess()</ID>
     <ID>UndocumentedPublicFunction:UpdatePatternRowNumberServiceTest.kt$UpdatePatternRowNumberServiceTest$@Test fun updateSuccess()</ID>
+    <ID>UnusedImports:Params.kt$import com.knittrack.app.domain.entity.PatternRowId</ID>
     <ID>WildcardImport:StatsScreen.kt$import co.yml.charts.ui.linechart.model.*</ID>
   </CurrentIssues>
 </SmellBaseline>
