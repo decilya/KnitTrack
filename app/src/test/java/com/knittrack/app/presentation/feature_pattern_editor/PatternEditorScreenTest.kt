@@ -1,0 +1,115 @@
+package com.knittrack.app.presentation.feature_pattern_editor
+
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.knittrack.app.R
+import com.knittrack.app.presentation.ComposeUiTestBase
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.robolectric.shadows.ShadowToast
+
+/** Compose-тесты [PatternEditorScreen]: пустое состояние, тулбар и показ ошибок. */
+class PatternEditorScreenTest : ComposeUiTestBase() {
+
+    private val viewModel = mockk<PatternEditorViewModel>(relaxed = true)
+    private val strings = mutableMapOf<Int, String>()
+
+    private val idle = PatternEditorContract.State(
+        ui = PatternEditorContract.UiState(showEditTutorial = false)
+    )
+
+    private fun showScreen(
+        state: PatternEditorContract.State = idle,
+        effects: Flow<PatternEditorContract.Effect> = emptyFlow()
+    ) {
+        every { viewModel.state } returns MutableStateFlow(state)
+        every { viewModel.effect } returns effects
+        composeRule.setContent {
+            listOf(
+                R.string.pattern_editor_create,
+                R.string.pattern_editor_load_error,
+                R.string.error_retry,
+                R.string.pattern_editor_create_title,
+                R.string.pattern_editor_undo,
+                R.string.pattern_editor_add_error,
+                R.string.export_action,
+                R.string.pattern_editor_legend_open,
+                R.string.export_svg,
+                R.string.export_pdf
+            ).forEach { strings[it] = stringResource(it) }
+            PatternEditorScreen(viewModel = viewModel, onNavigateBack = {})
+        }
+    }
+
+    private fun text(id: Int) = strings.getValue(id)
+
+    /** Без выбранной схемы кнопка «Создать» открывает диалог. */
+    @Test
+    fun createButtonOpensDialog() {
+        showScreen()
+
+        composeRule.onNodeWithText(text(R.string.pattern_editor_create)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.pattern_editor_create_title)).assertExists()
+    }
+
+    /** Ошибка загрузки видна, и есть кнопка повтора. */
+    @Test
+    fun loadErrorOffersRetry() {
+        val failed = idle.copy(data = PatternEditorContract.DataState(errorRes = R.string.pattern_editor_load_error))
+        showScreen(failed)
+
+        composeRule.onNodeWithText(text(R.string.pattern_editor_load_error)).assertExists()
+        composeRule.onNodeWithText(text(R.string.error_retry)).performClick()
+
+        verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.Retry) }
+    }
+
+    /** Без операций отменять нечего: кнопка Undo выключена. */
+    @Test
+    fun undoIsDisabledWithoutOperations() {
+        showScreen()
+
+        composeRule.onNodeWithContentDescription(text(R.string.pattern_editor_undo)).assertIsNotEnabled()
+    }
+
+    /** Ошибка из ViewModel показывается пользователю. */
+    @Test
+    fun errorEffectShowsToast() {
+        showScreen(effects = flowOf(PatternEditorContract.Effect.ShowError(R.string.pattern_editor_add_error)))
+        composeRule.waitForIdle()
+
+        assertEquals(text(R.string.pattern_editor_add_error), ShadowToast.getTextOfLatestToast())
+    }
+
+    /** Пункты экспорта локализованы. */
+    @Test
+    fun exportMenuUsesLocalizedLabels() {
+        showScreen()
+
+        composeRule.onNodeWithContentDescription(text(R.string.export_action)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.export_svg)).assertExists()
+        composeRule.onNodeWithText(text(R.string.export_pdf)).assertExists()
+    }
+
+    /** Кнопка легенды отправляет [PatternEditorContract.Intent.OpenLegendEditor]. */
+    @Test
+    fun legendButtonSendsIntent() {
+        showScreen()
+
+        composeRule.onNodeWithContentDescription(text(R.string.pattern_editor_legend_open)).performClick()
+
+        verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.OpenLegendEditor) }
+    }
+}

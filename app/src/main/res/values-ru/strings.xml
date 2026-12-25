@@ -181,4 +181,7 @@
     <string name="direction_ltr">Слева направо</string>
     <string name="direction_rtl">Справа налево</string>
     <string name="direction_alternating">Чередование рядов</string>
+    <string name="export_svg">Экспорт в SVG</string>
+    <string name="export_pdf">Экспорт в PDF</string>
+    <string name="pattern_editor_load_error_hint">Проверьте данные и повторите попытку</string>
 </resources>

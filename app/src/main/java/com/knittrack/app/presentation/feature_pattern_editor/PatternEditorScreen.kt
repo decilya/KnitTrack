@@ -1,5 +1,8 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.presentation.common.EmptyStateView
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,51 +73,9 @@ fun PatternEditorScreen(
     }
 
     var exportMenuExpanded by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val svgLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("image/svg+xml")
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val stream = context.contentResolver.openOutputStream(uri)
-                if (stream != null) {
-                    viewModel.onIntent(PatternEditorContract.Intent.ExportSvg(stream))
-                } else {
-                    Toast.makeText(context, context.getString(R.string.export_open_failed), Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, context.getString(R.string.export_open_failed), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-
-    val pdfLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val stream = context.contentResolver.openOutputStream(uri)
-                if (stream != null) {
-                    viewModel.onIntent(PatternEditorContract.Intent.ExportPdf(stream))
-                } else {
-                    Toast.makeText(context, context.getString(R.string.export_open_failed), Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, context.getString(R.string.export_open_failed), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.effect.collect { effect ->
-            when (effect) {
-                is PatternEditorContract.Effect.ExportSuccess -> Toast.makeText(context, context.getString(R.string.export_success), Toast.LENGTH_SHORT).show()
-                is PatternEditorContract.Effect.ExportError -> Toast.makeText(context, context.getString(R.string.export_failed), Toast.LENGTH_SHORT).show()
-                else -> Unit
-            }
-        }
-    }
+    val svgLauncher = rememberExportLauncher("image/svg+xml") { viewModel.onIntent(Intent.ExportSvg(it)) }
+    val pdfLauncher = rememberExportLauncher("application/pdf") { viewModel.onIntent(Intent.ExportPdf(it)) }
+    PatternEditorEffects(viewModel.effect)
 
     Scaffold(
         topBar = {
@@ -165,14 +121,14 @@ fun PatternEditorScreen(
                             onDismissRequest = { exportMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Export SVG") },
+                                text = { Text(stringResource(R.string.export_svg)) },
                                 onClick = {
                                     exportMenuExpanded = false
                                     pattern?.let { p -> svgLauncher.launch("pattern_${p.id.value}.svg") }
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Export PDF") },
+                                text = { Text(stringResource(R.string.export_pdf)) },
                                 onClick = {
                                     exportMenuExpanded = false
                                     pattern?.let { p -> pdfLauncher.launch("pattern_${p.id.value}.pdf") }
@@ -226,6 +182,14 @@ fun PatternEditorScreen(
     ) { padding ->
         when {
             state.data.isLoading -> CircularProgressIndicator(Modifier.padding(padding))
+            state.data.errorRes != null && pattern == null -> EmptyStateView(
+                icon = Icons.Default.Warning,
+                title = stringResource(R.string.pattern_editor_load_error),
+                description = stringResource(R.string.pattern_editor_load_error_hint),
+                actionText = stringResource(R.string.error_retry),
+                onActionClick = { viewModel.onIntent(Intent.Retry) },
+                modifier = Modifier.padding(padding).fillMaxSize()
+            )
             pattern == null -> Column(Modifier.padding(padding).padding(16.dp)) {
                 Text(stringResource(R.string.pattern_editor_select_pattern))
                 Button(onClick = { showCreateDialog = true }) {
@@ -308,20 +272,16 @@ fun PatternEditorScreen(
     val cell = pendingCell
     val legend = pattern?.legend
     if (cell != null && legend != null) {
-        val cell = pendingCell
-        val legend = pattern?.legend
-        if (cell != null && legend != null) {
-            SymbolPickerBottomSheet(
-                cell = cell,
-                legend = legend,
-                onSymbolSelected = { code ->
-                    viewModel.onIntent(Intent.SelectSymbol(code))
-                    viewModel.onIntent(Intent.AddOperation(cell.rowId, cell.column))
-                    pendingCell = null
-                },
-                onDismiss = { pendingCell = null }
-            )
-        }
+        SymbolPickerBottomSheet(
+            cell = cell,
+            legend = legend,
+            onSymbolSelected = { code ->
+                viewModel.onIntent(Intent.SelectSymbol(code))
+                viewModel.onIntent(Intent.AddOperation(cell.rowId, cell.column))
+                pendingCell = null
+            },
+            onDismiss = { pendingCell = null }
+        )
     }
 }
 

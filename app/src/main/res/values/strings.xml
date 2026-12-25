@@ -180,4 +180,7 @@
     <string name="direction_ltr">Left to right</string>
     <string name="direction_rtl">Right to left</string>
     <string name="direction_alternating">Alternating rows</string>
+    <string name="export_svg">Export SVG</string>
+    <string name="export_pdf">Export PDF</string>
+    <string name="pattern_editor_load_error_hint">Check storage and try again</string>
 </resources>
