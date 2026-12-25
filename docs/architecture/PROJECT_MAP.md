@@ -29,7 +29,7 @@
 | Core | core/base, core/common, core/di, core/localization, core/logging, core/preferences | Result, AppError, ErrorCode, ErrorMapper, AppErrorMapper, ErrorStringProvider, SyncStatus, TimeProvider, BaseUseCase, BaseFlowUseCase, LocaleService, FileLoggingTree, SettingsKeys, DI-квалификаторы |
 | Domain | domain/entity, domain/model, domain/service, domain/repository | Value Objects, агрегаты, Params, UseCase/Service, интерфейсы репозиториев |
 | Data | data/repository, data/mapper, data/local, data/dto, data/di | *RepositoryImpl, мапперы Entity/Dto <-> Domain, Room (DAO, Entity, AppDatabase, миграции), DTO бэкапа |
-| Platform | platform/timer, platform/service, platform/notification, platform/ads, platform/payments, platform/di | Android-адаптеры: TimerForegroundService, SystemTimeProvider, уведомления, no-op реклама/платежи |
+| Platform | platform/timer, platform/service, platform/notification, platform/payments, platform/di | Android-адаптеры: TimerForegroundService, SystemTimeProvider, уведомления, no-op платежи |
 | Presentation | presentation/feature_*, presentation/common, presentation/navigation | MVI: Screen + ViewModel + Contract/Intent/Effect, Compose-компоненты |
 
 Точки входа: MainActivity.kt, KnitTracApplication.kt.
@@ -69,6 +69,18 @@
 | `SessionId` | `Long` | > 0 |
 | `PatternName` | `String` | непустое, длина |
 | `ProjectName` | `String` | непустое, длина |
+| `PatternUuid` | `String` | устойчивый идентификатор схемы для бэкапа и Sync |
+
+Составные Value Objects (`data class`), части агрегатов:
+
+| VO | Агрегат | Содержимое |
+|---|---|---|
+| `RecordMetadata` | `Project` | `createdAt`, `updatedAt`, `syncStatus` |
+| `KnittingProgress` | `Project` | схема, текущий ряд и петля; `markRow` |
+| `ProjectTotals` | `Project` | время, ряды, цель |
+| `PatternReading` | `Pattern` | техника, направление, двусторонность |
+| `PatternBackground` | `Pattern` | фоновое изображение и калибровка |
+| `PatternContent` | `Pattern` | легенда, ряды, раппорты; поиск ряда и символа |
 
 Enum-типы домена (не VO, но там же): `Category`, `Technique`, `ThemeMode`,
 `PatternDirection`, `SymbolCategory`.
@@ -92,8 +104,8 @@ Enum-типы домена (не VO, но там же): `Category`, `Technique`,
 
 | Тип | Роль |
 |---|---|
-| `Project` | корень агрегата (проект + прогресс) |
-| `Pattern` | корень агрегата схемы: `rows`, `legend`, `repeats`, кэш `rowIndexCache` |
+| `Project` | корень агрегата: `metadata`, `progress`, `totals` |
+| `Pattern` | корень агрегата схемы: `reading`, `background`, `content`, `uuid`; `getDirectionForRow` |
 | `PatternRow` | ряд схемы, владеет `List<PatternOperation>` |
 | `PatternOperation` | операция в ряду; идентичность `(patternRowId, columnStart)` |
 | `PatternRepeat` | раппорт |

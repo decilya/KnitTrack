@@ -200,11 +200,10 @@
    Action; закрываются после Effect и в DisposableEffect(onDispose)
    с runCatching — IOException не роняет композицию.
 3. ViewModel не знает Uri/ContentResolver/Context.
-4. Переиспользуемые компоненты: EmptyStateView, SettingsSection,
-   hapticClickable. Размер задаётся снаружи через modifier.
-5. Тактильный отклик — на осмысленных действиях (LongPress для кнопок и
-   карточек, TextHandleMove для RadioButton); стандартные компоненты
-   (Switch, back) не дублируют haptic.
+4. Переиспользуемые компоненты: EmptyStateView. Размер задаётся снаружи через modifier.
+5. Тактильный отклик — только на прибавлении счётчика (TextHandleMove) и на
+   жестах: долгий тап и перетаскивание (LongPress). Кнопки, переключатели
+   и навигация не вибрируют.
 6. Весь пользовательский текст — через stringResource.
 7. Анимации минимальны и оправданы (animateItemPlacement для списков).
 

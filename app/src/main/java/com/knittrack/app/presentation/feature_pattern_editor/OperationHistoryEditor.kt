@@ -27,7 +27,7 @@ internal typealias HistoryAction = suspend () -> Result<HistoryStep>
  * Добавление, отмена и повтор операций. Состояние не меняет: возвращает
  * [HistoryStep]. `null` вместо действия — выполнять нечего.
  */
-internal class PatternEditorHistoryHandler(private val useCases: PatternEditorOperationUseCases) {
+internal class OperationHistoryEditor(private val useCases: PatternEditorOperationUseCases) {
 
     /** Добавляет новую операцию. */
     fun add(context: AddContext): HistoryAction = {

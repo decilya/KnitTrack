@@ -26,7 +26,7 @@ All data lives in Room (SQLite) on the device. The app works fully offline. Expo
 Russian and English out of the box. Adding a new language means editing `arrays.xml` and one strings file - no Kotlin changes.
 
 **Sync (in progress).**
-Two-way synchronization between a user's devices via Firebase Firestore is on the roadmap for v1.0. The local schema is already prepared: `client_id`, `server_updated_at`, `sync_version`, and soft-delete fields exist on every row.
+Two-way synchronization between a user's devices is on the roadmap for v1.0. Projects and sessions already carry `updated_at` and `sync_status`; patterns have a stable `uuid`.
 
 ## Screenshots
 
@@ -39,13 +39,13 @@ Screenshots will be added before the public release.
 | Language | Kotlin 1.9.22 | Modern Android; coroutines built in. |
 | UI | Jetpack Compose (BOM 2024.02.00) | Declarative UI; less boilerplate than XML. |
 | Local DB | Room 2.6.1 | Type-safe SQL over SQLite. |
-| Preferences | DataStore Preferences 1.0.0 | Replaces SharedPreferences; Flow-based, no ANRs. |
+| Preferences | DataStore Preferences 1.1.0 | Replaces SharedPreferences; Flow-based, no ANRs. |
 | DI | Hilt 2.50 | Single container; compile-time checked via KSP. |
 | JSON | Gson 2.10.1 | Mature; DTOs are versioned with @SerializedName. |
 | Logging | Timber 5.0.1 | Tree-based; swap trees per build type. |
 | Charts | ycharts 2.1.0 | Compose-native charts for daily stats. |
 | Lint | Detekt 1.23.7 | AST-based rules; regex-only checks were not enough. |
-| Build | AGP 8.6.0, Gradle 8.7, JDK 17 | Pinned deliberately. Gradle 8.7 breaks on JDK 21+. |
+| Build | AGP 8.13.2, Gradle 8.13, JDK 17 | Pinned deliberately; the daemon toolchain is JDK 17. |
 
 Versions are declared inline in `build.gradle.kts`. There is no `gradle/libs.versions.toml`.
 
@@ -53,7 +53,7 @@ Versions are declared inline in `build.gradle.kts`. There is no `gradle/libs.ver
 
 Requirements:
 
-- JDK 17 as the Gradle JDK in Android Studio (Settings, Build, Execution, Deployment, Build Tools, Gradle). JDK 21 or 25 will break Gradle 8.7.
+- JDK 17 as the Gradle JDK in Android Studio (Settings, Build, Execution, Deployment, Build Tools, Gradle).
 - Android SDK 35.
 - Build from Android Studio Terminal (PowerShell), not from a WSL shell.
 
@@ -89,17 +89,17 @@ Conventions:
 - MVI. One-way flow. Effects are emitted via `_effect.emit` and consumed as `Channel` or `SharedFlow` in the screen.
 - Error handling. Every `try` block catches `CancellationException` first and rethrows it. Cancelling a coroutine is a signal, not an error.
 
-A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Clean Code) is in `docs/architecture/coding-standards.md`.
+A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Clean Code) is in `docs/architecture/PHILOSOPHY.md`; the enforced rules are in `docs/architecture/STANDARDS.md`.
 
 ## Testing
 
-134 unit tests (JUnit 4 + MockK).
+608 unit tests (JUnit 4, MockK, Robolectric), including Room migrations, DAOs and Compose screens.
 
     .\gradlew.bat clean test
 
 XML report: `app/build/test-results/testDebugUnitTest/`.
 
-Instrumentation tests (Room migrations, DAO behavior) live in `app/src/androidTest` and require a running emulator:
+One instrumentation test (the 2 to 3 migration) lives in `app/src/androidTest` and requires a running emulator:
 
     .\gradlew.bat connectedDebugAndroidTest
 
@@ -109,7 +109,7 @@ Detekt 1.23.7.
 
     .\gradlew.bat detekt
 
-Config: `config/detekt/detekt.yml`. Existing violations are frozen in `config/detekt/baseline.xml`. New violations fail the build.
+Config: `config/detekt/detekt.yml`. The baseline is empty: any violation fails the build.
 
 ## Pre-commit hook
 
@@ -123,7 +123,6 @@ The hook is WSL-safe: it invokes Windows `gradlew.bat` through `cmd.exe`, not ba
 
 - `ROADMAP.md` - the v1.0 plan: scope, sync, milestones.
 - `HANDOVER.md` - project context passed between sessions.
-- `docs/architecture/coding-standards.md` - the code standard.
 
 ## Contributing
 

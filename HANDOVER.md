@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 578 тестов (по числу `@Test`), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
+**Метрики:** 608 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v11; формат бэкапа 1.4.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -40,7 +40,7 @@
 
 ## 2. ЦЕЛЬ v1.0
 
-Релиз в Google Play через 2.5–3 месяца от октября 2026 (ориентир — январь 2027). Scope: таймер, проекты, сессии, статистика, настройки, счётчик рядов, редактор схем; sync через Firebase Firestore — Фаза 3.
+Релиз в Google Play через 2.5–3 месяца от октября 2026 (ориентир — январь 2027). Scope: таймер, проекты, сессии, статистика, настройки, счётчик рядов, редактор схем; sync — Фаза 3 (контракт раньше клиента, см. §3.3).
 
 Backend v2.0 (через 6–12 мес): Symfony. Решение обратимо.
 
@@ -50,36 +50,37 @@ Firebase: Spark бесплатный — 50k чтений/день, 20k запи
 
 ## 3. ТЕКУЩЕЕ СОСТОЯНИЕ И ПЛАН
 
-### 3.1. Что закрыто в последних сессиях
+### 3.1. Что закрыто 25.12.2026
 
-- **Импорт бэкапа:** идемпотентный (UPDATE-then-INSERT вместо REPLACE, `recomputeProjectTotals`); `withoutPatternLink()` обнуляет `currentStitch` (старые бэкапы v1.2 не падают на триггере D); remap id при коллизии `patterns.id` / `pattern_rows.id` с локальными данными — вариант A: «та же схема» = совпали id, имя, техника, направление, иначе вставка с новым id и переписывание ссылок (`RemappingImportVisitor`). Известное ограничение — в `TECHDEBT.md`.
-- **Конфликт позиций рядов при импорте:** `PatternDao.upsertRows` до записи проверяет `(pattern_id, row_number)` и бросает `ImportRowConflictException`; `DataImporterImpl` отдаёт `ValidationError(ErrorCode.IMPORT_ROW_CONFLICT)` вместо общего `DatabaseError`; `SettingsViewModel` → `Effect.ImportConflict` → Snackbar `error_import_row_conflict` (EN/RU). Импорт откатывается целиком. Не диалог, а Snackbar — достаточно для одной строки текста.
-- **Compose-тесты:** инфраструктура готова — `ComposeUiTestBase` (Robolectric + `createComposeRule`; `ComponentActivity` регистрируется правилом в `PackageManager`, `ui-test-manifest` не используется, иначе ломается release-прогон). Покрыты `EmptyStateView`, `CreatePatternDialog` и permission flow `TimerScreen` (ViewModel-и мокаются MockK, `composeRule.activity` + `shadowOf` проверяют запрос разрешения и старт сервиса). Тексты в Compose-тестах брать из ресурсов (`stringResource` в `setContent`), не литералами: соседние тесты могут оставить в JVM другую локаль, и в полном прогоне (но не в одиночном) литерал «OK» не находится.
-- **Таймер:** `TimerSnapshot` в DataStore, восстановление после смерти процесса (`TimerServiceImpl`, `TimerForegroundService.handleSystemRestart`, `isRestored`); ошибка `saveTimerSnapshot` логируется через `Timber.e`; тесты reboot в RUNNING и PAUSED. `TimerSnapshot` — Domain-объект; неизвестное состояние — `fromStringOrNull`, не fallback на IDLE.
-- **DI:** `@Singleton` только на `@Binds` (PHILOSOPHY §9), с `BackupRepositoryImpl` снят.
-- **Процесс:** pre-commit хук и `AGENTS.md` используют `.\gradlew.bat`.
+- **Схема БД v11:** удалена мёртвая `project_progress`, `CHECK` на `pattern_repeats`, NULL-safe условие триггера раппорта, колонка `patterns.uuid`. Полный путь миграций v5→v11 под тестом.
+- **Бэкап 1.4:** UUID схемы — ключ сопоставления при импорте; импорт 1.2 и 1.3 работает. В бэкап входят настройки пользователя (тема, уведомления, язык, кнопка легенды); снимок таймера и флаг туториала остаются на устройстве (`BackupPreferences`).
+- **Агрегаты разделены:** `Project` = `metadata` + `progress` + `totals`; `Pattern` = `reading` + `background` + `content` + `uuid`. Схема БД и формат бэкапа от этого не менялись.
+- **Редактор схем:** redo (`OperationHistory`, `OperationHistoryEditor`), список рядов и операций в toolbar, меню «Ещё», туториал один раз с повтором из меню.
+- **Таймер:** смена проекта сохраняет сессию в старый проект; счётчик петель берётся из проекта; вибрация только на прибавлении счётчика. Исправлен P0: `TimerForegroundService` падал при создании.
+- **Качество:** KDoc везде, `config/detekt/baseline.xml` пуст, Compose-тесты основных экранов и sheet-ов.
 
 ### 3.2. Принятые решения (не пересматривать без причины)
 
 - UPDATE-then-INSERT вместо REPLACE при импорте (сохраняет FK-каскады): upsert = `insertOrThrow` + `@Update` в `@Transaction`.
-- Один коммит на задачу, формат `тип(scope): описание (P<приоритет>, шаг X/Y)`; коммиты только на русском.
-- Remap id — вариант A (не всегда новые id): иначе теряется идемпотентность повторного импорта; устойчивое решение — UUID схемы в бэкапе (формат 1.4, P3).
+- Импорт идемпотентен. «Та же схема» определяется по `uuid`; у бэкапов до 1.4 — по id, имени, технике и направлению. При коллизии id схема вставляется с новым id, ссылки переписываются (`RemappingImportVisitor`).
+- Конфликт позиций рядов при импорте откатывает импорт целиком: `ImportRowConflictException` → `ErrorCode.IMPORT_ROW_CONFLICT` → Snackbar.
+- Таймер переживает смерть процесса через `TimerSnapshot` в DataStore; неизвестное состояние — `fromStringOrNull`, не fallback на IDLE.
+- Одинаковые названия схем разрешены. Стек undo/redo после смерти процесса не сохраняется.
+- `state` и `effect` редактора пишет только `PatternEditorViewModel`; выделенные классы возвращают результат.
+- Compose-тесты наследуют `ComposeUiTestBase`, тексты берут из `stringResource` внутри `setContent`: соседние тесты могут оставить в JVM другую локаль. `ui-test-manifest` не используется — ломает release-прогон.
+- Один коммит на задачу, формат `тип(scope): описание`; коммиты только на русском.
 
-### 3.3. Рабочее дерево
-
-Чисто: версии сборки (AGP 8.13.2, Gradle 8.13, toolchain 17) закоммичены, все сессионные сборки шли на них.
-
-### 3.4. План
+### 3.3. План
 
 Перед каждым пунктом — разведка целевых файлов, TDD (красный тест → реализация), ревью диффа перед коммитом. Статус пунктов в `TECHDEBT.md` сверять с кодом.
 
-**Сделано 25.12.2026:** Compose-тесты экранов и sheet-ов; тесты `TimerForegroundService` (найден и исправлен P0: сервис падал при создании); полный путь миграций v5→v10; одна загрузка схемы на отметку ряда; разбиение `PatternCanvas`; видимость ошибок редактора и создания проекта; локализация подписей; прокрутка таймера и диалога схемы.
+1. **Sync (Фаза 3)** — приоритет владельца. Сначала контракт (OpenAPI), затем Android-клиент. В редакторе до релиза только исправления ошибок.
+2. **Проверка на устройстве** — ни одно изменение 25.12.2026 на реальном устройстве не проверялось: старт таймера, жесты, PDF.
+3. **Замер скорости Canvas** — от него зависит, нужна ли отложенная загрузка операций.
 
-**Осталось без вопросов:** KDoc в тестах (baseline: 295 записей, почти все тестовые); lazy-load операций на Canvas (сначала нужен замер); тесты из секции «таксономия схем» в `TECHDEBT.md` — вместе с самими функциями.
+**Ждёт решения владельца:** [OPEN-QUESTIONS.md](docs/architecture/OPEN-QUESTIONS.md).
 
-**Ждёт решения владельца:** [OPEN-QUESTIONS.md](docs/architecture/OPEN-QUESTIONS.md) (миграция v11, бэкап 1.4, разделение агрегатов, продуктовые и релизные вопросы).
-
-**Не в плане (продуктовые идеи, §13):** библиотека символов 100+, colorwork UI, `ChartLayout` (radial/offset), бисероплетение, импорт .knt2/.PAT/.OXS, Sync (Фаза 3).
+**Не в плане (продуктовые идеи, §13):** библиотека символов 100+, colorwork UI, `ChartLayout` (radial/offset), бисероплетение, импорт .knt2/.PAT/.OXS.
 
 ---
 
@@ -117,17 +118,16 @@ Gateway = обёртка над внешней системой, аналог HT
 #### 4.5.1. Clean Architecture
 
 1. Зависимости направлены внутрь.
-2. Domain не знает про Android. В domain/ запрещены import android.*, androidx.*, com.google.gson.*, androidx.room.*. Проверяется архитектурным тестом (День 4).
+2. Domain не знает про Android. В domain/ запрещены import android.*, androidx.*, com.google.gson.*, androidx.room.*. Проверяется `DomainLayerTest`.
 3. Границы через интерфейсы (domain — интерфейс, data/platform — реализация, Hilt @Binds).
 4. Сущности пересекают границы, DTO — нет.
 5. Use case = один сценарий.
 
 #### 4.5.2. DDD
 
-Entity — Project, Session.
-Value Object — Duration, ProjectName, ThemeMode.
-Aggregate — Project + Session (FK CASCADE).
-Repository — ProjectRepository, SessionRepository.
+Агрегаты — Project, Pattern (владеет рядами, операциями, легендой, раппортами), Session (ссылается на Project по `ProjectId`, FK CASCADE).
+Value Object — Duration, ProjectName, RowCount, PatternUuid и другие; составные — KnittingProgress, ProjectTotals, RecordMetadata, PatternReading, PatternBackground, PatternContent. Полный список — `PROJECT_MAP.md` §3.
+Repository — ProjectRepository, SessionRepository, PatternRepository.
 Domain Service — AddProjectService, SaveSessionService.
 
 1. VO только в Domain. Приватный конструктор, три фабрики: create (throws), createOrNull, createOrDefault.
@@ -171,7 +171,7 @@ Hilt — единственный контейнер.
 При конфликте Android-идиома побеждает.
 
 Запреты:
-- Нет Manager (исключение LocaleService до Дня 4).
+- Нет Manager.
 - Нет Helper, Utils, Handler.
 - Нет ServiceProvider в коде приложения.
 - Нет Provider между Service и Repository.
@@ -330,8 +330,6 @@ Git: один коммит = одна операция, сообщение по 
 
 Скрипт в WSL проверяет: файлы более 400 строк, известный техдолг (P1), блокеры (TODO без issue, FIXME, HACK, XXX, println, double-bang, UTF-8, KDoc-парность, DataStore delegate), git status, git log.
 
-После Дня 1 удалить из скрипта пункты, покрытые detekt.yml: @Singleton, AppErrorMapper, TODO, FIXME, HACK, println, KDoc-парность.
-
 #### 7.2.5. Порядок перед push
 
 1. Сборка: `gradlew.bat test detekt` (то же запускает pre-commit хук, см. §6.3).
@@ -453,7 +451,7 @@ fix-очередь не накапливается.
 8. Проверка после патча — KDoc, сигнатуры, git status.
 
 Процессные уроки (сессия 19.10.2026):
-1. `git add .` запрещён (HANDOVER §6.1). `git add -u` (tracked) + явный `git add` (новые).
+1. `git add .` и `git add -u` запрещены (`AGENTS.md` §4). Только явный список файлов.
 2. `--amend` + `--force-with-lease` — только для локальных (не запушенных) коммитов.
    Если запушен — новый коммит (линейная история).
 3. `grep` — до патча, не по памяти. `PatternRow(1L, ...)` — позиционный аргумент,
@@ -485,11 +483,11 @@ fix-очередь не накапливается.
 
 #### Post-commit sanity: `git ls-tree -r HEAD -- <new_file>`
 
-Pre-commit (`gradlew test detekt`) валидирует **working tree**, не коммит. Если новый файл не добавлен в индекс (`git add -u` его пропускает, т.к. файл untracked), сборка пройдёт, коммит запушен, но в remote файла нет — build broken для всех, кто клонирует.
+Pre-commit (`gradlew test detekt`) валидирует **working tree**, не коммит. Если новый файл не добавлен в индекс (файл untracked), сборка пройдёт, коммит запушен, но в remote файла нет — build broken для всех, кто клонирует.
 
 **Правило (post-commit, обязательно для каждого нового файла):**
 1. До коммита: `git status --short` — проверить, что в `??` нет файлов, которые должны быть в коммите.
-2. `git add -u` **+ явный `git add <path>`** для каждого нового файла.
+2. Явный `git add <path>` для каждого файла, в том числе нового.
 3. `git ls-files --stage <new_file>` — файл в индексе.
 4. После push: `git ls-tree -r HEAD -- <new_file>` и `git ls-tree -r origin/main -- <new_file>` — оба **не пустые**.
 
@@ -527,9 +525,9 @@ Workflow:
 
 1. Начало сессии: открыть HANDOVER.md из репозитория.
 2. Работа по плану.
-3. Конец: обновить HANDOVER.md — HEAD, тесты, что закрыто, что перенесено, новые P0/P1, фокус следующей сессии.
+3. Конец: обновить HANDOVER.md — тесты, что закрыто, что перенесено, новые P0/P1, фокус следующей сессии.
 4. Если в сессии был код — обновить HANDOVER.md в том же коммите,
-   что и код (шапка: HEAD, тесты; раздел 15; при необходимости раздел 14).
+   что и код (шапка: метрики; раздел 3; при необходимости раздел 14).
    Если сессия — только верификация без правок кода (прогон тестов,
    migration-тест) — отдельный коммит docs(handover). Push.
 5. Передача: скопировать актуальный HANDOVER.md из репозитория.
@@ -554,6 +552,9 @@ docs/architecture:
 
 PHILOSOPHY.md, STANDARDS.md, TECHDEBT.md, CONTRIBUTING.md — справочник, enforcement, долг, процесс.
 PROJECT_MAP.md — карта слоев и архитектурных фактов.
+OPEN-QUESTIONS.md — решения владельца и вопросы к нему.
+HANDOVER-ARCHIVE.md — закрытые сессии.
+pattern-tracker-v8.0.md — исходное ТЗ на схемы (исторический документ).
 vo-pattern.md — паттерн VO.
 rows-and-patterns.md — семантика рядов и схем, инварианты trg_progress_check.
 pattern-editor-design.md — дизайн Pattern Editor (7f-B).
@@ -561,7 +562,7 @@ pattern-editor-design.md — дизайн Pattern Editor (7f-B).
 config/detekt:
 
 detekt.yml — правила Detekt 1.23.7.
-baseline.xml — baseline Detekt; вычищать по мере касания файлов.
+baseline.xml — пуст; новые нарушения исправлять, а не добавлять сюда.
 
 scripts:
 
@@ -571,13 +572,13 @@ app/src/main/java/com/knittrack/app:
 
 KnitTracApplication.kt.
 MainActivity.kt.
-core — base (BaseUseCase, BaseFlowUseCase), common (AppError, Result, SyncStatus, AppErrorMapper), di (DataStoreModule, DispatchersModule), localization (LocaleService, CategoryLocalizer), logging (FileLoggingTree).
+core — base (BaseUseCase, BaseFlowUseCase), common (AppError, Result, SyncStatus, AppErrorMapper, TimeProvider), preferences (SettingsKeys), di (DataStoreModule, DispatchersModule), localization (LocaleService, CategoryLocalizer), logging (FileLoggingTree).
 data — dto, local (entity, dao, AppDatabase, миграции, DatabaseCallback), mapper, parser, renderer, repository, di.
-domain — entity, repository, service.
-platform — timer (TimerServiceImpl, SystemTimeProvider), service (TimerForegroundService), notification, ads, payments, di.
-presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_sessions, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
+domain — entity, model, repository, service.
+platform — timer (TimerServiceImpl, SystemTimeProvider), service (TimerForegroundService), notification, payments, di.
+presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 530 тестов (debug; тот же набор гоняется и в release).
+app/src/test — 608 тестов (debug; тот же набор гоняется и в release).
 
 app/proguard-rules.pro — Gson, Coroutines, attributes (не пуст).
 
@@ -593,10 +594,9 @@ gradle/libs.versions.toml — НЕ существует.
 
 ### 12.1. Что не делать
 
-Firebase Sync (Firestore) не начинать (Фаза 3, 4-6 недель). Crashlytics уже подключён.
+Клиент Sync не начинать до согласованного контракта (Фаза 3). Crashlytics уже подключён.
 Gateway не вводить (даже тонкий).
 Provider в код не вводить — источников пока один.
-Backtick-тесты — переписаны в ноябре 2026 (правило стало стандартом, пункт удален).
 Feature flags, Security, Performance — после релиза.
 
 ### 12.2. Открытые вопросы

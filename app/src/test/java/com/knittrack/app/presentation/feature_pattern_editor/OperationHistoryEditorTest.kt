@@ -14,9 +14,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** Отмена и повтор операций редактора без ViewModel и Compose. */
-class PatternEditorHistoryHandlerTest : PatternEditorViewModelTestBase() {
+class OperationHistoryEditorTest : PatternEditorViewModelTestBase() {
 
-    private val handler = PatternEditorHistoryHandler(
+    private val editor = OperationHistoryEditor(
         PatternEditorOperationUseCases(addPatternOperationUseCase, mockk(), deleteOperationUseCase)
     )
 
@@ -38,7 +38,7 @@ class PatternEditorHistoryHandlerTest : PatternEditorViewModelTestBase() {
         coEvery { deleteOperationUseCase(any()) } returns Result.Success(Unit)
         val history = OperationHistory(done = listOf(operation(0)))
 
-        val step = (handler.undo(data(history))?.invoke() as Result.Success).data
+        val step = (editor.undo(data(history))?.invoke() as Result.Success).data
 
         coVerify { deleteOperationUseCase(DeleteOperationParams(operation(0).patternRowId, operation(0).columnStart)) }
         assertEquals(OperationHistory(undone = listOf(operation(0))), step.update(history))
@@ -51,7 +51,7 @@ class PatternEditorHistoryHandlerTest : PatternEditorViewModelTestBase() {
         coEvery { addPatternOperationUseCase(capture(params)) } returns Result.Success(operation(2))
         val history = OperationHistory(undone = listOf(operation(2)))
 
-        val step = (handler.redo(data(history))?.invoke() as Result.Success).data
+        val step = (editor.redo(data(history))?.invoke() as Result.Success).data
 
         assertEquals(operation(2).columnStart, params.captured.columnStart)
         assertEquals(operation(2).symbol, params.captured.symbol)
@@ -61,7 +61,7 @@ class PatternEditorHistoryHandlerTest : PatternEditorViewModelTestBase() {
     /** Без истории отменять и повторять нечего. */
     @Test
     fun emptyHistoryGivesNoActions() {
-        assertNull(handler.undo(data(OperationHistory())))
-        assertNull(handler.redo(data(OperationHistory())))
+        assertNull(editor.undo(data(OperationHistory())))
+        assertNull(editor.redo(data(OperationHistory())))
     }
 }

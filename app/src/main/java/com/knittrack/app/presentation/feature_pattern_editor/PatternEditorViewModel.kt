@@ -84,7 +84,7 @@ class PatternEditorViewModel @Inject constructor(
     val effect = _effect.receiveAsFlow()
 
     /** Job активной загрузки — отменяется при повторном loadPattern. */
-    private val historyHandler = PatternEditorHistoryHandler(operationUseCases)
+    private val historyEditor = OperationHistoryEditor(operationUseCases)
 
     private var loadJob: Job? = null
     private var summariesJob: Job? = null
@@ -285,15 +285,15 @@ class PatternEditorViewModel @Inject constructor(
     private fun addOperation(intent: PatternEditorContract.Intent.AddOperation) {
         val context = resolveAddContext(_state.value, intent)
             ?: return showError(R.string.pattern_editor_add_error)
-        runHistory(historyHandler.add(context))
+        runHistory(historyEditor.add(context))
     }
 
     private fun changeHistory(intent: PatternEditorContract.Intent) {
         val data = _state.value.data
         val action = if (intent == PatternEditorContract.Intent.RedoOperation) {
-            historyHandler.redo(data)
+            historyEditor.redo(data)
         } else {
-            historyHandler.undo(data)
+            historyEditor.undo(data)
         }
         action?.let(::runHistory)
     }

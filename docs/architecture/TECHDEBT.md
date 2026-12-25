@@ -4,12 +4,10 @@
 | Файл / Место | Проблема | Почему так | План исправления |
 |---|---|---|---|
 | Migration 2→3 | Не покрыта тестами: instrumented-тест удалён, `2.json` в репозитории нет | Эмулятор крашится на AMD GPU (`QEMU2 CPU0 thread`), USB-устройства нет | **Принятый риск** (18.10.2026). Восстановить через `2.json` + Robolectric или прогон на USB-устройстве. |
-| SettingsScreen.kt (327 строк) | Слишком длинный файл | Много UI-состояний | Разбить на подкомпоненты |
-| TimerForegroundService.kt (330 строк) | Слишком длинный файл | Много логики сервиса | Вынести логику в хелперы |
+| SettingsScreen.kt (348 строк) | Слишком длинный файл | Много UI-состояний | Разбить на подкомпоненты |
+| TimerForegroundService.kt (384 строк) | Слишком длинный файл | Много логики сервиса | Вынести логику в хелперы |
 | TimerService / TimerForegroundService | Коллизия имен (Service) | Не различаются доменный и Android-сервис | В стандарты добавить *AndroidService для платформенных |
 | ProjectDto | Добавлены поля totalRows/targetRowCount | Обратная совместимость | Версионирование DTO при синхронизации с бэкендом |
-| `project_progress` | Мёртвая таблица: триггеры `trg_progress_check_*` только `RAISE(ABORT)`, ни одного `INSERT INTO project_progress` в коде. DDL в `MIGRATION_9_10`, но заполнения нет | Историческая заготовка под детальный прогресс (row-by-row), в v10 не реализована | **P3.** Решить: удалить таблицу (миграция v11) или реализовать писателя. В импорте не восстанавливается — потерь нет, таблица пустая |
-| Remap id при импорте: известное ограничение | Схема из бэкапа считается «той же», если совпали id, имя, техника и направление. Две разные схемы с одинаковыми метаданными, у которых id цепочкой попадают друг на друга после remap, могут быть склеены; тогда UNIQUE `(pattern_id, row_number)` обычно откатывает импорт. Remap покрывает только `patterns`/`pattern_rows`; `projects`/`sessions` по-прежнему по PK из бэкапа | Вариант A (remap только при реальной коллизии) выбран 15.12.2026 ради сохранения идемпотентности | **P3.** Устойчивое решение — стабильный UUID схемы в бэкапе (формат 1.4 + миграция) |
 
 
 
@@ -23,8 +21,8 @@
 - [x] **P3 (refactor):** Вынести `CELL_SIZE` и `PADDING` из `SvgPatternRenderer` и `PdfPatternRenderer` в общий `RendererConfig`. **(Закрыто 16.11.2026)** (сейчас дублируются в двух местах).
 - [ ] **P3 (test):** `PdfPatternRenderer` (Data) — integration-код, требует instrumented-теста (Robolectric shadow не реализует `PdfDocument.writeTo`). До релиза — ручная проверка в APK (PDF открывается в Chrome/Adobe Reader). См. §4.6 чек-лист.
 - [x] **P3 (LIN/DBA):** Оптимизация UPDATE-триггера — **закрыт 07.11.2026**. Добавлен `WHEN OLD.repeat_code IS NOT NEW.repeat_code` (`IS NOT` — NULL-safe; `!=` в SQLite вернул бы NULL для `NULL → NULL`, и WHEN пропустил бы). Тело триггера пропускается, если `repeat_code` не изменился. Касается fresh installs и новых v8→v9 миграций; уже-мигрированные v9 сохраняют старый триггер до v10 (P4, не актуально для pre-release).
-- [ ] **P3 (UX):** Логика показа туториала. Сейчас он показывается при первом входе в `PatternEditorScreen` без учета контекста (видел ли пользователь другие экраны).
-- [ ] **P3 (QA):** Отсутствие тестов на `Channel` события. Не проверено, что `Channel` не теряет события (снекбары/навигацию) при быстрых кликах.
+- [x] **P3 (UX):** Логика показа туториала. Сейчас он показывается при первом входе в `PatternEditorScreen` без учета контекста (видел ли пользователь другие экраны). **Закрыто 25.12.2026.**
+- [x] **P3 (QA):** Отсутствие тестов на `Channel` события. Не проверено, что `Channel` не теряет события (снекбары/навигацию) при быстрых кликах. **Закрыто 08.11.2026** (`SettingsViewModelTest`).
 - [x] **P3:** забытые миграции ловит `provideAppDatabaseMigratesFromPreviousVersion`. **Проверено/закрыто 25.12.2026.**
 
 - [ ] **P3 (бэкап):** бэкап 1.4 в старом клиенте (< 1.4) деградирует: при `version != 1.3` он сбрасывает привязки проектов к схемам. До релиза допустимо (решение владельца, 25.12.2026).
@@ -112,9 +110,9 @@
 - [x] **P3:** ряды в `getPatternById` мапятся один раз. **Закрыто 25.12.2026.**
 - [x] **P3**: подписи техники, направления и категории (диалог схемы, создание проекта) локализованы (`EnumLabels.kt`), в EN-ресурсах убраны русские строки. **Закрыто 25.12.2026.**
 - [x] **P3**: `CreatePatternDialog` без compose-теста. **Закрыт 19.12.2026** (`CreatePatternDialogTest`, 3 теста).
-- [ ] **P3**: одинаковые `PatternName` разрешены.
+- [x] **P3**: одинаковые `PatternName` разрешены. **Решено 25.12.2026:** разрешены; при импорте схемы различает `uuid`.
 - [x] **P3:** маршрут `pattern_editor_new` остаётся, но id схемы восстанавливается из `SavedStateHandle` — переделывать не нужно. **Проверено 25.12.2026.**
-- [ ] **P3**: undo — стек 25. Redo и сохранение стека через process death позже: `SavedStateHandle` не хранит `PatternOperation`.
+- [x] **P3**: undo — стек 25. Redo и сохранение стека через process death позже: `SavedStateHandle` не хранит `PatternOperation`. **Redo сделан 25.12.2026;** сохранение стека после смерти процесса — решено не делать.
 - [x] **P3**: compose-тесты sheet-ов. **Закрыто 25.12.2026** (`PatternEditorSheetsTest`).
 - [ ] **P3**: номера рядов масштабируются с zoom/pan (MVP). Фиксированный размер шрифта — отдельный `Canvas` в `Row`, синхронизация `offset`/`scale` вручную.
 
@@ -134,7 +132,7 @@
 - [x] Шаг 6: Внедрены Value Objects RowCount и StitchCount (устранен Primitive Obsession).
 
 ### Шаг 7a — открытые P2 (Domain-модель схем)
-- [ ] `BackgroundImage` VO: 4 поля `Pattern.backgroundImageUri: String?`,
+- [x] `BackgroundImage` VO: 4 поля `Pattern.backgroundImageUri: String?`, **Закрыто 25.12.2026** (`PatternBackground`).
   `imageOffsetX: Float`, `imageOffsetY: Float`, `imageScale: Float` — кандидаты
   на единый VO, если появится калибровка с инвариантами (сейчас YAGNI).
 - [ ] `Symbol.displayName` — не локализован. Локализация через
@@ -163,7 +161,7 @@
 - [ ] `RowCount.isPositive()` / `StitchCount.isPositive()` (BIZ, 7e+):
   убрать прямые сравнения с `ZERO` в `init` блоках.
 - [ ] Pre-commit hook: проверка `.git/index.lock` (PROC).
-- [ ] `Pattern` — God Class (SOLID, 7e+): разделение `PatternMetadata`,
+- [x] `Pattern` — God Class (SOLID, 7e+): разделение `PatternMetadata`, **Закрыто 25.12.2026.**
   `PatternCalibration`, `PatternContent`.
 - [x] `PatternDirection` / `getDirectionForRow` (OCP): поведение в константах enum. **Закрыто 25.12.2026.**
 
@@ -222,7 +220,7 @@
   `SessionRepositoryImpl` (Data).
 
 ### Шаг 7b — открытые P2 (SOLID)
-- [ ] `Pattern` — God Class (13 полей + 1 метод). Кандидат на разделение (7e+):
+- [x] `Pattern` — God Class (13 полей + 1 метод). Кандидат на разделение (7e+): **Закрыто 25.12.2026.**
   `PatternMetadata` (id, name, technique, direction, isReversible),
   `PatternCalibration` (backgroundImageUri, imageOffsetX/Y/Scale),
   `PatternContent` (legend, rows, repeats). Сейчас — ТЗ §3.4 требует
@@ -251,24 +249,11 @@
 
 ## Техдолг по ревью сессии 18.10.2026
 
-### P0 — блокеры шага 3.1c
-
-| Место | Проблема | План |
-|---|---|---|
-| TimerScreen.kt | `rowCount` не в `SavedStateHandle` — теряется при process death (свернул, система убила) | Передать в `SavedStateHandle`, восстановить в init |
-| TimerScreen.kt | `FloatingActionButton.size(96.dp)` вместо `LargeFloatingActionButton` | Заменить на `LargeFloatingActionButton` (Material3) |
-| TimerScreen.kt | `collectAsState()` — продолжает собирать `state`, когда экран в фоне (секундный Flow таймера) | `collectAsStateWithLifecycle()` из `lifecycle-runtime-compose` |
-| TimerScreen.kt | `HapticFeedbackType.LongPress` на всех кнопках (Start/Pause/Reset/Save и `+1`) — тяжёлая отдача | Оставить haptic только на `+1`, использовать `TextHandleMove` или `VirtualKey` |
-
 ### P1
 
 | Место | Проблема | План |
 |---|---|---|
-| TimerScreen.kt | `contentDescription = "Decrease row count"` — хардкод EN, UI локализован на RU | Вынести в `strings.xml` (`decrease_row_count`) |
 | ProjectDao / SessionDao | `incrementProjectTotals` продублирован в двух DAO | Свести к одному (делегирование или единственное место) |
-| TimerViewModel | `handleSelectProject` не сбрасывает `rowCount` при смене проекта | Продуктовое решение: сбрасывать / спрашивать / оставить. Тест `selectProject_setsTargetRowCount` фиксирует текущее поведение |
-| core/common/Result.kt | `Result<T>` без `map`/`fold`/`onError` — риск молчаливого игнорирования `Error` | Добавить комбинаторы; заменить `if (result is Success)` на `fold` |
-| ProjectRepositoryImpl | `@Deprecated updateTotalTime` без `ReplaceWith` и без плана удаления | Добавить `ReplaceWith("updateProjectTotals(..., rows = 0)")`, мигрировать call sites, удалить |
 | TimerContract | ~~`ShowError(0)`~~ | **Закрыто 25.12.2026:** `require` в эффекте. |
 | AddProjectViewModel | ~~generic/захардкоженные ошибки~~ | **Закрыто 25.12.2026:** строки в ресурсах, `ShowError` показывается (раньше экран его игнорировал). |
 
@@ -282,24 +267,22 @@
 |---|---|---|
 | TimerScreen.kt | ~~«Нет проектов» без действия~~ | **Закрыто 25.12.2026:** кнопка «К списку проектов». |
 | TimerScreen.kt | `formatTime` использует `Locale.US` — неочевидно для RU-локали | `Locale.ROOT` или комментарий, почему US |
-| SessionDao / DailyStat | `getDailyStats` возвращает `com.knittrackk.app.domain.entity.DailyStat` — утечка Domain-модели в Data | Projection-класс в `data/local/`, маппинг в репозитории |
-| TimerViewModelTest | `mockk<Project>` bypasses `init { require(...) }` — ложно-зелёные тесты при будущих правках | Реальный `data class` конструктор в тестах |
 
 - [x] **P1 (Pattern Editor, rowSpan):** Поддержка вертикальных спанов — **Закрыто 15.11.2026.** `PatternOperation` разделен на `columnSpanOverride` и `rowSpanOverride`. Обновлены мапперы, SQL (`PatternDao.updateOperation`), UI (`EditOperationDialog`). Canvas использует двухпроходный рендер (Z-index). Тест: `PatternOperationMappersTest` (round-trip DTO) + фикстура `aran_with_bobbles.json`.
-- [ ] **P3**: Перемещение ряда использует временный номер `999999` (`TEMP_ROW_NUMBER`) для обхода `UNIQUE(pattern_id, row_number)` при сдвиге. Альтернатива: `MAX(row_number) + 1` или удаление+вставка. Текущий вариант быстрый и работает, но магическое число.
+- [ ] **P3**: Перемещение ряда использует временный номер `Int.MAX_VALUE` (`TEMP_ROW_NUMBER`) для обхода `UNIQUE(pattern_id, row_number)` при сдвиге. Альтернатива: `MAX(row_number) + 1` или удаление+вставка. Текущий вариант быстрый и работает, но магическое число.
 
 - [x] **P3**: `ownerPatternId` в `Symbol` — это `Long?`, а не `PatternId?`. Символы нельзя проверить на принадлежность схеме через VO. Нужно будет отрефакторить при внедрении `PatternId` во все места. **Закрыт 02.11.2026** (P2-1).
 
 - [ ] **P3**: Правило D (`stitch > 0 → row IS NOT NULL`) дублируется в двух SQL-константах (`CREATE_TRIGGER_PROGRESS_INSERT_V8`, `CREATE_TRIGGER_PROGRESS_UPDATE_V8`). При изменении правила нужно править оба. Причина — SQLite не поддерживает `INSERT OR UPDATE` в одном триггере.
 - [x] **P2:** D-инвариант проверяется в `Project.markRow`. **Проверено/закрыто 25.12.2026.**
 
-- [ ] **P3**: Альтернативный вход для accessibility — иконка `List` в `TopAppBar` PatternEditorScreen (список всех операций для пользователей, которым недоступен long-press). Нужна для WCAG 2.1 (2.5.1 Pointer Gestures). Отложено до 7f-D-6+.
+- [x] **P3**: Альтернативный вход для accessibility — иконка `List` в `TopAppBar` PatternEditorScreen (список всех операций для пользователей, которым недоступен long-press). Нужна для WCAG 2.1 (2.5.1 Pointer Gestures). Отложено до 7f-D-6+. **Закрыто 25.12.2026.**
 
 - [x] **P2**: `PatternEditorViewModelTest` — LargeClass (338 строк, >300). Разбить на `PatternEditorViewModelTest` (базовые) + `PatternEditorViewModelEditingTest` (6 новых кейсов 7f-D-6). После 7f-D-8. **Закрыт 05.11.2026** (разбит на 3 файла).
 
 - [x] **P3:** `Pair`/`Triple` в сигнатурах `app/src/main` нет. **Проверено 25.12.2026.**
 
-- [ ] **P3**: Настройки DataStore (`THEME_MODE`, `NOTIFICATIONS_ENABLED`, `LEGEND_ADD_BUTTON_VISIBLE`) не попадают в `ExportDataDto` (backup v1.2). При импорте на новом устройстве пользователь получает defaults. Решение: включить SettingsKeys в backup v1.3 (или отдельный файл). Не блокер — defaults разумны.
+- [x] **P3**: Настройки DataStore (`THEME_MODE`, `NOTIFICATIONS_ENABLED`, `LEGEND_ADD_BUTTON_VISIBLE`) не попадают в `ExportDataDto` (backup v1.2). При импорте на новом устройстве пользователь получает defaults. Решение: включить SettingsKeys в backup v1.3 (или отдельный файл). Не блокер — defaults разумны. **Закрыто 25.12.2026** (бэкап 1.4, `BackupPreferences`).
 
 ## Открытые P1 после 7f-D (ревью 02.11.2026)
 
@@ -396,12 +379,12 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 ## Глобальные выводы Большого код-ревью (10.11.2026)
 
 ### DDD / Domain
-- [ ] **P2 (DDD):** `Pattern` — God Aggregate (13+ полей). Разделить на `PatternMetadata`, `PatternCalibration`, `PatternContent`.
-- [ ] **P2 (DDD):** `Project` — God Aggregate. Смешаны прогресс, метаданные и sync. Кандидат на разделение.
+- [x] **P2 (DDD):** `Pattern` — God Aggregate (13+ полей). Разделить на `PatternMetadata`, `PatternCalibration`, `PatternContent`. **Закрыто 25.12.2026.**
+- [x] **P2 (DDD):** `Project` — God Aggregate. Смешаны прогресс, метаданные и sync. Кандидат на разделение. **Закрыто 25.12.2026.**
 - [ ] **P3 (DDD):** `PatternRow` без `patternId` — утечка границ агрегата в Data-слой (метод `getOperationsForRow`, из-за которого пункт заведён, удалён 25.12.2026; он требовал оба id).
 
 ### Presentation / Android
-- [ ] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue.
+- [x] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue. **Закрыто 25.12.2026:** `State` из трёх частей, история вынесена в `OperationHistoryEditor`, `@Suppress` и `TODO` нет.
 - [x] **P2 (Bug):** `TimerViewModel.combine` — race condition — **Закрыто 11.11.2026:** `combine` больше не читает `_state.value` и не делает `_state.value = it`; только `_state.update { current -> current.copy(elapsedTime, status, startTimestamp) }`. CAS по контракту `MutableStateFlow`, конкурентные `onIntent`-апдейты не затираются.
 - [x] **P2 (Compose):** конфликт жестов `PatternCanvas` тестами не воспроизведён (тап, долгий тап, панорама, тап после панорамы). Расчёт клетки и отрисовка вынесены в `CanvasGeometry` и `PatternCanvasDrawing`. **Закрыто 25.12.2026.** Pinch-zoom на устройстве не проверялся.
 - [x] **P2 (QA):** Compose-тесты основных экранов и sheet-ов есть (25.12.2026). Без тестов: статистика, настройки, `EditOperationDialog`, `PatternCanvas`.
@@ -410,7 +393,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 ### Стратегия / CTO / PM / SMM
 - [x] **P1 (bug):** Экспорт SVG/PDF (поток закрывался через use до записи). **[Закрыто 16.11.2026]**
 - [x] **P1 (bug):** Туториал редактора показывался каждый раз (два collect в одном launch). **[Закрыто 16.11.2026]**
-- [ ] **P1 (Strategy):** Scope Creep. Pattern Editor (v1.1) вытеснил Sync (v1.0). Нужен пересмотр приоритетов.
+- [x] **P1 (Strategy):** Scope Creep. Pattern Editor (v1.1) вытеснил Sync (v1.0). Нужен пересмотр приоритетов. **Решено 25.12.2026:** приоритет — Sync, в редакторе только исправления.
 - [x] **P1 (bug):** Экспорт SVG/PDF (поток закрывался через use до записи). **[Закрыто 16.11.2026]**
 - [x] **P1 (bug):** Туториал редактора показывался каждый раз (два collect в одном launch). **[Закрыто 16.11.2026]**
 - [x] **P1 (SMM):** Package name `com.knittrackk.app` ≠ бренд `KnitTrack`. Блокер для Google Play (переименование до релиза). **Закрыт 15.11.2026** (`43c2f52`: пакет и applicationId теперь `com.knittrack.app`).
@@ -438,7 +421,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [x] **P3 (QA):** Тест на `Channel` без потери событий — **закрыт 08.11.2026**. 3 теста в `SettingsViewModelTest`: (а) guard `isExporting` не запускает второй `exportDataService`, (б) два последовательных `RequestExport` дают 2 `ExportSuccess` (Channel не теряет повторный эмит), (в) `RequestExport` + `ImportData` параллельно — оба эффекта доходят. Паттерн: `CompletableDeferred` для suspend `coAnswers` + `effect.take(N).toList()`.
 - [x] **P3 (UX):** Контекстная логика показа туториала — **закрыт 08.11.2026**. Решение: не угадывать «контекст» (по отзывам на KnitCompanion — пользователи не хотят автоматики, хотят доступ к помощи в любой момент). Иконка `?` (`Icons.Default.Help`) в `TopAppBar` `PatternEditorScreen` → `Intent.ShowEditTutorial`. `State.tutorialManuallyRequested` защищает ручной показ от затирания следующим эмитом `editTutorialShownFlow`. `DismissEditTutorial` сбрасывает флаг + `setEditTutorialShown(true)`. 2 теста: `showEditTutorialManually_overridesStoredFlag`, `dismissEditTutorial_resetsManualFlag`.
 - [x] **P3 (UX):** Drag-and-drop для перемещения ряда — **Закрыто 15.11.2026.** Реализовано через библиотеку `Reorderable` (иконка `DragHandle` на `FilterChip`). При drop вызывается `Intent.UpdateRowNumber`.
-- [ ] **P3 (Accessibility):** Иконка `List` в `TopAppBar` `PatternEditorScreen` как альтернатива long-press (WCAG 2.1, 2.5.1 Pointer Gestures).
+- [x] **P3 (Accessibility):** Иконка `List` в `TopAppBar` `PatternEditorScreen` как альтернатива long-press (WCAG 2.1, 2.5.1 Pointer Gestures). **Закрыто 25.12.2026.**
 - [ ] **P3 (Performance):** Lazy-load операций на Canvas. Сейчас `getPatternById` грузит все операции всех рядов.
 
 ## Ревью сессии 11.11.2026 (Архитектурные долги)
@@ -446,9 +429,9 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [x] **P1 (Android/UI):** Интеграция `ErrorMapper` в UI. Сейчас ViewModels отправляют generic `R.string.error_unknown`, игнорируя специфичные `ErrorCode`. Нужно научить ViewModels маппить `Result.Error(AppError)` через `ErrorMapper.map(error.code)` перед отправкой в Effect. — **Закрыто 11.11.2026:** ViewModels (PatternEditor, Timer) маппят `ErrorMapper.map(error.code)`; тесты ассертят через `ErrorMapper.map`.
 - [x] **P2 (Clean Arch):** `ErrorMapper` — `object`, завязанный на Android `R.string`. — **Закрыто 11.11.2026:** введён `ErrorStringProvider` (interface, `core/common`) + `AndroidErrorStringProvider` (Data). ViewModels и `PatternEditorPlatformDeps` зависят от интерфейса. `ErrorMapper` остался внутри Data-реализации. KMP/Wear-путь (Compose-extension) — при реальной миграции.
 - [x] **P2 (DDD/SRP):** `AppDatabaseMigrations` — God File — **Закрыто 11.11.2026:** выяснено, что `d47ffb3` не завершён — в `AppDatabase.kt` оставался мёртвый дубль миграций (596 строк из 644). Дубль удалён; `AppDatabase.kt` = 44 строки (только `@Database` + DAO). `AppDatabaseMigrations` = 434 строки — приемлемо: каждая миграция изолирована в `object : Migration`. Дробление на `MigrationNToM.kt` отложено до реального роста.
-- [ ] **P2 (Kotlin/ISP):** `BackupImportVisitor` и `BackupExportSource` — интерфейсы с 8 методами. Это не совсем Kotlin-way и нарушает ISP. Переделать в `data class` с лямбдами (по аналогии с `PatternEditorCallbacks`) или разбить на более мелкие интерфейсы.
+- [x] **P2 (Kotlin/ISP):** `BackupImportVisitor` и `BackupExportSource` — интерфейсы с 8 методами. Это не совсем Kotlin-way и нарушает ISP. Переделать в `data class` с лямбдами (по аналогии с `PatternEditorCallbacks`) или разбить на более мелкие интерфейсы. **Решено 25.12.2026:** остаются интерфейсами.
 - [x] **P2 (Clean Arch):** Extension `ProjectDto.withoutPatternLink()` — **закрыт 11.11.2026**. Перенесен из `DataImporterImpl` в `DtoMappers.kt` (Data-слой) с добавлением KDoc.
-- [ ] **P3 (Code Quality):** Detekt Baseline (`baseline.xml`, 64 KB) скрывает старый долг по KDoc. Постепенно вычищать baseline: удалять игнорируемые файлы из XML и дописывать KDoc при касании этих файлов.
+- [x] **P3 (Code Quality):** Detekt Baseline (`baseline.xml`, 64 KB) скрывает старый долг по KDoc. Постепенно вычищать baseline: удалять игнорируемые файлы из XML и дописывать KDoc при касании этих файлов. **Закрыто 25.12.2026:** baseline пуст.
 
 - [x] **P2 (Clean Arch):** `BaseFlowUseCase` — `e as? Exception ?: Exception(e)`. — **Закрыто 15.11.2026:** `AppErrorMapper` принимает `Throwable`, каст убран.
 

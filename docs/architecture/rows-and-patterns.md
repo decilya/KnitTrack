@@ -94,16 +94,10 @@ enum class PatternDirection { LTR, RTL, ALTERNATING }
 data class Pattern(
     val id: PatternId,
     val name: PatternName,
-    val technique: Technique,
-    val direction: PatternDirection,
-    val isReversible: Boolean,
-    val backgroundImageUri: String? = null,
-    val imageOffsetX: Float = 0f,
-    val imageOffsetY: Float = 0f,
-    val imageScale: Float = 1f,
-    val legend: Set<Symbol> = emptySet(),
-    val rows: List<PatternRow> = emptyList(),
-    val repeats: List<PatternRepeat> = emptyList()
+    val uuid: PatternUuid,
+    val reading: PatternReading,        // technique, direction, isReversible
+    val background: PatternBackground,  // imageUri, offsetX, offsetY, scale
+    val content: PatternContent         // legend, rows, repeats
 )
 
 data class PatternRow(
@@ -119,13 +113,12 @@ data class PatternRepeat(
 )
 ```
 
-**Инвариант (`Pattern.init`):** `rows` упорядочены по `rowNumber` по
+**Инвариант (`PatternContent.init`):** `rows` упорядочены по `rowNumber` по
 возрастанию; `rows.map { it.id }.distinct().size == rows.size`;
 `repeats.map { it.code }.distinct().size == repeats.size`.
 
-`Project.currentRowNumber: RowCount` — денормализация для UI (badge без JOIN
-на `pattern_rows`). Constraint: `currentRowNumber = pattern_rows.row_number`
-для `currentPatternRowId`.
+`Project.progress.currentRowNumber: RowCount` — производное значение: в БД не
+хранится, читается через JOIN с `pattern_rows` (см. §6).
 
 ## 6. Инварианты и защита
 

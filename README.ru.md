@@ -26,7 +26,7 @@ KnitTrac — Android-приложение для учёта времени, по
 Русский и английский из коробки. Добавить новый язык — значит отредактировать arrays.xml и один файл строк, без правок Kotlin.
 
 **Синхронизация (в разработке).**
-Двусторонняя синхронизация между устройствами одного пользователя через Firebase Firestore запланирована на v1.0. Схема уже подготовлена: во всех таблицах есть client_id, server_updated_at, sync_version и поля для soft-delete.
+Двусторонняя синхронизация между устройствами одного пользователя запланирована на v1.0. У проектов и сессий уже есть `updated_at` и `sync_status`, у схем — устойчивый `uuid`.
 
 ## Стек технологий
 
@@ -35,13 +35,13 @@ KnitTrac — Android-приложение для учёта времени, по
 | Язык | Kotlin 1.9.22 | Современный Android; корутины встроены. |
 | UI | Jetpack Compose (BOM 2024.02.00) | Декларативный UI; меньше boilerplate, чем XML. |
 | Локальная БД | Room 2.6.1 | Типобезопасный SQL поверх SQLite. |
-| Настройки | DataStore Preferences 1.0.0 | Замена SharedPreferences; на Flow, без ANR. |
+| Настройки | DataStore Preferences 1.1.0 | Замена SharedPreferences; на Flow, без ANR. |
 | DI | Hilt 2.50 | Единый контейнер; проверка на этапе компиляции через KSP. |
 | JSON | Gson 2.10.1 | Зрелая библиотека; DTO версионируются через SerializedName. |
 | Логи | Timber 5.0.1 | Tree-based; подмена дерева по типу сборки. |
 | Графики | ycharts 2.1.0 | Compose-native графики для статистики. |
 | Линтер | Detekt 1.23.7 | Проверки на уровне AST; regex-подхода оказалось недостаточно. |
-| Сборка | AGP 8.6.0, Gradle 8.7, JDK 17 | Зафиксировано осознанно. Gradle 8.7 падает на JDK 21+. |
+| Сборка | AGP 8.13.2, Gradle 8.13, JDK 17 | Зафиксировано осознанно; демон работает на JDK 17. |
 
 Версии объявлены инлайн в build.gradle.kts. Файла gradle/libs.versions.toml нет.
 
@@ -49,7 +49,7 @@ KnitTrac — Android-приложение для учёта времени, по
 
 Требования:
 
-- JDK 17 в Android Studio, Settings, Build, Execution, Deployment, Build Tools, Gradle, Gradle JDK. JDK 21 или 25 сломают Gradle 8.7.
+- JDK 17 в Android Studio, Settings, Build, Execution, Deployment, Build Tools, Gradle, Gradle JDK.
 - Android SDK 35.
 - Сборка из терминала Android Studio (PowerShell), не из WSL.
 
@@ -85,17 +85,17 @@ adb не в PATH. Эмулятор запускать через Android Studio,
 - MVI. Однонаправленный поток. Эффекты через _effect.emit, потребляются как Channel или SharedFlow в экране.
 - Обработка ошибок. Каждый try ловит CancellationException первым и пробрасывает её. Отмена корутины — сигнал, не ошибка.
 
-Подробный стандарт (Clean Architecture, DDD, SOLID, Symfony-подобная структура, Clean Code) — в файле docs/architecture/coding-standards.md.
+Подробный стандарт (Clean Architecture, DDD, SOLID, Symfony-подобная структура, Clean Code) — в файле docs/architecture/PHILOSOPHY.md; проверяемые правила — в docs/architecture/STANDARDS.md.
 
 ## Тесты
 
-134 unit-теста (JUnit 4 + MockK).
+608 unit-тестов (JUnit 4, MockK, Robolectric), включая миграции Room, DAO и экраны Compose.
 
     .\gradlew.bat clean test
 
 XML-отчёт: app/build/test-results/testDebugUnitTest/.
 
-Инструментальные тесты (миграции Room, DAO) — в app/src/androidTest, требуют запущенного эмулятора:
+Один инструментальный тест (миграция 2→3) — в app/src/androidTest, требует запущенного эмулятора:
 
     .\gradlew.bat connectedDebugAndroidTest
 
@@ -105,7 +105,7 @@ Detekt 1.23.7.
 
     .\gradlew.bat detekt
 
-Конфиг: config/detekt/detekt.yml. Существующие нарушения заморожены в config/detekt/baseline.xml. Новые нарушения валят сборку.
+Конфиг: config/detekt/detekt.yml. Baseline пуст: любое нарушение валит сборку.
 
 ## Pre-commit hook
 
@@ -119,7 +119,8 @@ Hook WSL-safe: вызывает Windows gradlew.bat через cmd.exe, а не 
 
 - ROADMAP.md — план v1.0: scope, sync, вехи.
 - HANDOVER.md — контекст проекта для передачи между сессиями.
-- docs/architecture/coding-standards.md — стандарт кода.
+- docs/architecture/PHILOSOPHY.md, STANDARDS.md — стандарт кода.
+- docs/architecture/TECHDEBT.md — технический долг.
 
 ## Участие
 
