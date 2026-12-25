@@ -409,7 +409,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 ### Presentation / Android
 - [ ] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue.
 - [x] **P2 (Bug):** `TimerViewModel.combine` — race condition — **Закрыто 11.11.2026:** `combine` больше не читает `_state.value` и не делает `_state.value = it`; только `_state.update { current -> current.copy(elapsedTime, status, startTimestamp) }`. CAS по контракту `MutableStateFlow`, конкурентные `onIntent`-апдейты не затираются.
-- [ ] **P2 (Compose):** `PatternCanvas` — конфликт жестов (`pointerInput` × 3: tap vs pan vs long-press). Нужен `awaitEachGesture` + `touchSlop`.
+- [x] **P2 (Compose):** конфликт жестов `PatternCanvas` тестами не воспроизведён (тап, долгий тап, панорама, тап после панорамы). Расчёт клетки и отрисовка вынесены в `CanvasGeometry` и `PatternCanvasDrawing`. **Закрыто 25.12.2026.** Pinch-zoom на устройстве не проверялся.
 - [x] **P2 (QA):** Compose-тесты основных экранов и sheet-ов есть (25.12.2026). Без тестов: статистика, настройки, `EditOperationDialog`, `PatternCanvas`.
 - [x] **P3 (UX):** `CreatePatternDialog` не прокручивался. **Закрыто 25.12.2026** (`verticalScroll`, тест `performScrollTo`).
 

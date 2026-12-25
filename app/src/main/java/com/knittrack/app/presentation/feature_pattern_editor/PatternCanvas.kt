@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -22,13 +21,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
-import com.knittrack.app.domain.entity.Span
+import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.Intent
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.State
 
@@ -39,169 +37,85 @@ internal fun PatternCanvas(
     callbacks: PatternEditorCallbacks,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
-    val cellPx = with(density) { 32.dp.toPx() }
-    val headerPx = with(density) { 40.dp.toPx() }
     var scale by rememberSaveable { mutableStateOf(1f) }
     var offset by rememberSaveable(stateSaver = offsetSaver) { mutableStateOf(Offset.Zero) }
-    val stitchColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.outline
-    val highlight = MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
+    val painter = rememberCanvasPainter(pattern)
     val haptic = LocalHapticFeedback.current
-    val maxColumns = maxColumnsOf(pattern)
-    val textMeasurer = rememberTextMeasurer()
-    val rowNumberStyle = TextStyle(
-        fontSize = 10.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    val operationGlyphStyle = TextStyle(
-        fontSize = 14.sp,
-        color = MaterialTheme.colorScheme.onSurface
-    )
 
     Canvas(
         modifier = modifier
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(0.5f, 4f)
+                    scale = (scale * zoom).coerceIn(MIN_SCALE, MAX_SCALE)
                     offset += pan
                 }
             }
             .pointerInput(
                 pattern,
-                cellPx,
-                headerPx,
+                painter.geometry,
                 state.selection.isStickyMode,
                 state.selection.selectedSymbolCode
             ) {
+                fun target(tap: Offset): CellTarget? =
+                    painter.geometry.cellAt(tap, CanvasTransform(scale, offset))?.let { cell ->
+                        CellTarget(pattern.rows[cell.rowIndex].id, ColumnStart.create(cell.column))
+                    }
                 detectTapGestures(
                     onLongPress = { tap ->
-                        val localX = (tap.x - offset.x) / scale
-                        val localY = (tap.y - offset.y) / scale
-                        if (localX < headerPx || localY < 0f) return@detectTapGestures
-                        val col = ((localX - headerPx) / cellPx).toInt()
-                        val rowIndex = (localY / cellPx).toInt()
-                        val row = pattern.rows.getOrNull(rowIndex) ?: return@detectTapGestures
-                        if (col !in 0 until maxColumns) return@detectTapGestures
-                        val column = ColumnStart.create(col)
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        callbacks.onCellLongPress(row.id, column)
-                    },
-                    onTap = { tap ->
-                        val localX = (tap.x - offset.x) / scale
-                        val localY = (tap.y - offset.y) / scale
-                        if (localX < headerPx) return@detectTapGestures
-                        if (localY < 0f) return@detectTapGestures
-                        val col = ((localX - headerPx) / cellPx).toInt()
-                        val rowIndex = (localY / cellPx).toInt()
-                        val row = pattern.rows.getOrNull(rowIndex) ?: return@detectTapGestures
-                        if (col !in 0 until maxColumns) return@detectTapGestures
-                        val column = ColumnStart.create(col)
-                        callbacks.onIntent(Intent.SelectRow(row.id))
-                        callbacks.onIntent(Intent.SelectColumn(column))
-                        if (state.selection.isStickyMode) {
-                            if (state.selection.selectedSymbolCode != null) {
-                                callbacks.onIntent(Intent.AddOperation(row.id, column))
-                            }
-                        } else {
-                            callbacks.onCellTap(row.id, column)
+                        target(tap)?.let {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            callbacks.onCellLongPress(it.rowId, it.column)
                         }
-                    }
+                    },
+                    onTap = { tap -> target(tap)?.let { callbacks.dispatchTap(it, state.selection) } }
                 )
             }
     ) {
         translate(left = offset.x, top = offset.y) {
             scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero) {
-                val width = headerPx + maxColumns * cellPx
-                val height = pattern.rows.size * cellPx
-                for (rowIndex in 0..pattern.rows.size) {
-                    val y = rowIndex * cellPx
-                    drawLine(gridColor, Offset(0f, y), Offset(width, y))
-                }
-                for (column in 0..maxColumns) {
-                    val x = headerPx + column * cellPx
-                    drawLine(gridColor, Offset(x, 0f), Offset(x, height))
-                }
-                pattern.rows.forEachIndexed { rowIndex, row ->
-                    val layout = textMeasurer.measure(
-                        text = row.rowNumber.value.toString(),
-                        style = rowNumberStyle
-                    )
-                    drawText(
-                        textLayoutResult = layout,
-                        topLeft = Offset(
-                            x = (headerPx - layout.size.width) / 2f,
-                            y = rowIndex * cellPx + (cellPx - layout.size.height) / 2f
-                        )
-                    )
-                }
-                // Первый проход: однорядовые операции (effectiveRowSpan == Span.ONE).
-                pattern.rows.forEachIndexed { rowIndex, row ->
-                    row.operations.filter { it.effectiveRowSpan == Span.ONE }.forEach { operation ->
-                        drawRect(
-                            color = colorOrDefault(operation.colorHex, stitchColor),
-                            topLeft = Offset(
-                                headerPx + operation.columnStart.value * cellPx,
-                                rowIndex * cellPx
-                            ),
-                            size = Size(operation.effectiveColumnSpan.value * cellPx, cellPx)
-                        )
-                        val glyph = textMeasurer.measure(operation.symbol.textGlyph, operationGlyphStyle)
-                        drawText(
-                            textLayoutResult = glyph,
-                            topLeft = Offset(
-                                headerPx + operation.columnStart.value * cellPx + (operation.effectiveColumnSpan.value * cellPx - glyph.size.width) / 2f,
-                                rowIndex * cellPx + (cellPx - glyph.size.height) / 2f
-                            )
-                        )
-                    }
-                }
-                /**
-                 * Второй проход — Z-index фикс вертикальных операций
-                 * (effectiveRowSpan > 1). Без него нижний ряд рисовался позже
-                 * и затирал верхнюю часть многорядовой операции (rowSpan > 1).
-                 * Высота прямоугольника учитывает effectiveRowSpan.
-                 */
-                pattern.rows.forEachIndexed { rowIndex, row ->
-                    row.operations.filter { it.effectiveRowSpan.value > 1 }.forEach { operation ->
-                        drawRect(
-                            color = colorOrDefault(operation.colorHex, stitchColor),
-                            topLeft = Offset(
-                                headerPx + operation.columnStart.value * cellPx,
-                                rowIndex * cellPx
-                            ),
-                            size = Size(
-                                operation.effectiveColumnSpan.value * cellPx,
-                                operation.effectiveRowSpan.value * cellPx
-                            )
-                        )
-                        val glyph = textMeasurer.measure(operation.symbol.textGlyph, operationGlyphStyle)
-                        drawText(
-                            textLayoutResult = glyph,
-                            topLeft = Offset(
-                                headerPx + operation.columnStart.value * cellPx + (operation.effectiveColumnSpan.value * cellPx - glyph.size.width) / 2f,
-                                rowIndex * cellPx + (operation.effectiveRowSpan.value * cellPx - glyph.size.height) / 2f
-                            )
-                        )
-                    }
-                }
-                val selectedRow = state.selection.selectedRowId
-                val selectedColumn = state.selection.selectedColumn
-                val selectedIndex = pattern.rows.indexOfFirst { it.id == selectedRow }
-                if (selectedRow != null && selectedColumn != null && selectedIndex >= 0) {
-                    drawRect(
-                        color = highlight,
-                        topLeft = Offset(
-                            headerPx + selectedColumn.value * cellPx,
-                            selectedIndex * cellPx
-                        ),
-                        size = Size(cellPx, cellPx)
-                    )
-                }
+                drawGrid(painter)
+                drawRowNumbers(painter, pattern)
+                drawOperations(painter, pattern)
+                drawSelection(painter, pattern, state.selection)
             }
         }
     }
 }
+
+@Composable
+private fun rememberCanvasPainter(pattern: Pattern): CanvasPainter {
+    val density = LocalDensity.current
+    val geometry = with(density) {
+        CanvasGeometry(CELL_SIZE.toPx(), HEADER_WIDTH.toPx(), pattern.rows.size, maxColumnsOf(pattern))
+    }
+    val style = CanvasStyle(
+        stitch = MaterialTheme.colorScheme.primary,
+        grid = MaterialTheme.colorScheme.outline,
+        highlight = MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f),
+        rowNumber = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant),
+        glyph = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+    )
+    return CanvasPainter(geometry, style, rememberTextMeasurer())
+}
+
+private data class CellTarget(val rowId: PatternRowId, val column: ColumnStart)
+
+private fun PatternEditorCallbacks.dispatchTap(
+    target: CellTarget,
+    selection: PatternEditorContract.SelectionState
+) {
+    onIntent(Intent.SelectRow(target.rowId))
+    onIntent(Intent.SelectColumn(target.column))
+    when {
+        !selection.isStickyMode -> onCellTap(target.rowId, target.column)
+        selection.selectedSymbolCode != null -> onIntent(Intent.AddOperation(target.rowId, target.column))
+    }
+}
+
+private val CELL_SIZE = 32.dp
+private val HEADER_WIDTH = 40.dp
+private const val MIN_SCALE = 0.5f
+private const val MAX_SCALE = 4f
 
 internal fun maxColumnsOf(pattern: Pattern): Int {
     val occupied = pattern.rows.maxOfOrNull { row ->
