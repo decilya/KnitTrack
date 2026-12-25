@@ -46,7 +46,7 @@
 - [x] **P1-5**: `TimerScreen` permission flow покрыт Compose-тестом. **Закрыт 19.12.2026** (`TimerScreenPermissionTest`: запрос POST_NOTIFICATIONS без разрешения, без запроса при выданном, таймер и сервис стартуют в обоих случаях; проверено мутацией условия).
 - [x] **P2-4**: `PatternEditorViewModel.retry()` — **закрыт 05.11.2026**. Добавлен `summariesJob`, `retry()` перезапускает подписку на summaries и сбрасывает `errorRes`. Fallback: savedStateHandle → firstAvailable.
 - [x] **P2 (i18n):** Синхронизация EN/RU (152 строки), хардкод заменен на stringResource. **(Закрыто 16.11.2026)**
-- [ ] **P2-5**: `Migration5To6Test` использует симуляцию v5 через `DROP TRIGGER + PRAGMA user_version=5`, не реальную v5. Заменить на raw SQL `CREATE TABLE` v5 (эталон `Migration4To5Test`).
+- [x] **P2-5**: `Migration5To6Test` создаёт настоящую v5-схему (`LegacySchemaHelper`). **Проверено 25.12.2026.**
 - [ ] **P2-1 (P3→P2)**: `getOperationsForRow` грузит legend на каждый вызов. На Canvas с N видимыми рядами — N загрузок. Batch-запрос.
 
 
@@ -433,8 +433,8 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [ ] **P3 (PM):** Нет метрик успеха (DAU/MAU, Retention).
 
 ### QA
-- [ ] **P2 (QA):** Нет теста на полный путь миграций (v5 → v10).
-- [ ] **P2 (QA):** `ProjectRepositoryImplRoomTest` неполный: нет тестов на `getAllProjects` (без Flow) и `updateProjectProgress` с `rowId = null`.
+- [x] **P2 (QA):** полный путь миграций v5..v9 → v10. **Закрыто 25.12.2026** (`MigrationFullPathTest`).
+- [x] **P2 (QA):** `ProjectRepositoryImplRoomTest` дополнен (`getAllProjects`, `rowId = null`). **Закрыто 25.12.2026.**
 
 ## Архитектурные рекомендации (08.11.2026)
 
