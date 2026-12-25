@@ -1,5 +1,6 @@
 package com.knittrack.app.data.parser
 
+import com.knittrack.app.data.dto.SettingsDto
 import com.google.gson.Gson
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
@@ -37,6 +38,7 @@ class GsonBackupParser @Inject constructor(
             when (reader.nextName()) {
                 "version" -> visitor.onVersion(reader.nextString())
                 "exportDate" -> reader.skipValue()
+                "settings" -> visitor.onSettings(gson.fromJson(reader, SettingsDto::class.java))
                 "patterns" -> readBatch(reader, PatternDto::class.java) { visitor.onPatternsBatch(it) }
                 "patternRows" -> readBatch(reader, PatternRowDto::class.java) { visitor.onPatternRowsBatch(it) }
                 "symbols" -> readBatch(reader, SymbolDto::class.java) { visitor.onSymbolsBatch(it) }
@@ -57,6 +59,7 @@ class GsonBackupParser @Inject constructor(
         writer.beginObject()
         writer.name("version").value(source.version)
         writer.name("exportDate").value(source.exportDate)
+        source.settings?.let { gson.toJson(it, SettingsDto::class.java, writer.name("settings")) }
         writer.writeItems("patterns") { source.forEachPattern { gson.toJson(it, PatternDto::class.java, this) } }
         writer.writeItems("patternRows") { source.forEachPatternRow { gson.toJson(it, PatternRowDto::class.java, this) } }
         writer.writeItems("symbols") { source.forEachSymbol { gson.toJson(it, SymbolDto::class.java, this) } }

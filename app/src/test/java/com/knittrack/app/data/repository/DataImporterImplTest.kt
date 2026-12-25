@@ -25,7 +25,7 @@ class DataImporterImplTest {
 
     private val backupRepository = mockk<BackupRepository>(relaxed = true)
     private val gson = GsonBuilder().create()
-    private val importer = DataImporterImpl(backupRepository, GsonBackupParser(gson), UnconfinedTestDispatcher())
+    private val importer = DataImporterImpl(backupRepository, GsonBackupParser(gson), noBackupPreferences(), UnconfinedTestDispatcher())
 
     private val testJson = """
         {
@@ -103,7 +103,7 @@ class DataImporterImplTest {
             firstArg<suspend () -> Unit>()()
         }
 
-        val importer = DataImporterImpl(backupRepo, GsonBackupParser(GsonBuilder().create()), UnconfinedTestDispatcher())
+        val importer = DataImporterImpl(backupRepo, GsonBackupParser(GsonBuilder().create()), noBackupPreferences(), UnconfinedTestDispatcher())
         
         val json = """
             {

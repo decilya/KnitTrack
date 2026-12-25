@@ -1,5 +1,6 @@
 package com.knittrack.app.data.parser
 
+import com.knittrack.app.data.dto.SettingsDto
 import com.knittrack.app.data.dto.PatternDto
 import com.knittrack.app.data.dto.PatternOperationDto
 import com.knittrack.app.data.dto.PatternRepeatDto
@@ -17,6 +18,9 @@ import com.knittrack.app.data.dto.SymbolDto
 interface BackupImportVisitor {
     /** Вызывается при чтении поля `version`. */
     suspend fun onVersion(version: String)
+
+    /** Секция настроек (формат 1.4). */
+    suspend fun onSettings(settings: SettingsDto)
     /** Вызывается при чтении батча схем. */
     suspend fun onPatternsBatch(batch: List<PatternDto>)
     /** Вызывается при чтении батча рядов. */

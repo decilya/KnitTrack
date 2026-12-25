@@ -11,6 +11,7 @@ import com.knittrack.app.data.dto.PatternRepeatDto
 import com.knittrack.app.data.dto.PatternRowDto
 import com.knittrack.app.data.dto.ProjectDto
 import com.knittrack.app.data.dto.SessionDto
+import com.knittrack.app.data.dto.SettingsDto
 import com.knittrack.app.data.dto.SymbolDto
 import com.knittrack.app.data.mapper.toDto
 import com.knittrack.app.data.parser.BackupExportSource
@@ -34,16 +35,19 @@ class DataExporterImpl @Inject constructor(
     private val backupRepository: BackupRepository,
     private val parser: BackupJsonParser,
     private val timeProvider: TimeProvider,
+    private val preferences: BackupPreferences,
     @IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : DataExporter {
 
     override suspend fun exportTo(outputStream: OutputStream): Result<Unit> =
         withContext(dispatcher) {
             try {
+                val userSettings = preferences.read()
                 backupRepository.exportSnapshot { context ->
                     val source = object : BackupExportSource {
                         override val version: String = ExportDataDto.CURRENT_VERSION
                         override val exportDate: Long = timeProvider.currentTimeMillis()
+                        override val settings: SettingsDto = userSettings
 
                         override suspend fun forEachPattern(action: suspend (PatternDto) -> Unit) {
                             context.forEachPattern { action(it.toDto()) }

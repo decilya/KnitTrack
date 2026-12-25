@@ -23,6 +23,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -424,5 +426,20 @@ class SettingsViewModelTest {
         assertEquals(2, received.size)
         assertTrue(received.contains(SettingsContract.Effect.ExportSuccess))
         assertTrue(received.contains(SettingsContract.Effect.ImportSuccess))
+    }
+
+    /** Бэкап сменил язык — после сообщения об успехе экран пересоздаётся. */
+    @Test
+    fun importThatChangesLanguage_recreatesActivity() = runTest(testDispatcher) {
+        every { localeService.getCurrentLanguageFlow() } returnsMany listOf(flowOf("ru"), flowOf("en"))
+        coEvery { importDataService(any<InputStream>()) } returns Result.Success(Unit)
+        val viewModel = createViewModel()
+
+        viewModel.onAction(SettingsContract.Action.ImportData(InputStream.nullInputStream()))
+
+        assertEquals(
+            listOf(SettingsContract.Effect.ImportSuccess, SettingsContract.Effect.RecreateActivity),
+            viewModel.effect.take(2).toList()
+        )
     }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -168,7 +169,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 when (val result = importDataService(inputStream)) {
-                    is Result.Success -> _effect.send(SettingsContract.Effect.ImportSuccess)
+                    is Result.Success -> announceImportSuccess()
                     is Result.Error -> {
                         Timber.e(result.error.cause, "Import failed")
                         _effect.send(importErrorEffect(result.error.code))
@@ -180,6 +181,14 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Сообщает об успехе; если бэкап сменил язык, экран пересоздаётся. */
+    private suspend fun announceImportSuccess() {
+        val languageBefore = _state.value.currentLanguage
+        _effect.send(SettingsContract.Effect.ImportSuccess)
+        if (localeService.getCurrentLanguageFlow().first() != languageBefore) {
+            _effect.send(SettingsContract.Effect.RecreateActivity)
+        }
+    }
 
     /**
      * Снапшот настроек для combine (4 потока -> 4 поля).

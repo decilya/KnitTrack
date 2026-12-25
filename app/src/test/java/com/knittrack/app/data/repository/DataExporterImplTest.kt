@@ -30,7 +30,7 @@ class DataExporterImplTest {
     private val backupRepository = mockk<BackupRepository>()
     private val gson = Gson()
     private val timeProvider = FakeTimeProvider(wallClock = 123456789L)
-    private val exporter = DataExporterImpl(backupRepository, GsonBackupParser(gson), timeProvider, UnconfinedTestDispatcher())
+    private val exporter = DataExporterImpl(backupRepository, GsonBackupParser(gson), timeProvider, noBackupPreferences(), UnconfinedTestDispatcher())
 
     /** Экспорт пишет версию 1.4, проекты, сессии и таблицы схем. */
     @Test

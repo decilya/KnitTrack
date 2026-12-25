@@ -11,6 +11,7 @@ import com.knittrack.app.data.dto.PatternRepeatDto
 import com.knittrack.app.data.dto.PatternRowDto
 import com.knittrack.app.data.dto.ProjectDto
 import com.knittrack.app.data.dto.SessionDto
+import com.knittrack.app.data.dto.SettingsDto
 import com.knittrack.app.data.dto.SymbolDto
 import com.knittrack.app.data.local.exceptions.ImportRowConflictException
 import com.knittrack.app.data.mapper.toDomain
@@ -46,17 +47,19 @@ private class ImportRollbackException(val error: AppError) : Exception()
 class DataImporterImpl @Inject constructor(
     private val backupRepository: BackupRepository,
     private val parser: BackupJsonParser,
+    private val preferences: BackupPreferences,
     @IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : DataImporter {
 
     override suspend fun importFrom(inputStream: InputStream): Result<Unit> =
         withContext(dispatcher) {
             try {
+                val visitor = RemappingImportVisitor(backupRepository)
                 backupRepository.withTransaction {
-                    val visitor = RemappingImportVisitor(backupRepository)
                     parser.parse(inputStream, visitor)
                     backupRepository.recomputeProjectTotals()
                 }
+                visitor.settings?.let { preferences.apply(it) }
                 Result.Success(Unit)
             } catch (e: CancellationException) {
                 throw e
@@ -93,6 +96,10 @@ private class RemappingImportVisitor(
 ) : BackupImportVisitor {
 
     private var currentVersion = ""
+
+    /** Настройки из бэкапа; применяются после успешной транзакции. */
+    var settings: SettingsDto? = null
+        private set
     private val patternIdMap = mutableMapOf<Long, Long>()
     private val rowIdMap = mutableMapOf<Long, Long>()
     private val patternsMatchedByUuid = mutableSetOf<Long>()
@@ -110,6 +117,10 @@ private class RemappingImportVisitor(
                 ExportDataDto.CURRENT_VERSION
             )
         }
+    }
+
+    override suspend fun onSettings(settings: SettingsDto) {
+        this.settings = settings
     }
 
     override suspend fun onPatternsBatch(batch: List<PatternDto>) {

@@ -1,5 +1,6 @@
 package com.knittrack.app.data.parser
 
+import com.knittrack.app.data.dto.SettingsDto
 import com.knittrack.app.data.dto.PatternDto
 import com.knittrack.app.data.dto.PatternOperationDto
 import com.knittrack.app.data.dto.PatternRepeatDto
@@ -17,6 +18,9 @@ import com.knittrack.app.data.dto.SymbolDto
 interface BackupExportSource {
     val version: String
     val exportDate: Long
+
+    /** Пользовательские предпочтения. */
+    val settings: SettingsDto?
     /** Итерирует по всем схемам. */
     suspend fun forEachPattern(action: suspend (PatternDto) -> Unit)
     /** Итерирует по всем рядам. */

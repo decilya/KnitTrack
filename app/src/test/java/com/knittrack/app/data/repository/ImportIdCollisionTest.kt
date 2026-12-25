@@ -236,12 +236,14 @@ class ImportIdCollisionTest {
         BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
         GsonBackupParser(Gson()),
         FakeTimeProvider(wallClock = 1L),
+        noBackupPreferences(),
         UnconfinedTestDispatcher()
     )
 
     private fun importer(db: AppDatabase) = DataImporterImpl(
         BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
         GsonBackupParser(Gson()),
+        noBackupPreferences(),
         UnconfinedTestDispatcher()
     )
 
