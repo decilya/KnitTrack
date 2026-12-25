@@ -113,7 +113,7 @@
 - [ ] **P3**: одинаковые `PatternName` разрешены.
 - [ ] **P3**: после создания схемы маршрут остаётся `pattern_editor_new`. Позже `navigate("pattern_editor/{id}")` с `popUpTo(pattern_editor_new) { inclusive = true }`.
 - [ ] **P3**: undo — стек 25. Redo и сохранение стека через process death позже: `SavedStateHandle` не хранит `PatternOperation`.
-- [ ] **P3**: sheet (`ModalBottomSheet`) без compose-теста: инфраструктура есть (`ComposeUiTestBase`).
+- [x] **P3**: compose-тесты sheet-ов. **Закрыто 25.12.2026** (`PatternEditorSheetsTest`).
 - [ ] **P3**: номера рядов масштабируются с zoom/pan (MVP). Фиксированный размер шрифта — отдельный `Canvas` в `Row`, синхронизация `offset`/`scale` вручную.
 
 ---
@@ -416,7 +416,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [ ] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue.
 - [x] **P2 (Bug):** `TimerViewModel.combine` — race condition — **Закрыто 11.11.2026:** `combine` больше не читает `_state.value` и не делает `_state.value = it`; только `_state.update { current -> current.copy(elapsedTime, status, startTimestamp) }`. CAS по контракту `MutableStateFlow`, конкурентные `onIntent`-апдейты не затираются.
 - [ ] **P2 (Compose):** `PatternCanvas` — конфликт жестов (`pointerInput` × 3: tap vs pan vs long-press). Нужен `awaitEachGesture` + `touchSlop`.
-- [ ] **P2 (QA):** Compose-тестов мало: инфраструктура и 2 экрана/компонента покрыты (`EmptyStateView`, `CreatePatternDialog`), остальной UI — нет.
+- [x] **P2 (QA):** Compose-тесты основных экранов и sheet-ов есть (25.12.2026). Без тестов: статистика, настройки, `EditOperationDialog`, `PatternCanvas`.
 - [x] **P3 (UX):** `CreatePatternDialog` не прокручивался. **Закрыто 25.12.2026** (`verticalScroll`, тест `performScrollTo`).
 
 ### Стратегия / CTO / PM / SMM
