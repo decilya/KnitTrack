@@ -35,9 +35,14 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
 )
 abstract class AppDatabase : RoomDatabase() {
 
+    /** Доступ к проектам. */
     abstract fun projectDao(): ProjectDao
+    /** Доступ к сессиям. */
     abstract fun sessionDao(): SessionDao
+    /** Доступ к схемам, рядам и операциям. */
     abstract fun patternDao(): PatternDao
+    /** Доступ к символам легенды. */
     abstract fun symbolDao(): SymbolDao
+    /** Доступ к раппортам. */
     abstract fun patternRepeatDao(): PatternRepeatDao
 }

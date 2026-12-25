@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.knittrack.app.R
+import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 import kotlinx.coroutines.flow.collectLatest
 
@@ -132,8 +133,7 @@ fun ProjectsListScreen(
                     icon = Icons.Default.Warning,
                     title = stringResource(errorRes),
                     description = stringResource(R.string.error_load_projects_description),
-                    actionText = stringResource(R.string.error_retry),
-                    onActionClick = { viewModel.onAction(ProjectsContract.Action.Retry) },
+                    action = EmptyStateAction(stringResource(R.string.error_retry)) { viewModel.onAction(ProjectsContract.Action.Retry) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -144,8 +144,7 @@ fun ProjectsListScreen(
                     icon = Icons.Default.Inbox,
                     title = stringResource(R.string.no_projects_yet),
                     description = stringResource(R.string.no_projects_description),
-                    actionText = stringResource(R.string.add_project),
-                    onActionClick = { navigator.onAdd(ProjectsContract.AddMode.PROJECT) },
+                    action = EmptyStateAction(stringResource(R.string.add_project)) { navigator.onAdd(ProjectsContract.AddMode.PROJECT) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)

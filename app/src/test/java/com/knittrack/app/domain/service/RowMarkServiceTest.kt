@@ -80,6 +80,7 @@ class RowMarkServiceTest {
         )
     )
 
+    /** Новый ряд сохраняется в прогрессе проекта. */
     @Test
     fun markRow_success_added_callsUpdateProjectProgress() = runTest {
         val p = project()
@@ -93,6 +94,7 @@ class RowMarkServiceTest {
         coVerify { projectRepository.updateProjectProgress(any(), any(), any()) }
     }
 
+    /** Уже отмеченный ряд не переписывается. */
     @Test
     fun markRow_alreadyExists_doesNotCallUpdate() = runTest {
         val p = project(currentPatternRowId = PatternRowId.create(1L))
@@ -105,6 +107,7 @@ class RowMarkServiceTest {
         coVerify(exactly = 0) { projectRepository.updateProjectProgress(any(), any(), any()) }
     }
 
+    /** Без схемы возвращается ошибка валидации. */
     @Test
     fun markRow_patternIdNull_returnsValidationError() = runTest {
         val p = project(patternId = null)
@@ -116,6 +119,7 @@ class RowMarkServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Ряд чужой схемы отклоняется. */
     @Test
     fun markRow_rowNotInPattern_returnsValidationError() = runTest {
         val p = project()
@@ -138,6 +142,7 @@ class RowMarkServiceTest {
         assertEquals(ErrorCode.ROW_NOT_IN_SCHEMA, ((result as Result.Error).error as AppError.ValidationError).code)
     }
 
+    /** Ошибка сохранения прогресса доходит до вызывающего. */
     @Test
     fun markRow_updateProjectProgressError_propagates() = runTest {
         val p = project()

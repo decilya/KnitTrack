@@ -50,10 +50,12 @@ import org.robolectric.RobolectricTestRunner
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
+/** Экспорт и импорт на настоящей базе Room. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class DataRoundTripTest {
 
+    /** После переноса сохраняются таблицы схем и связь проекта со схемой. */
     @Test
     fun exportThenImport_restoresPatternTablesAndProjectLink() = runTest(UnconfinedTestDispatcher()) {
         val context = ApplicationProvider.getApplicationContext<Context>()

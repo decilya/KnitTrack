@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
+/** Ключи общего DataStore настроек. */
 object SettingsKeys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")

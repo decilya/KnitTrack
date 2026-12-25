@@ -16,7 +16,7 @@ import org.junit.Test
  */
 class EmptyStateViewTest : ComposeUiTestBase() {
 
-    /** Заголовок и описание отображаются; без `actionText` кнопки нет. */
+    /** Заголовок и описание отображаются; без действия кнопки нет. */
     @Test
     fun showsTitleAndDescriptionWithoutActionButton() {
         composeRule.setContent {
@@ -28,7 +28,7 @@ class EmptyStateViewTest : ComposeUiTestBase() {
         composeRule.onNodeWithText("Создать").assertDoesNotExist()
     }
 
-    /** Кнопка действия показывается и вызывает `onActionClick` ровно один раз. */
+    /** Кнопка действия показывается и вызывает действие ровно один раз. */
     @Test
     fun actionButtonInvokesCallback() {
         var clicks = 0
@@ -37,8 +37,7 @@ class EmptyStateViewTest : ComposeUiTestBase() {
                 icon = Icons.Default.Add,
                 title = "Пусто",
                 description = "Добавьте проект",
-                actionText = "Создать",
-                onActionClick = { clicks++ }
+                action = EmptyStateAction("Создать") { clicks++ }
             )
         }
 

@@ -64,6 +64,7 @@ class PatternEditorCanvasHelpersTest {
             operations = ops
         )
 
+    /** Для пустой схемы холст имеет 10 колонок. */
     @Test
     fun maxColumnsOf_emptyRows_returns10() {
         assertEquals(10, maxColumnsOf(pattern(emptyList())))
@@ -82,12 +83,14 @@ class PatternEditorCanvasHelpersTest {
         assertEquals(11, maxColumnsOf(aboveFloor))
     }
 
+    /** Без цвета берётся запасной. */
     @Test
     fun colorOrDefault_null_returnsFallback() {
         val fallback = Color.Red
         assertEquals(fallback, colorOrDefault(null, fallback))
     }
 
+    /** Неверный HEX-цвет заменяется запасным. */
     @Test
     fun colorOrDefault_invalidHex_returnsFallback() {
         val fallback = Color.Red

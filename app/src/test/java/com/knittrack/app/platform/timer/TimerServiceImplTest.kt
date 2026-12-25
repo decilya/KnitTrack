@@ -55,6 +55,7 @@ class TimerServiceImplTest {
     private lateinit var fakeRepo: FakeSettingsRepository
     private val testDispatcher = StandardTestDispatcher()
 
+    /** Готовит сервис таймера и фальшивое время. */
     @Before
     fun setUp() {
         fakeTime = FakeTimeProvider()

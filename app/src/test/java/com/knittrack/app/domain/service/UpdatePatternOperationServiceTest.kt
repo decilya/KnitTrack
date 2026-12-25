@@ -72,6 +72,7 @@ class UpdatePatternOperationServiceTest {
             rowSpanOverride = rowSpanOverride
         )
 
+    /** Успешное изменение возвращает операцию. */
     @Test
     fun updateSuccessReturnsUpdatedOperation() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -83,6 +84,7 @@ class UpdatePatternOperationServiceTest {
         assertTrue(result is Result.Success)
     }
 
+    /** Символ вне легенды отклоняется. */
     @Test
     fun updateWithSymbolNotInLegendReturnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern(legend = emptySet()))
@@ -93,6 +95,7 @@ class UpdatePatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Расширение на занятую колонку отклоняется. */
     @Test
     fun updateCreatingOverlapWithAnotherColumnReturnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -107,6 +110,7 @@ class UpdatePatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Операция не пересекается сама с собой. */
     @Test
     fun updateOverlapWithSelfIsIgnored() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -121,6 +125,7 @@ class UpdatePatternOperationServiceTest {
         assertTrue(result is Result.Success)
     }
 
+    /** Отсутствующая операция даёт «не найдено». */
     @Test
     fun updatePropagatingNotFoundErrorWhenOperationMissing() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -133,6 +138,7 @@ class UpdatePatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
+    /** Более широкий символ на свободном месте принимается. */
     @Test
     fun updateWithLargerSpanNoOverlapReturnsSuccess() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())

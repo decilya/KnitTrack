@@ -13,8 +13,10 @@ import com.knittrack.app.domain.entity.Technique
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** Маппинг схемы в DTO бэкапа и обратно. */
 class PatternDtoMappersTest {
 
+    /** Идентификаторы схемы и ряда сохраняются. */
     @Test
     fun patternAndRow_roundTripKeepsIds() {
         val pattern = Pattern(

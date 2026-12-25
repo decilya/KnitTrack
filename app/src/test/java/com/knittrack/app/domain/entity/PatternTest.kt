@@ -26,12 +26,14 @@ class PatternTest {
         )
     )
 
+    /** Схема без рядов допустима. */
     @Test
     fun create_withEmptyRows_ok() {
         val pattern = basePattern()
         assertEquals(0, pattern.content.rows.size)
     }
 
+    /** Упорядоченные ряды принимаются. */
     @Test
     fun create_withOrderedRows_ok() {
         val pattern = basePattern(
@@ -43,6 +45,7 @@ class PatternTest {
         assertEquals(2, pattern.content.rows.size)
     }
 
+    /** Порядок задаётся номерами рядов, а не идентификаторами. */
     @Test
     fun create_withIndependentIdsAndOrderedRowNumbers_ok() {
         // Порядок проверяется по rowNumber, не по id.
@@ -55,6 +58,7 @@ class PatternTest {
         assertEquals(2, pattern.content.rows.size)
     }
 
+    /** Ряды не по порядку отклоняются. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withUnorderedRows_throws() {
         basePattern(
@@ -65,6 +69,7 @@ class PatternTest {
         )
     }
 
+    /** Два ряда с одним номером отклоняются. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withDuplicateRows_throws() {
         basePattern(
@@ -75,6 +80,7 @@ class PatternTest {
         )
     }
 
+    /** Нулевой масштаб отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withZeroScale_throws() {
         Pattern(
@@ -91,6 +97,7 @@ class PatternTest {
         )
     }
 
+    /** Масштаб NaN отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withNaNScale_throws() {
         Pattern(
@@ -107,6 +114,7 @@ class PatternTest {
         )
     }
 
+    /** Бесконечный масштаб отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withInfiniteScale_throws() {
         Pattern(
@@ -123,6 +131,7 @@ class PatternTest {
         )
     }
 
+    /** Бесконечное смещение по X отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withInfiniteOffsetX_throws() {
         Pattern(
@@ -139,6 +148,7 @@ class PatternTest {
         )
     }
 
+    /** Смещение Y, равное NaN, отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withNaNOffsetY_throws() {
         Pattern(
@@ -155,6 +165,7 @@ class PatternTest {
         )
     }
 
+    /** Смещение X, равное NaN, отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withNaNOffsetX_throws() {
         Pattern(
@@ -171,6 +182,7 @@ class PatternTest {
         )
     }
 
+    /** Положительная бесконечность по X отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withPositiveInfiniteOffsetX_throws() {
         Pattern(
@@ -187,6 +199,7 @@ class PatternTest {
         )
     }
 
+    /** Бесконечное смещение по Y отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withInfiniteOffsetYPositive_throws() {
         Pattern(
@@ -203,6 +216,7 @@ class PatternTest {
         )
     }
 
+    /** Два ряда с одним id отклоняются. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withDuplicateRowId_throws() {
         basePattern(
@@ -213,6 +227,7 @@ class PatternTest {
         )
     }
 
+    /** Два раппорта с одним кодом отклоняются. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withDuplicateRepeatCode_throws() {
         basePattern(
@@ -223,6 +238,7 @@ class PatternTest {
         )
     }
 
+    /** Ряд находится по id. */
     @Test
     fun findRowById_returnsRow_whenPresent() {
         val row1 = PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(1))
@@ -242,6 +258,7 @@ class PatternTest {
         assertEquals(row2, pattern.content.findRowById(PatternRowId.create(11L)))
     }
 
+    /** Для неизвестного id ряда возвращается null. */
     @Test
     fun findRowById_returnsNull_whenAbsent() {
         val pattern = Pattern(
@@ -256,6 +273,7 @@ class PatternTest {
         assertNull(pattern.content.findRowById(PatternRowId.create(99L)))
     }
 
+    /** Символ находится по коду. */
     @Test
     fun findSymbolByCode_returnsSymbol_whenPresent() {
         val symbol = Symbol(
@@ -280,6 +298,7 @@ class PatternTest {
         assertEquals(symbol, pattern.content.findSymbolByCode("K"))
     }
 
+    /** Для неизвестного кода символа возвращается null. */
     @Test
     fun findSymbolByCode_returnsNull_whenAbsent() {
         val pattern = Pattern(

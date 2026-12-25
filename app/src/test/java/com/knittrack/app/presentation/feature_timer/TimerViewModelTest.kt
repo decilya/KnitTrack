@@ -64,6 +64,7 @@ class TimerViewModelTest {
         every { errorStringProvider.getStringRes(any()) } answers { ErrorMapper.map(firstArg()) }
     }
 
+    /** Подменяет диспетчер и готовит моки. */
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -80,6 +81,7 @@ class TimerViewModelTest {
         every { progressCoordinator.projects() } returns flowOf(Result.Success(emptyList()))
     }
 
+    /** Возвращает главный диспетчер. */
     @After
     fun tearDown() {
         Dispatchers.resetMain()
@@ -216,6 +218,7 @@ class TimerViewModelTest {
         assertEquals(120, viewModel.state.value.targetRowCount)
     }
 
+    /** Проект и счётчик восстанавливаются из SavedStateHandle. */
     @Test
     fun init_restoresRowCountAndProjectIdFromSavedStateHandle() = runTest {
         val savedStateHandle = SavedStateHandle(mapOf<String, Any>("projectId" to 5L, "rowCount" to 42))

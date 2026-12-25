@@ -19,6 +19,7 @@ class ExportDataServiceTest {
     private val dataExporter: DataExporter = mockk()
     private val service = ExportDataService(dataExporter)
 
+    /** Вызов передаётся экспортёру, успех возвращается. */
     @Test
     fun invokeDelegatesToDataExporterAndReturnsSuccess() = runTest {
         val stream = ByteArrayOutputStream()
@@ -30,6 +31,7 @@ class ExportDataServiceTest {
         coVerify(exactly = 1) { dataExporter.exportTo(stream) }
     }
 
+    /** Сбой экспортёра возвращается ошибкой. */
     @Test
     fun invokeReturnsErrorOnExporterFailure() = runTest {
         val stream = ByteArrayOutputStream()

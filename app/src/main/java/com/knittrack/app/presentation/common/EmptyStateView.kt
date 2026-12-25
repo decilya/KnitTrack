@@ -19,6 +19,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
+ * Кнопка действия пустого состояния.
+ *
+ * @property text Подпись кнопки.
+ * @property onClick Действие по нажатию.
+ */
+data class EmptyStateAction(val text: String, val onClick: () -> Unit)
+
+/**
  * Переиспользуемый компонент для отображения пустых состояний (Empty States).
  *
  * Соответствует гайдлайнам Material 3:
@@ -34,8 +42,7 @@ import androidx.compose.ui.unit.dp
  * @param title Заголовок (короткий, до 5 слов).
  * @param description Пояснение, что делать пользователю.
  * @param modifier Модификатор от родителя.
- * @param actionText Текст кнопки действия. Если null — кнопка не показывается.
- * @param onActionClick Действие по нажатию кнопки.
+ * @param action Кнопка действия; null — без кнопки.
  */
 @Composable
 fun EmptyStateView(
@@ -43,8 +50,7 @@ fun EmptyStateView(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
-    actionText: String? = null,
-    onActionClick: (() -> Unit)? = null
+    action: EmptyStateAction? = null
 ) {
     Column(
         modifier = modifier.padding(24.dp),
@@ -71,13 +77,13 @@ fun EmptyStateView(
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (actionText != null && onActionClick != null) {
+        if (action != null) {
             Spacer(Modifier.height(24.dp))
             Button(
-                onClick = onActionClick,
+                onClick = action.onClick,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(actionText)
+                Text(action.text)
             }
         }
     }

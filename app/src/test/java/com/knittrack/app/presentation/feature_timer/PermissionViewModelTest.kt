@@ -18,6 +18,7 @@ class PermissionViewModelTest {
     private val checker: NotificationPermissionChecker = mockk()
     private val viewModel = PermissionViewModel(checker)
 
+    /** Выданное разрешение передаётся дальше. */
     @Test
     fun isGranted_returnsTrue_whenCheckerGrants() {
         every { checker.isGranted() } returns true
@@ -25,6 +26,7 @@ class PermissionViewModelTest {
         assertTrue(viewModel.isGranted())
     }
 
+    /** Отказ проверки разрешения передаётся дальше. */
     @Test
     fun isGranted_returnsFalse_whenCheckerDenies() {
         every { checker.isGranted() } returns false

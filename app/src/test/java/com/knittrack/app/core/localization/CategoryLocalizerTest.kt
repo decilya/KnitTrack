@@ -25,6 +25,7 @@ class CategoryLocalizerTest {
     private lateinit var context: Context
     private lateinit var localizer: CategoryLocalizer
 
+    /** Готовит локализатор категорий. */
     @Before
     fun setUp() {
         context = mockk()

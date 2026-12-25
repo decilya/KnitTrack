@@ -32,11 +32,13 @@ class FileLoggingTreeTest {
 
     private lateinit var tempDir: File
 
+    /** Создаёт временный каталог логов. */
     @Before
     fun setUp() {
         tempDir = Files.createTempDirectory("knittrack-log-test").toFile()
     }
 
+    /** Удаляет временный каталог. */
     @After
     fun tearDown() {
         tempDir.deleteRecursively()

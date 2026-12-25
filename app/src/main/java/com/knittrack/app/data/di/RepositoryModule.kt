@@ -47,6 +47,7 @@ abstract class RepositoryModule {
     @Singleton
     abstract fun bindSessionRepository(impl: SessionRepositoryImpl): SessionRepository
 
+    /** Связывает [PatternRepository] с реализацией. */
     @Binds
     @Singleton
     abstract fun bindPatternRepository(impl: PatternRepositoryImpl): PatternRepository

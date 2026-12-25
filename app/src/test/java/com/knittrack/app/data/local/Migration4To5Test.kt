@@ -24,17 +24,20 @@ class Migration4To5Test {
     private lateinit var context: Context
     private val dbName = "migration-test.db"
 
+    /** Удаляет базу, оставшуюся от прошлого запуска. */
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase(dbName)
     }
 
+    /** Удаляет тестовую базу. */
     @After
     fun tearDown() {
         context.deleteDatabase(dbName)
     }
 
+    /** Миграция 4→5 сохраняет сессии и проекты. */
     @Test
     fun migrate4To5_preservesSessionsAndProjects() {
         // 1. Создаем базу данных v4 вручную

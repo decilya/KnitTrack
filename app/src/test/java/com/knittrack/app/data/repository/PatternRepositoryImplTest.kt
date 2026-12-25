@@ -142,6 +142,7 @@ class PatternRepositoryImplTest {
         assertTrue((result as Result.Error).error is AppError.DatabaseError)
     }
 
+    /** Операции попадают в свой ряд. */
     @Test
     fun getPatternById_includesOperationsOnMatchingRow() = runTest {
         stubPatternShell()
@@ -161,6 +162,7 @@ class PatternRepositoryImplTest {
         assertTrue(row11.operations.isEmpty())
     }
 
+    /** Порядок операций из DAO сохраняется. */
     @Test
     fun getPatternById_keepsDaoOrderInsideRow() = runTest {
         stubPatternShell()
@@ -175,6 +177,7 @@ class PatternRepositoryImplTest {
         assertEquals(listOf(5, 0), starts)
     }
 
+    /** Отсутствующий символ даёт ошибку базы данных. */
     @Test
     fun getPatternById_missingSymbol_returnsDatabaseError() = runTest {
         coEvery { patternDao.getPatternById(1L) } returns entity
@@ -284,6 +287,7 @@ class PatternRepositoryImplTest {
         assertTrue((result as Result.Error).error is AppError.DatabaseError)
     }
 
+    /** Сущности преобразуются в краткие описания. */
     @Test
     fun getAllPatternSummariesMapsEntitiesToSummaries() = runTest {
         coEvery { patternDao.getAllPatternsFlow() } returns kotlinx.coroutines.flow.flowOf(listOf(entity))
@@ -295,6 +299,7 @@ class PatternRepositoryImplTest {
         assertEquals("Схема", summaries[0].name.value)
     }
 
+    /** Ноль удалённых строк даёт «не найдено». */
     @Test
     fun deleteOperation_rows0_returnsNotFoundError() = runTest {
         coEvery { patternDao.deleteOperation(10L, 0) } returns 0
@@ -305,6 +310,7 @@ class PatternRepositoryImplTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
+    /** Одна удалённая строка — успех. */
     @Test
     fun deleteOperation_rows1_returnsSuccess() = runTest {
         coEvery { patternDao.deleteOperation(10L, 0) } returns 1

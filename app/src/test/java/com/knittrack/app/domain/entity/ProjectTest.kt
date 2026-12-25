@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Правила отметки ряда проекта. */
 class ProjectTest {
 
     private fun project(
@@ -35,6 +36,7 @@ class ProjectTest {
         rowNumber = RowNumber.create(1)
     )
 
+    /** Текущий ряд повторно не отмечается. */
     @Test
     fun markRow_returnsAlreadyExists_whenCurrentRowMatches() {
         val p = project(
@@ -46,6 +48,7 @@ class ProjectTest {
         assertEquals(MarkResult.AlreadyExists, (result as Result.Success).data)
     }
 
+    /** Другой ряд отмечается. */
     @Test
     fun markRow_returnsAdded_whenCurrentRowDiffers() {
         val p = project(currentPatternRowId = PatternRowId.create(2L))
@@ -54,6 +57,7 @@ class ProjectTest {
         assertEquals(MarkResult.Added, (result as Result.Success).data)
     }
 
+    /** Без схемы отметить ряд нельзя. */
     @Test
     fun markRow_returnsValidationError_whenPatternIdIsNull() {
         val p = project(patternId = null)
@@ -62,6 +66,7 @@ class ProjectTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Петли без текущего ряда — ошибка. */
     @Test
     fun markRow_returnsValidationError_whenStitchPositiveWithoutRow() {
         val project = Project(

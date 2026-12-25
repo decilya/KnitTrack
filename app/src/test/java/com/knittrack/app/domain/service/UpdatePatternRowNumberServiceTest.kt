@@ -29,6 +29,7 @@ class UpdatePatternRowNumberServiceTest {
             newRowNumber = RowNumber.create(newNumber)
         )
 
+    /** Перенумерация проходит успешно. */
     @Test
     fun updateSuccess() = runTest {
         coEvery { patternRepository.existsRow(any(), any()) } returns Result.Success(true)
@@ -41,6 +42,7 @@ class UpdatePatternRowNumberServiceTest {
         assertTrue(result is Result.Success)
     }
 
+    /** Неизвестный ряд даёт «не найдено». */
     @Test
     fun updateRowNotFoundReturnsNotFound() = runTest {
         coEvery { patternRepository.existsRow(any(), any()) } returns Result.Success(false)
@@ -51,6 +53,7 @@ class UpdatePatternRowNumberServiceTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
+    /** Номер вне диапазона отклоняется. */
     @Test
     fun updateOutOfBoundsReturnsValidationError() = runTest {
         coEvery { patternRepository.existsRow(any(), any()) } returns Result.Success(true)
@@ -63,6 +66,7 @@ class UpdatePatternRowNumberServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Тот же номер — успех без записи. */
     @Test
     fun updateSameNumberEarlyReturnsSuccess() = runTest {
         coEvery { patternRepository.existsRow(any(), any()) } returns Result.Success(true)
@@ -74,6 +78,7 @@ class UpdatePatternRowNumberServiceTest {
         assertTrue(result is Result.Success)
     }
 
+    /** Ошибка чтения номера ряда доходит до вызывающего. */
     @Test
     fun updateDatabaseErrorOnGetRowNumberPropagates() = runTest {
         coEvery { patternRepository.existsRow(any(), any()) } returns Result.Success(true)

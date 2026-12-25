@@ -26,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 
+/** Экспорт данных в JSON. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataExporterImplTest {
 

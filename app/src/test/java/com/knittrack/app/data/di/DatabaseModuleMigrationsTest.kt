@@ -35,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class DatabaseModuleMigrationsTest {
 
+    /** Константы теста. */
     companion object {
         /**
          * Текущая версия [AppDatabase]. При апгрейде `version = N` в
@@ -52,12 +53,14 @@ class DatabaseModuleMigrationsTest {
 
     private lateinit var context: Context
 
+    /** Удаляет базу, оставшуюся от прошлого запуска. */
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase(DB_NAME)
     }
 
+    /** Удаляет тестовую базу. */
     @After
     fun tearDown() {
         context.deleteDatabase(DB_NAME)

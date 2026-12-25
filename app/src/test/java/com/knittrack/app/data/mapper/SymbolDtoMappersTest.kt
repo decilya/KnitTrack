@@ -7,8 +7,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** Маппинг символа в DTO бэкапа и обратно. */
 class SymbolDtoMappersTest {
 
+    /** Код и размеры символа сохраняются. */
     @Test
     fun symbol_roundTripKeepsCodeAndSpans() {
         val symbol = Symbol(

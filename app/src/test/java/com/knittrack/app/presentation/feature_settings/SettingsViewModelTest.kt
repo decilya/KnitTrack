@@ -61,6 +61,7 @@ class SettingsViewModelTest {
     private lateinit var exportDataService: ExportDataService
     private lateinit var importDataService: ImportDataService
 
+    /** Подменяет диспетчер и готовит моки. */
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -84,6 +85,7 @@ class SettingsViewModelTest {
         coEvery { settingsRepository.setNotificationsEnabled(any()) } returns Result.Success(Unit)
     }
 
+    /** Возвращает главный диспетчер. */
     @After
     fun tearDown() {
         Dispatchers.resetMain()
@@ -310,6 +312,7 @@ class SettingsViewModelTest {
         assertEquals(false, viewModel.state.value.isImporting)
     }
 
+    /** Переключение кнопки легенды сохраняется в настройках. */
     @Test
     fun toggleLegendAddButtonSuccess() = runTest {
         coEvery { settingsRepository.setLegendAddButtonVisible(any()) } returns Result.Success(Unit)

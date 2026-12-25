@@ -2,9 +2,7 @@ package com.knittrack.app.domain.service
 
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.StitchCount
-
 import com.knittrack.app.domain.entity.Category
-import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.ProjectId
 
 /**

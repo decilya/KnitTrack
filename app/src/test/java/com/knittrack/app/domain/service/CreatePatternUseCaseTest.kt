@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Создание новой схемы. */
 class CreatePatternUseCaseTest : BaseTest() {
 
     private val repository: PatternRepository = mockk()
@@ -31,6 +32,7 @@ class CreatePatternUseCaseTest : BaseTest() {
         rowCount = RowCount.create(rows)
     )
 
+    /** Репозиторию передаются пустые ряды. */
     @Test
     fun execute_callsRepositoryWithEmptyRows() = runTest {
         val captured = slot<Pattern>()
@@ -44,6 +46,7 @@ class CreatePatternUseCaseTest : BaseTest() {
         assertEquals("Схема", captured.captured.name.value)
     }
 
+    /** Схема без рядов отклоняется. */
     @Test
     fun execute_rowCountZero_returnsValidationError() = runTest {
         val result = useCase(params(0))
@@ -53,6 +56,7 @@ class CreatePatternUseCaseTest : BaseTest() {
         coVerify(exactly = 0) { repository.addPattern(any(), any()) }
     }
 
+    /** Ошибка репозитория доходит до вызывающего. */
     @Test
     fun execute_repositoryError_propagates() = runTest {
         val error = AppError.DatabaseError(IllegalStateException("db"))

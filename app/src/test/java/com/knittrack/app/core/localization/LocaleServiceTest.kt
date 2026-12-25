@@ -56,6 +56,7 @@ class LocaleServiceTest {
 
     private var originalLocale: Locale = Locale.getDefault()
 
+    /** Запоминает локаль и готовит сервис. */
     @Before
     fun setUp() {
         originalLocale = Locale.getDefault()
@@ -71,6 +72,7 @@ class LocaleServiceTest {
             arrayOf("English", "Русский")
     }
 
+    /** Возвращает исходную локаль. */
     @After
     fun tearDown() {
         Locale.setDefault(originalLocale)

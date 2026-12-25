@@ -33,12 +33,14 @@ class Migration5To6Test {
     private lateinit var context: Context
     private val dbName = "migration-5-6-test.db"
 
+    /** Удаляет базу, оставшуюся от прошлого запуска. */
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase(dbName)
     }
 
+    /** Удаляет тестовую базу. */
     @After
     fun tearDown() {
         context.deleteDatabase(dbName)

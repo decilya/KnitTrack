@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Удаление ряда схемы. */
 class DeletePatternRowServiceTest {
     private val patternRepository: PatternRepository = mockk()
     private val service = DeletePatternRowService(patternRepository)
@@ -36,6 +37,7 @@ class DeletePatternRowServiceTest {
         )
     )
 
+    /** Успешное удаление возвращает Unit. */
     @Test
     fun deleteSuccessReturnsUnit() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -46,6 +48,7 @@ class DeletePatternRowServiceTest {
         assertTrue(result is Result.Success)
     }
 
+    /** Ряд не из схемы даёт «не найдено». */
     @Test
     fun deleteRowNotInPatternReturnsNotFound() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -56,6 +59,7 @@ class DeletePatternRowServiceTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
+    /** Ошибка базы доходит до вызывающего. */
     @Test
     fun deleteDatabaseErrorPropagates() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())

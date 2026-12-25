@@ -15,11 +15,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.knittrack.app.R
+import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 import co.yml.charts.axis.AxisData
 import co.yml.charts.common.model.Point
 import co.yml.charts.ui.linechart.LineChart
-import co.yml.charts.ui.linechart.model.*
+import co.yml.charts.ui.linechart.model.GridLines
+import co.yml.charts.ui.linechart.model.IntersectionPoint
+import co.yml.charts.ui.linechart.model.Line
+import co.yml.charts.ui.linechart.model.LineChartData
+import co.yml.charts.ui.linechart.model.LinePlotData
+import co.yml.charts.ui.linechart.model.LineStyle
+import co.yml.charts.ui.linechart.model.SelectionHighlightPoint
+import co.yml.charts.ui.linechart.model.ShadowUnderLine
 
 /**
  * Экран статистики проекта.
@@ -70,8 +78,7 @@ fun StatsScreen(
                     icon = Icons.Default.Warning,
                     title = stringResource(errorRes),
                     description = stringResource(R.string.error_load_stats_description),
-                    actionText = stringResource(R.string.error_retry),
-                    onActionClick = { viewModel.onAction(StatsContract.Action.Retry) },
+                    action = EmptyStateAction(stringResource(R.string.error_retry)) { viewModel.onAction(StatsContract.Action.Retry) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)

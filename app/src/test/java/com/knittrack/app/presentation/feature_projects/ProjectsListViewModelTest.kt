@@ -52,6 +52,7 @@ class ProjectsListViewModelTest {
     private lateinit var categoryLocalizer: CategoryLocalizer
     private lateinit var viewModel: ProjectsListViewModel
 
+    /** Готовит диспетчер и моки. */
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -59,6 +60,7 @@ class ProjectsListViewModelTest {
         categoryLocalizer = mockk()
     }
 
+    /** Возвращает главный диспетчер. */
     @After
     fun tearDown() {
         Dispatchers.resetMain()
@@ -162,6 +164,7 @@ class ProjectsListViewModelTest {
         coVerify(atLeast = 2) { getAllProjectsService(Unit) }
     }
 
+    /** Проект без цели отображается с пустой целью. */
     @Test
     fun init_mapsNullTargetRowCountForProjectsWithoutTarget() = runTest {
         val mockProject = Project(
@@ -209,6 +212,7 @@ class ProjectsListViewModelTest {
         assertEquals(1, activeCollectors.get())
     }
 
+    /** Привязанная схема открывает доступ к редактору. */
     @Test
     fun init_mapsPatternIdAndCanOpenPatternEditor() = runTest {
         val mockProject = Project(

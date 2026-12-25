@@ -6,8 +6,10 @@ import com.knittrack.app.domain.entity.StitchCount
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** Маппинг раппорта в DTO бэкапа и обратно. */
 class PatternRepeatDtoMappersTest {
 
+    /** Принадлежность схеме сохраняется. */
     @Test
     fun repeat_roundTripKeepsPatternId() {
         val repeat = PatternRepeat(

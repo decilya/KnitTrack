@@ -18,10 +18,12 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class TimerModule {
 
+    /** Связывает источник времени с системными часами. */
     @Binds
     @Singleton
     abstract fun bindTimeProvider(systemTimeProvider: SystemTimeProvider): TimeProvider
 
+    /** Связывает [TimerService] с реализацией. */
     @Binds
     @Singleton
     abstract fun bindTimerService(timerManagerImpl: TimerServiceImpl): TimerService

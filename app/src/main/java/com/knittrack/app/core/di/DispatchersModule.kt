@@ -9,14 +9,17 @@ import kotlinx.coroutines.Dispatchers
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
+/** Квалификатор диспетчера ввода-вывода. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
+/** Hilt-модуль диспетчеров корутин. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DispatchersModule {
     
+    /** Диспетчер ввода-вывода; в тестах подменяется. */
     @Provides
     @IoDispatcher
     @Singleton

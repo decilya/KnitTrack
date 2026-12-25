@@ -8,26 +8,31 @@ import org.junit.Test
  */
 class PatternDirectionTest {
 
+    /** Имя LTR восстанавливается. */
     @Test
     fun fromNameOrDefault_withLtr_returnsLtr() {
         assertEquals(PatternDirection.LTR, PatternDirection.fromNameOrDefault("LTR"))
     }
 
+    /** Имя RTL восстанавливается. */
     @Test
     fun fromNameOrDefault_withRtl_returnsRtl() {
         assertEquals(PatternDirection.RTL, PatternDirection.fromNameOrDefault("RTL"))
     }
 
+    /** Имя ALTERNATING восстанавливается. */
     @Test
     fun fromNameOrDefault_withAlternating_returnsAlternating() {
         assertEquals(PatternDirection.ALTERNATING, PatternDirection.fromNameOrDefault("ALTERNATING"))
     }
 
+    /** Неизвестное имя заменяется на LTR. */
     @Test
     fun fromNameOrDefault_withUnknown_returnsLtr() {
         assertEquals(PatternDirection.LTR, PatternDirection.fromNameOrDefault("UNKNOWN"))
     }
 
+    /** Имена значений не меняются: они хранятся в базе. */
     @Test
     fun name_isStable() {
         assertEquals("LTR", PatternDirection.LTR.name)

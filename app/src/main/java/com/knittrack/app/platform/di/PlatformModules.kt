@@ -17,10 +17,12 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class PlatformModules {
 
+    /** Связывает [PaymentService] с заглушкой: платежей пока нет. */
     @Binds
     @Singleton
     abstract fun bindPaymentService(impl: NoOpPaymentService): PaymentService
 
+    /** Связывает проверку разрешения на уведомления с Android-реализацией. */
     @Binds
     @Singleton
     abstract fun bindNotificationPermissionChecker(

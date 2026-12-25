@@ -21,12 +21,14 @@ class Migration6To7Test {
     private val dbName = "migration-6-7-test.db"
     private val codes = setOf("K", "P", "O", "K2tog", "SSK", "SL")
 
+    /** Удаляет базу, оставшуюся от прошлого запуска. */
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase(dbName)
     }
 
+    /** Новая установка содержит системные символы. */
     @Test
     fun freshInstall_hasDefaultSymbols() {
         val room = openCurrent()
@@ -39,6 +41,7 @@ class Migration6To7Test {
         room.close()
     }
 
+    /** Миграция 6→7 добавляет системные символы. */
     @Test
     fun migrate6To7_insertsDefaultSymbols() {
         createLegacyV6()
@@ -47,6 +50,7 @@ class Migration6To7Test {
         room.close()
     }
 
+    /** После миграции 6→7 системных символов ровно шесть, без дублей. */
     @Test
     fun migrate6To7_idempotent() {
         createLegacyV6()

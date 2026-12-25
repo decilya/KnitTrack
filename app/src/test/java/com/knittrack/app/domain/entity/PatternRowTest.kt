@@ -15,12 +15,14 @@ class PatternRowTest {
         category = SymbolCategory.STANDARD
     )
 
+    /** Ряд без операций допустим. */
     @Test
     fun create_withEmptyOperations_ok() {
         val row = PatternRow(id = PatternRowId.create(1L), rowNumber = RowNumber.create(1))
         assertEquals(0, row.operations.size)
     }
 
+    /** Один символ в разных колонках допустим. */
     @Test
     fun create_withDistinctColumnsAndSameSymbol_ok() {
         // Один и тот же Symbol в двух операциях — допустимо.
@@ -37,6 +39,7 @@ class PatternRowTest {
         assertEquals(2, row.operations.size)
     }
 
+    /** Две операции в одной колонке отклоняются. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withDuplicateColumns_throws() {
         PatternRow(

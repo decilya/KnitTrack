@@ -33,6 +33,7 @@ class AddProjectServiceTest {
     private lateinit var addProjectService: AddProjectService
     private lateinit var timeProvider: FakeTimeProvider
 
+    /** Готовит моки и сервис. */
     @Before
     fun setUp() {
         projectRepository = mockk()
@@ -44,6 +45,7 @@ class AddProjectServiceTest {
         )
     }
 
+    /** Новый проект сохраняется со статусом PENDING. */
     @Test
     fun execute_withPendingSyncStatus_savesProject() = runTest {
         val params = AddProjectParams(
@@ -65,6 +67,7 @@ class AddProjectServiceTest {
         }
     }
 
+    /** Заданная цель по рядам попадает в проект. */
     @Test
     fun execute_withValidTargetRowCount_passesToProject() = runTest {
         coEvery { projectRepository.addProject(any()) } returns Result.Success(ProjectId.create(1L))
@@ -83,6 +86,7 @@ class AddProjectServiceTest {
         }
     }
 
+    /** Отрицательная цель по рядам отклоняется. */
     @Test
     fun execute_withNegativeTargetRowCount_returnsValidationError() = runTest {
         val params = AddProjectParams(
@@ -97,6 +101,7 @@ class AddProjectServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Без цели проект сохраняется с пустым целевым числом рядов. */
     @Test
     fun execute_withNullTargetRowCount_passesNullToProject() = runTest {
         coEvery { projectRepository.addProject(any()) } returns Result.Success(ProjectId.create(1L))

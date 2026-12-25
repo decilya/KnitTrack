@@ -19,16 +19,19 @@ class ThemeModeTest {
 
     // ---------- Валидные значения ----------
 
+    /** SYSTEM восстанавливается по каноническому имени. */
     @Test
     fun fromStringRestoresSYSTEMFromCanonicalName() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString("SYSTEM"))
     }
 
+    /** LIGHT восстанавливается по каноническому имени. */
     @Test
     fun fromStringRestoresLIGHTFromCanonicalName() {
         assertEquals(ThemeMode.LIGHT, ThemeMode.fromString("LIGHT"))
     }
 
+    /** DARK восстанавливается по каноническому имени. */
     @Test
     fun fromStringRestoresDARKFromCanonicalName() {
         assertEquals(ThemeMode.DARK, ThemeMode.fromString("DARK"))
@@ -36,21 +39,25 @@ class ThemeModeTest {
 
     // ---------- Fallback ----------
 
+    /** Неизвестное значение даёт SYSTEM. */
     @Test
     fun fromStringFallsBackToSYSTEMOnUnknownValue() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString("INVALID"))
     }
 
+    /** Пустая строка даёт SYSTEM. */
     @Test
     fun fromStringFallsBackToSYSTEMOnEmptyString() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString(""))
     }
 
+    /** Строка из пробелов даёт SYSTEM. */
     @Test
     fun fromStringFallsBackToSYSTEMOnWhitespace() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString("   "))
     }
 
+    /** Регистр важен: строчное имя даёт SYSTEM. */
     @Test
     fun fromStringIsCaseSensitiveLowercaseFallsBackToSYSTEM() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString("system"))
@@ -58,6 +65,7 @@ class ThemeModeTest {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString("dark"))
     }
 
+    /** Имя с пробелом в конце даёт SYSTEM. */
     @Test
     fun fromStringDoesNotTrimTrailingSpaceFallsBackToSYSTEM() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromString("SYSTEM "))
@@ -66,6 +74,7 @@ class ThemeModeTest {
 
     // ---------- Контракт enum ----------
 
+    /** Три режима темы идут в неизменном порядке. */
     @Test
     fun entriesContainThreeModesInStableOrder() {
         assertEquals(
@@ -74,6 +83,7 @@ class ThemeModeTest {
         )
     }
 
+    /** Имена совпадают со строками, хранящимися в DataStore. */
     @Test
     fun nameValuesMatchCanonicalStringsStoredInDataStore() {
         assertEquals("SYSTEM", ThemeMode.SYSTEM.name)
@@ -81,6 +91,7 @@ class ThemeModeTest {
         assertEquals("DARK", ThemeMode.DARK.name)
     }
 
+    /** fromString обратна свойству name. */
     @Test
     fun fromStringIsInverseOfNameForAllEntries() {
         ThemeMode.entries.forEach { mode ->

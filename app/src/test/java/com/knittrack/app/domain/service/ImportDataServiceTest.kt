@@ -19,6 +19,7 @@ class ImportDataServiceTest {
     private val dataImporter: DataImporter = mockk()
     private val service = ImportDataService(dataImporter)
 
+    /** Вызов передаётся импортёру, успех возвращается. */
     @Test
     fun invokeDelegatesToDataImporterAndReturnsSuccess() = runTest {
         val stream = ByteArrayInputStream("{}".toByteArray())
@@ -30,6 +31,7 @@ class ImportDataServiceTest {
         coVerify(exactly = 1) { dataImporter.importFrom(stream) }
     }
 
+    /** Сбой импортёра возвращается ошибкой. */
     @Test
     fun invokeReturnsErrorOnImporterFailure() = runTest {
         val stream = ByteArrayInputStream("{}".toByteArray())

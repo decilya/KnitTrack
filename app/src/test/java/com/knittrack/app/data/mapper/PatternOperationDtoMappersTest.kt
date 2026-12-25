@@ -10,8 +10,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** Маппинг операции в DTO бэкапа и обратно. */
 class PatternOperationDtoMappersTest {
 
+    /** Операция без высоты даёт null, высота из файла бэкапа сохраняется. */
     @Test
     fun operation_domainDropsRowSpan_dtoKeepsIt() {
         val symbol = Symbol(

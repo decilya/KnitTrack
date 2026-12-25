@@ -78,37 +78,13 @@ class SettingsViewModel @Inject constructor(
     fun onAction(action: SettingsContract.Action) {
         when (action) {
             is SettingsContract.Action.ChangeThemeMode ->
-                viewModelScope.launch {
-                    when (val r = settingsRepository.setThemeMode(action.mode)) {
-                        is Result.Success -> Unit
-                        is Result.Error -> {
-                            Timber.e(r.error.cause, "Failed to set theme mode: %s", action.mode)
-                            _effect.send(SettingsContract.Effect.ShowError)
-                        }
-                    }
-                }
+                persist("theme mode") { settingsRepository.setThemeMode(action.mode) }
 
             is SettingsContract.Action.ToggleNotifications ->
-                viewModelScope.launch {
-                    when (val r = settingsRepository.setNotificationsEnabled(action.enabled)) {
-                        is Result.Success -> Unit
-                        is Result.Error -> {
-                            Timber.e(r.error.cause, "Failed to toggle notifications: %b", action.enabled)
-                            _effect.send(SettingsContract.Effect.ShowError)
-                        }
-                    }
-                }
+                persist("notifications") { settingsRepository.setNotificationsEnabled(action.enabled) }
 
             is SettingsContract.Action.ToggleLegendAddButton ->
-                viewModelScope.launch {
-                    when (val r = settingsRepository.setLegendAddButtonVisible(action.enabled)) {
-                        is Result.Success -> Unit
-                        is Result.Error -> {
-                            Timber.e(r.error.cause, "Failed to toggle legend add button: %b", action.enabled)
-                            _effect.send(SettingsContract.Effect.ShowError)
-                        }
-                    }
-                }
+                persist("legend add button") { settingsRepository.setLegendAddButtonVisible(action.enabled) }
 
             is SettingsContract.Action.ChangeLanguage ->
                 changeLanguage(action.code)
@@ -118,6 +94,17 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsContract.Action.ImportData ->
                 importData(action.inputStream)
+        }
+    }
+
+    /** Сохраняет настройку [name]; о сбое сообщает пользователю. */
+    private fun persist(name: String, write: suspend () -> Result<Unit>) {
+        viewModelScope.launch {
+            val result = write()
+            if (result is Result.Error) {
+                Timber.e(result.error.cause, "Failed to save setting: %s", name)
+                _effect.send(SettingsContract.Effect.ShowError)
+            }
         }
     }
 

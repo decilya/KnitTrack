@@ -28,6 +28,7 @@ class PatternOperationMappersTest {
         category = SymbolCategory.STANDARD
     )
 
+    /** Поля операции переносятся в сущность. */
     @Test
     fun patternOperation_toEntity_mapsFields() {
         val op = PatternOperation(
@@ -52,6 +53,7 @@ class PatternOperationMappersTest {
         assertEquals("A", entity.repeatCode)
     }
 
+    /** Операция без переопределённой высоты сохраняется с null. */
     @Test
     fun patternOperation_toEntity_rowSpanAlwaysNull() {
         val op = PatternOperation(
@@ -62,6 +64,7 @@ class PatternOperationMappersTest {
         assertNull(op.toEntity().rowSpanOverride)
     }
 
+    /** Отсутствующие необязательные поля остаются null. */
     @Test
     fun patternOperation_toEntity_nullOptionals() {
         val op = PatternOperation(
@@ -78,6 +81,7 @@ class PatternOperationMappersTest {
         assertNull(entity.repeatCode)
     }
 
+    /** Поля сущности переносятся в домен. */
     @Test
     fun entityToDomain_mapsFields() {
         val symbol = Symbol(

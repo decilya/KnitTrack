@@ -19,10 +19,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/** Hilt-модуль базы данных и её DAO. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    /** База с полной цепочкой миграций и начальными данными. */
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
@@ -42,30 +44,35 @@ object DatabaseModule {
             .build()
     }
 
+    /** DAO проектов. */
     @Provides
     @Singleton
     fun provideProjectDao(database: AppDatabase): ProjectDao {
         return database.projectDao()
     }
 
+    /** DAO сессий. */
     @Provides
     @Singleton
     fun provideSessionDao(database: AppDatabase): SessionDao {
         return database.sessionDao()
     }
 
+    /** DAO схем. */
     @Provides
     @Singleton
     fun providePatternDao(database: AppDatabase): PatternDao {
         return database.patternDao()
     }
 
+    /** DAO символов. */
     @Provides
     @Singleton
     fun provideSymbolDao(database: AppDatabase): SymbolDao {
         return database.symbolDao()
     }
 
+    /** DAO раппортов. */
     @Provides
     @Singleton
     fun providePatternRepeatDao(database: AppDatabase): PatternRepeatDao {

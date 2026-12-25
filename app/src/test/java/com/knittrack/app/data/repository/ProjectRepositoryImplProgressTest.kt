@@ -15,12 +15,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.sql.SQLException
 
+/** Обновление прогресса проекта в репозитории. */
 class ProjectRepositoryImplProgressTest {
 
     private val projectDao: ProjectDao = mockk()
     private val timeProvider = FakeTimeProvider()
     private val repository = ProjectRepositoryImpl(projectDao, timeProvider)
 
+    /** Одна обновлённая строка — успех. */
     @Test
     fun updateProjectProgress_rows1_success() = runTest {
         coEvery { projectDao.updateProjectProgress(any(), any(), any(), any(), any()) } returns 1
@@ -35,6 +37,7 @@ class ProjectRepositoryImplProgressTest {
         coVerify { projectDao.updateProjectProgress(any(), any(), any(), any(), any()) }
     }
 
+    /** Ноль обновлённых строк даёт «не найдено». */
     @Test
     fun updateProjectProgress_rows0_notFoundError() = runTest {
         coEvery { projectDao.updateProjectProgress(any(), any(), any(), any(), any()) } returns 0
@@ -49,6 +52,7 @@ class ProjectRepositoryImplProgressTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
+    /** SQLException даёт ошибку базы данных. */
     @Test
     fun updateProjectProgress_sqlException_databaseError() = runTest {
         coEvery { projectDao.updateProjectProgress(any(), any(), any(), any(), any()) } throws SQLException("boom")

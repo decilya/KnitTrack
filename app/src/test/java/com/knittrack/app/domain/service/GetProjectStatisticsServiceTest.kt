@@ -11,9 +11,11 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+/** Дневная статистика проекта. */
 class GetProjectStatisticsServiceTest : BaseTest() {
     private val sessionRepository: SessionRepository = mockk()
     private val service = GetProjectStatisticsService(sessionRepository, coroutineRule.testDispatcher)
+    /** Успешный запрос возвращает статистику по дням. */
     @Test
     fun executeReturnsDailyStatsOnSuccess() = runTest {
         val stats = listOf(DailyStat(1000L, 3600L))

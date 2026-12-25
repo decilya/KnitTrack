@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Удаление операции схемы. */
 class DeleteOperationUseCaseTest : BaseTest() {
 
     private val repository: PatternRepository = mockk()
@@ -24,6 +25,7 @@ class DeleteOperationUseCaseTest : BaseTest() {
         columnStart = ColumnStart.create(0)
     )
 
+    /** Успешное удаление вызывает репозиторий. */
     @Test
     fun execute_success_callsRepositoryDelete() = runTest {
         coEvery { repository.deleteOperation(any(), any()) } returns Result.Success(Unit)
@@ -36,6 +38,7 @@ class DeleteOperationUseCaseTest : BaseTest() {
         }
     }
 
+    /** Ошибка репозитория доходит до вызывающего. */
     @Test
     fun execute_repositoryError_propagates() = runTest {
         val error = AppError.DatabaseError(IllegalStateException("db"))

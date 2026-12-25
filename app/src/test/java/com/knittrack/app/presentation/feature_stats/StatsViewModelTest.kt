@@ -40,6 +40,7 @@ class StatsViewModelTest {
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: StatsViewModel
 
+    /** Подменяет диспетчер и готовит моки. */
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -49,6 +50,7 @@ class StatsViewModelTest {
         savedStateHandle = SavedStateHandle(mapOf("projectId" to 1L))
     }
 
+    /** Возвращает главный диспетчер. */
     @After
     fun tearDown() {
         Dispatchers.resetMain()

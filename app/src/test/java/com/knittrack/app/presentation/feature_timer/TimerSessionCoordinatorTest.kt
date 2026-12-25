@@ -37,6 +37,7 @@ class TimerSessionCoordinatorTest {
         rowCount = RowCount.create(10)
     )
 
+    /** Старт передаётся сервису таймера. */
     @Test
     fun start_delegatesToTimerService() {
         coordinator.start()
@@ -44,6 +45,7 @@ class TimerSessionCoordinatorTest {
         verify(exactly = 1) { timerService.start() }
     }
 
+    /** Пауза передаётся сервису таймера. */
     @Test
     fun pause_delegatesToTimerService() {
         coordinator.pause()
@@ -51,6 +53,7 @@ class TimerSessionCoordinatorTest {
         verify(exactly = 1) { timerService.pause() }
     }
 
+    /** Сброс передаётся сервису таймера. */
     @Test
     fun reset_delegatesToTimerService() {
         coordinator.reset()
@@ -58,6 +61,7 @@ class TimerSessionCoordinatorTest {
         verify(exactly = 1) { timerService.reset() }
     }
 
+    /** Успешное сохранение передаётся сервису. */
     @Test
     fun saveSession_success_delegatesToService() = runTest {
         coEvery { saveSessionService(any()) } returns Result.Success(SessionId.create(42L))
@@ -69,6 +73,7 @@ class TimerSessionCoordinatorTest {
         coVerify(exactly = 1) { saveSessionService(any()) }
     }
 
+    /** Ошибка сохранения сессии доходит до вызывающего. */
     @Test
     fun saveSession_error_propagates() = runTest {
         coEvery { saveSessionService(any()) } returns

@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Маппинг сущностей Room в доменную схему. */
 class PatternMappersTest {
 
     private val entity = PatternEntity(
@@ -18,6 +19,7 @@ class PatternMappersTest {
         isReversible = true
     )
 
+    /** Ряды переносятся в схему. */
     @Test
     fun patternEntity_toDomain_mapsRows() {
         val rows = listOf(
@@ -35,12 +37,14 @@ class PatternMappersTest {
         assertTrue(pattern.content.repeats.isEmpty())
     }
 
+    /** Схема без рядов маппится с пустым списком. */
     @Test
     fun patternEntity_toDomain_emptyRows() {
         val pattern = entity.toDomain(emptyList())
         assertTrue(pattern.content.rows.isEmpty())
     }
 
+    /** Поля ряда переносятся. */
     @Test
     fun patternRowEntity_toDomain_mapsFields() {
         val row = PatternRowEntity(id = 10L, patternId = 5L, rowNumber = 3).toDomain()
@@ -49,6 +53,7 @@ class PatternMappersTest {
         assertTrue(row.operations.isEmpty())
     }
 
+    /** Краткое описание берёт id и имя. */
     @Test
     fun patternEntity_toSummary_mapsIdAndName() {
         val summary = entity.toSummary()

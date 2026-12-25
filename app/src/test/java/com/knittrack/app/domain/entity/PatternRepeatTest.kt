@@ -10,6 +10,7 @@ import org.junit.Test
  */
 class PatternRepeatTest {
 
+    /** Корректный раппорт создаётся. */
     @Test
     fun create_withValidValues_ok() {
         val repeat = PatternRepeat(
@@ -22,6 +23,7 @@ class PatternRepeatTest {
         assertEquals(2, repeat.rowCount.value)
     }
 
+    /** Пустой код раппорта отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withBlankCode_throws() {
         PatternRepeat(
@@ -31,6 +33,7 @@ class PatternRepeatTest {
         )
     }
 
+    /** Раппорт без петель отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withZeroStitchCount_throws() {
         PatternRepeat(
@@ -40,6 +43,7 @@ class PatternRepeatTest {
         )
     }
 
+    /** Раппорт без рядов отклоняется. */
     @Test(expected = IllegalArgumentException::class)
     fun create_withZeroRowCount_throws() {
         PatternRepeat(

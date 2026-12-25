@@ -9,9 +9,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
+/** Удаление проекта. */
 class DeleteProjectServiceTest : BaseTest() {
     private val projectRepository: ProjectRepository = mockk()
     private val service = DeleteProjectService(projectRepository, coroutineRule.testDispatcher)
+    /** Успешное удаление возвращает Success. */
     @Test
     fun executeReturnsSuccessOnDelete() = runTest {
         coEvery { projectRepository.deleteProject(ProjectId.create(1L)) } returns Result.Success(Unit)

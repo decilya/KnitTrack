@@ -19,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/** Импорт данных из JSON. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class DataImporterImplTest {
@@ -49,6 +50,7 @@ class DataImporterImplTest {
         }
     """.trimIndent()
 
+    /** Корректный бэкап разбирается и записывается через DAO. */
     @Test
     fun importFromSuccessfullyParsesJSONAndInsertsIntoDAOs() = runTest(UnconfinedTestDispatcher()) {
         coEvery { backupRepository.withTransaction<Unit>(any()) } coAnswers {
@@ -74,6 +76,7 @@ class DataImporterImplTest {
         coVerify { backupRepository.saveSessionsBatch(match { it.size == 1 && it[0].rowCount == RowCount.create(10) }) }
     }
 
+    /** Повреждённый JSON даёт ошибку ввода-вывода. */
     @Test
     fun importFromReturnsIoErrorOnInvalidJSON() = runTest(UnconfinedTestDispatcher()) {
         coEvery { backupRepository.withTransaction<Unit>(any()) } coAnswers {

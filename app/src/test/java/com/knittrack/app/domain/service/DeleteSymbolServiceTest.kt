@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Удаление символа из легенды. */
 class DeleteSymbolServiceTest {
     private val repo: PatternRepository = mockk()
     private val service = DeleteSymbolService(repo)

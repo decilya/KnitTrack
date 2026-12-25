@@ -27,12 +27,14 @@ class Migration7To8Test {
     private lateinit var context: Context
     private val dbName = "migration-7-8-test.db"
 
+    /** Удаляет базу, оставшуюся от прошлого запуска. */
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase(dbName)
     }
 
+    /** Удаляет тестовую базу. */
     @After
     fun tearDown() {
         context.deleteDatabase(dbName)
@@ -110,6 +112,7 @@ class Migration7To8Test {
         }
     }
 
+    /** Миграция 7→8 не трогает корректную петлю. */
     @Test
     fun migrate7To8_preservesValidStitch() {
         seedV7 { db ->
@@ -121,6 +124,7 @@ class Migration7To8Test {
         room.close()
     }
 
+    /** Миграция 7→8 сбрасывает петлю без ряда. */
     @Test
     fun migrate7To8_sanitizesStitchWithoutRow() {
         seedV7 { db ->
@@ -131,6 +135,7 @@ class Migration7To8Test {
         room.close()
     }
 
+    /** Триггер запрещает петлю без ряда при обновлении. */
     @Test
     fun trigger_rejectsStitchWithoutRowOnUpdate() {
         seedV7 { db ->
@@ -148,6 +153,7 @@ class Migration7To8Test {
         room.close()
     }
 
+    /** Новая установка создаёт триггер с правилом D. */
     @Test
     fun freshInstall_createsTriggerWithRuleD() {
         context.deleteDatabase(dbName)

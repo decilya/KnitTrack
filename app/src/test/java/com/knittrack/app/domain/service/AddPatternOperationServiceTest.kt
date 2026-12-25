@@ -91,6 +91,7 @@ class AddPatternOperationServiceTest {
         rowSpanOverride = rowSpanOverride
     )
 
+    /** Корректная операция сохраняется и возвращается. */
     @Test
     fun add_success_returnsOperation() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -121,6 +122,7 @@ class AddPatternOperationServiceTest {
         assertEquals(3, operation.effectiveColumnSpan.value)
     }
 
+    /** Символ вне легенды отклоняется. */
     @Test
     fun add_symbolNotInLegend_returnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns
@@ -132,6 +134,7 @@ class AddPatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Неизвестный код раппорта отклоняется. */
     @Test
     fun add_repeatCodeNotFound_returnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -142,6 +145,7 @@ class AddPatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Вторая операция в той же колонке отклоняется. */
     @Test
     fun add_overlap_sameColumn_returnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -154,6 +158,7 @@ class AddPatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Частичное наложение диапазонов колонок отклоняется. */
     @Test
     fun add_overlap_partial_returnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -166,6 +171,7 @@ class AddPatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Соседние по колонкам операции не считаются пересечением. */
     @Test
     fun add_adjacentSpans_noOverlap_success() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -178,6 +184,7 @@ class AddPatternOperationServiceTest {
         assertTrue(result is Result.Success)
     }
 
+    /** Ошибка чтения схемы доходит до вызывающего. */
     @Test
     fun add_patternRepositoryError_propagates() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns
@@ -189,6 +196,7 @@ class AddPatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
+    /** Ошибка при расчёте занятых колонок доходит до вызывающего. */
     @Test
     fun add_spansRepositoryError_propagates() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
@@ -201,6 +209,7 @@ class AddPatternOperationServiceTest {
         assertTrue((result as Result.Error).error is AppError.DatabaseError)
     }
 
+    /** Ошибка репозитория при добавлении доходит до вызывающего. */
     @Test
     fun add_addOperationError_propagates() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())

@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.filled.Warning
@@ -140,8 +141,7 @@ fun PatternEditorScreen(
                 icon = Icons.Default.Warning,
                 title = stringResource(R.string.pattern_editor_load_error),
                 description = stringResource(R.string.pattern_editor_load_error_hint),
-                actionText = stringResource(R.string.error_retry),
-                onActionClick = { viewModel.onIntent(Intent.Retry) },
+                action = EmptyStateAction(stringResource(R.string.error_retry)) { viewModel.onIntent(Intent.Retry) },
                 modifier = Modifier.padding(padding).fillMaxSize()
             )
             pattern == null -> Column(Modifier.padding(padding).padding(16.dp)) {

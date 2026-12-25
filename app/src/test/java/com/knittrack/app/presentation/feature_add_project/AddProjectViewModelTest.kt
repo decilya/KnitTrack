@@ -25,6 +25,7 @@ class AddProjectViewModelTest : BaseTest() {
     private val addProjectService: AddProjectService = mockk()
     private lateinit var viewModel: AddProjectViewModel
 
+    /** Собирает ViewModel с тестовыми зависимостями. */
     @Before
     fun createViewModel() {
         viewModel = AddProjectViewModel(addProjectService)

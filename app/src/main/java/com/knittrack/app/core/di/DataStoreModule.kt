@@ -12,9 +12,11 @@ import javax.inject.Singleton
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+/** Hilt-модуль общего DataStore настроек. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DataStoreModule {
+    /** Единственный на приложение DataStore: второй на тот же файл роняет приложение. */
     @Provides
     @Singleton
     fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> {

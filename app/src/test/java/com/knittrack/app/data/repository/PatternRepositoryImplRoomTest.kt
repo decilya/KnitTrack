@@ -44,6 +44,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PatternRepositoryImplRoomTest {
 
+    /** Операции читаются на своём ряду. */
     @Test
     fun getPatternById_returnsOperationsOnTheirRow() = runTest(UnconfinedTestDispatcher()) {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -102,6 +103,7 @@ class PatternRepositoryImplRoomTest {
         }
     }
 
+    /** Схема сохраняется вместе с пронумерованными рядами. */
     @Test
     fun addPattern_insertsPatternAndNumberedRows() = runTest(UnconfinedTestDispatcher()) {
         val db = openDb()
@@ -118,6 +120,7 @@ class PatternRepositoryImplRoomTest {
         }
     }
 
+    /** Сбой записи даёт ошибку базы данных. */
     @Test
     fun addPattern_writeFailure_returnsDatabaseError() = runTest(UnconfinedTestDispatcher()) {
         val db = openDb()
@@ -132,6 +135,7 @@ class PatternRepositoryImplRoomTest {
         }
     }
 
+    /** Удаление операции убирает строку из базы. */
     @Test
     fun deleteOperation_realRoom_deletesRow() = runTest(UnconfinedTestDispatcher()) {
         val db = openDb()
@@ -162,6 +166,7 @@ class PatternRepositoryImplRoomTest {
         }
     }
 
+    /** Удаление отсутствующей операции даёт «не найдено». */
     @Test
     fun deleteOperation_realRoom_missing_returnsNotFoundError() = runTest(UnconfinedTestDispatcher()) {
         val db = openDb()

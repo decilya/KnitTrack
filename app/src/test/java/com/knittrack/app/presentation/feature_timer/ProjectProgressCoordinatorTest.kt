@@ -49,6 +49,7 @@ class ProjectProgressCoordinatorTest {
         )
     )
 
+    /** Список проектов берётся из сервиса. */
     @Test
     fun projects_delegatesToGetAllProjectsService() = runTest {
         val projects = listOf(project(1L), project(2L))
@@ -60,6 +61,7 @@ class ProjectProgressCoordinatorTest {
         assertEquals(projects, (result as Result.Success).data)
     }
 
+    /** Успешный переход возвращает номер ряда. */
     @Test
     fun markNext_success_returnsRowNumber() = runTest {
         coEvery { markNextRowUseCase(any()) } returns Result.Success(RowNumber.create(5))
@@ -71,6 +73,7 @@ class ProjectProgressCoordinatorTest {
         coVerify(exactly = 1) { markNextRowUseCase(any()) }
     }
 
+    /** Ошибка перехода к следующему ряду доходит до вызывающего. */
     @Test
     fun markNext_error_propagates() = runTest {
         coEvery { markNextRowUseCase(any()) } returns
@@ -82,6 +85,7 @@ class ProjectProgressCoordinatorTest {
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Обновление петли передаётся сценарию. */
     @Test
     fun updateStitch_delegatesToUseCase() = runTest {
         coEvery { updateStitchUseCase(any()) } returns Result.Success(StitchCount.create(3))
