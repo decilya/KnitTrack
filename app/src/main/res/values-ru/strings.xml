@@ -188,4 +188,5 @@
     <string name="error_project_save">Ошибка сохранения проекта</string>
     <string name="error_project_name_empty">Название проекта не может быть пустым</string>
     <string name="error_category_required">Выберите категорию</string>
+    <string name="open_projects_list">К списку проектов</string>
 </resources>

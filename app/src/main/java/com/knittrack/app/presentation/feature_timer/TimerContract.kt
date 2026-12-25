@@ -72,7 +72,11 @@ object TimerContract {
     }
 
     sealed class Effect {
-        data class ShowError(@androidx.annotation.StringRes val messageResId: Int) : Effect()
+        data class ShowError(@androidx.annotation.StringRes val messageResId: Int) : Effect() {
+            init {
+                require(messageResId != 0) { "messageResId должен быть строковым ресурсом" }
+            }
+        }
         object SessionSaved : Effect()
         object NavigateToProjects : Effect()
     }

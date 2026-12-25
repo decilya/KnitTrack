@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.knittrack.app.R
 import com.knittrack.app.platform.service.TimerForegroundService
@@ -46,7 +47,7 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
     fun startWithoutPermissionRequestsNotificationsAndStartsTimer() {
         showScreen(notificationsGranted = false)
 
-        composeRule.onNodeWithText(startText).performClick()
+        composeRule.onNodeWithText(startText).performScrollTo().performClick()
 
         assertEquals(
             Manifest.permission.POST_NOTIFICATIONS,
@@ -61,7 +62,7 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
     fun startWithPermissionDoesNotRequestAndStartsTimer() {
         showScreen(notificationsGranted = true)
 
-        composeRule.onNodeWithText(startText).performClick()
+        composeRule.onNodeWithText(startText).performScrollTo().performClick()
 
         assertNull(shadowOf(composeRule.activity).lastRequestedPermission)
         assertServiceStarted()
@@ -73,7 +74,7 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
     fun resetStopsServiceWithoutStartingIt() {
         showScreen(notificationsGranted = true)
 
-        composeRule.onNodeWithText(resetText).performClick()
+        composeRule.onNodeWithText(resetText).performScrollTo().performClick()
 
         val app = shadowOf(ApplicationProvider.getApplicationContext<Application>())
         assertNull(app.nextStartedService)

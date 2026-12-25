@@ -187,4 +187,5 @@
     <string name="error_project_save">Failed to save the project</string>
     <string name="error_project_name_empty">Project name cannot be empty</string>
     <string name="error_category_required">Select a category</string>
+    <string name="open_projects_list">Go to projects</string>
 </resources>

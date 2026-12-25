@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_timer
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -83,7 +85,8 @@ fun TimerScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(16.dp),
+        modifier = Modifier.fillMaxSize().systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (state.projects.isNotEmpty()) {
@@ -112,6 +115,9 @@ fun TimerScreen(
                 text = stringResource(R.string.no_projects_available),
                 color = MaterialTheme.colorScheme.error
             )
+            TextButton(onClick = onNavigateToProjects) {
+                Text(stringResource(R.string.open_projects_list))
+            }
         }
 
         Text(

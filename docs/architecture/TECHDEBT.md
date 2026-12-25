@@ -270,7 +270,7 @@
 | TimerViewModel | `handleSelectProject` не сбрасывает `rowCount` при смене проекта | Продуктовое решение: сбрасывать / спрашивать / оставить. Тест `selectProject_setsTargetRowCount` фиксирует текущее поведение |
 | core/common/Result.kt | `Result<T>` без `map`/`fold`/`onError` — риск молчаливого игнорирования `Error` | Добавить комбинаторы; заменить `if (result is Success)` на `fold` |
 | ProjectRepositoryImpl | `@Deprecated updateTotalTime` без `ReplaceWith` и без плана удаления | Добавить `ReplaceWith("updateProjectTotals(..., rows = 0)")`, мигрировать call sites, удалить |
-| TimerContract | `ShowError(messageResId = 0)` — `getString(0)` крашит `Resources.NotFoundException` | `require(messageResId != 0)` в конструкторе |
+| TimerContract | ~~`ShowError(0)`~~ | **Закрыто 25.12.2026:** `require` в эффекте. |
 | AddProjectViewModel | ~~generic/захардкоженные ошибки~~ | **Закрыто 25.12.2026:** строки в ресурсах, `ShowError` показывается (раньше экран его игнорировал). |
 
 ### P3
@@ -281,7 +281,7 @@
 
 | Место | Проблема | План |
 |---|---|---|
-| TimerScreen.kt | «Нет проектов» — только текст ошибки, нет действия «Создать проект» / «К списку» | Добавить кнопку навигации |
+| TimerScreen.kt | ~~«Нет проектов» без действия~~ | **Закрыто 25.12.2026:** кнопка «К списку проектов». |
 | TimerScreen.kt | `formatTime` использует `Locale.US` — неочевидно для RU-локали | `Locale.ROOT` или комментарий, почему US |
 | SessionDao / DailyStat | `getDailyStats` возвращает `com.knittrackk.app.domain.entity.DailyStat` — утечка Domain-модели в Data | Projection-класс в `data/local/`, маппинг в репозитории |
 | TimerViewModelTest | `mockk<Project>` bypasses `init { require(...) }` — ложно-зелёные тесты при будущих правках | Реальный `data class` конструктор в тестах |
