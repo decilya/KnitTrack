@@ -72,7 +72,7 @@
 
 ### Открыто (P2/P3)
 
-- [ ] **P2**: Compose-тест `ProjectsListScreen` (иконка stats на карточке). Инфраструктура есть (`ComposeUiTestBase`), теста пока нет. Тот же класс, что P1-5 у `TimerScreen`.
+- [x] **P2**: Compose-тест `ProjectsListScreen`. **Закрыто 25.12.2026** (`ProjectsListScreenTest`, 5 сценариев).
 - [x] **P2 #24**: `deleteProject` при 0 строк возвращает `NotFoundError`. Контракт изменён осознанно: удаление больше не идемпотентно. Закрыто в этом коммите.
 - [x] **P2 #25**: `addSessionAtomically` — нет проекта → `NotFoundError` (`ProjectNotFoundException`). Строки 161 и 169 `SessionDao` по-прежнему `IllegalStateException` → `DatabaseError`. Закрыто в этом коммите.
 - [x] **P2 #27**: `ProjectsListViewModel.retry` отменяет предыдущий `collect`. `StatsViewModel.retry` отменяет предыдущий `launch` (`getDailyStats` — не Flow). Закрыто в этом коммите.
