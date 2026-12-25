@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +60,8 @@ fun EditOperationDialog(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val isHexValid = colorHex.isBlank() || HEX_PATTERN.matches(colorHex)
+    val isColumnSpanValid = isSpanInputValid(columnSpanText)
+    val isRowSpanValid = isSpanInputValid(rowSpanText)
 
     if (showDeleteConfirm) {
         AlertDialog(
@@ -80,7 +84,7 @@ fun EditOperationDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pattern_editor_edit_operation_title)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.pattern_editor_edit_operation_symbol))
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
@@ -98,6 +102,7 @@ fun EditOperationDialog(
                 OutlinedTextField(
                     value = columnSpanText,
                     onValueChange = { columnSpanText = it },
+                    isError = !isColumnSpanValid,
                     label = { Text(stringResource(R.string.pattern_editor_edit_operation_span)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
@@ -106,6 +111,7 @@ fun EditOperationDialog(
                 OutlinedTextField(
                     value = rowSpanText,
                     onValueChange = { rowSpanText = it },
+                    isError = !isRowSpanValid,
                     label = { Text(stringResource(R.string.pattern_editor_edit_operation_row_span)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
@@ -157,7 +163,7 @@ fun EditOperationDialog(
                     val rowSpan = rowSpanText.toIntOrNull()?.let { Span.createOrNull(it) }
                     onUpdate(selectedSymbolCode, columnSpan, rowSpan, colorHex.ifBlank { null })
                 },
-                enabled = isHexValid
+                enabled = isHexValid && isColumnSpanValid && isRowSpanValid
             ) {
                 Text(stringResource(R.string.pattern_editor_ok))
             }
@@ -169,6 +175,10 @@ fun EditOperationDialog(
         }
     )
 }
+
+/** Пустая строка — «без переопределения»; иначе требуется допустимый [Span]. */
+private fun isSpanInputValid(text: String): Boolean =
+    text.isBlank() || text.toIntOrNull()?.let { Span.createOrNull(it) } != null
 
 private val HEX_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
 
