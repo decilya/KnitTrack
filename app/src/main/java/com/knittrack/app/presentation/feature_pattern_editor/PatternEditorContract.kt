@@ -62,7 +62,7 @@ object PatternEditorContract {
         val editingRow: com.knittrack.app.domain.entity.PatternRow? = null,
         val isLegendEditorOpen: Boolean = false,
         val showLegendAddButton: Boolean = true,
-        val showEditTutorial: Boolean = true,
+        val showEditTutorial: Boolean = false,
         val tutorialManuallyRequested: Boolean = false
     )
 

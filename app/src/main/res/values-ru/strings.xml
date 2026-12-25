@@ -119,7 +119,7 @@
     <string name="pattern_row_label_format">Ряд схемы: %1$d</string>
     <string name="pattern_row_mark_error">Не удалось отметить ряд схемы</string>
     <string name="pattern_editor_legend_title">Легенда</string>
-    <string name="pattern_editor_legend_open">Открыть легенду</string>
+    <string name="pattern_editor_legend_open">Легенда</string>
     <string name="pattern_editor_legend_add">Добавить символ</string>
     <string name="pattern_editor_legend_system">Системные символы</string>
     <string name="pattern_editor_legend_custom">Кастомные символы</string>
@@ -163,11 +163,10 @@
     <string name="error_system_symbol_delete">Нельзя удалить системный символ</string>
     <string name="error_unknown">Неизвестная ошибка</string>
     <string name="error_unsupported_language">Неподдерживаемый язык</string>
-    <string name="pattern_editor_tutorial_open">Показать обучение</string>
+    <string name="pattern_editor_tutorial_open">Повторить обучение</string>
     <string name="stitch_counter_label">Петель в ряду: %1$d</string>
 
     <!-- Export / Reorder / Stitch actions -->
-    <string name="export_action">Экспорт</string>
     <string name="export_success">Файл сохранён</string>
     <string name="export_failed">Ошибка экспорта</string>
     <string name="export_open_failed">Не удалось открыть файл</string>
@@ -193,4 +192,5 @@
     <string name="pattern_editor_redo">Повторить</string>
     <string name="pattern_editor_operations_open">Список операций</string>
     <string name="pattern_editor_operations_item">Петля %1$d: %2$s</string>
+    <string name="pattern_editor_more">Ещё</string>
 </resources>

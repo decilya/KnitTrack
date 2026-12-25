@@ -42,7 +42,8 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
                 R.string.pattern_editor_create_title,
                 R.string.pattern_editor_undo,
                 R.string.pattern_editor_add_error,
-                R.string.export_action,
+                R.string.pattern_editor_more,
+                R.string.pattern_editor_tutorial_open,
                 R.string.pattern_editor_legend_open,
                 R.string.export_svg,
                 R.string.export_pdf
@@ -92,24 +93,40 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         assertEquals(text(R.string.pattern_editor_add_error), ShadowToast.getTextOfLatestToast())
     }
 
-    /** Пункты экспорта локализованы. */
+    /** Меню «Ещё»: экспорт, легенда и повтор туториала. */
     @Test
-    fun exportMenuUsesLocalizedLabels() {
+    fun overflowMenuListsSecondaryActions() {
         showScreen()
 
-        composeRule.onNodeWithContentDescription(text(R.string.export_action)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.pattern_editor_more)).performClick()
 
-        composeRule.onNodeWithText(text(R.string.export_svg)).assertExists()
-        composeRule.onNodeWithText(text(R.string.export_pdf)).assertExists()
+        listOf(
+            R.string.export_svg,
+            R.string.export_pdf,
+            R.string.pattern_editor_legend_open,
+            R.string.pattern_editor_tutorial_open
+        ).forEach { composeRule.onNodeWithText(text(it)).assertExists() }
     }
 
-    /** Кнопка легенды отправляет [PatternEditorContract.Intent.OpenLegendEditor]. */
+    /** Пункт легенды отправляет [PatternEditorContract.Intent.OpenLegendEditor]. */
     @Test
-    fun legendButtonSendsIntent() {
+    fun legendMenuItemSendsIntent() {
         showScreen()
 
-        composeRule.onNodeWithContentDescription(text(R.string.pattern_editor_legend_open)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.pattern_editor_more)).performClick()
+        composeRule.onNodeWithText(text(R.string.pattern_editor_legend_open)).performClick()
 
         verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.OpenLegendEditor) }
+    }
+
+    /** «Повторить туториал» отправляет [PatternEditorContract.Intent.ShowEditTutorial]. */
+    @Test
+    fun repeatTutorialMenuItemSendsIntent() {
+        showScreen()
+
+        composeRule.onNodeWithContentDescription(text(R.string.pattern_editor_more)).performClick()
+        composeRule.onNodeWithText(text(R.string.pattern_editor_tutorial_open)).performClick()
+
+        verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.ShowEditTutorial) }
     }
 }

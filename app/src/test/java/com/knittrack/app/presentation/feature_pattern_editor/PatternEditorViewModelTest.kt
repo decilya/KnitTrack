@@ -249,6 +249,12 @@ class PatternEditorViewModelTest : PatternEditorViewModelTestBase() {
         assertEquals(PatternId.create(1L), vm.state.value.data.currentPatternId)
     }
 
+    /** Пока флаг из DataStore не прочитан, туториал не мигает на экране. */
+    @Test
+    fun tutorialIsHiddenUntilFlagIsRead() {
+        assertFalse(PatternEditorContract.State().ui.showEditTutorial)
+    }
+
     /**
      * Проверяет, что ShowEditTutorial открывает диалог вручную, даже если
      * editTutorialShownFlow = true (пользователь уже видел туториал).

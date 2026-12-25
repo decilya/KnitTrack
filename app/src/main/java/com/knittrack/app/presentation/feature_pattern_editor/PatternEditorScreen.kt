@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdsClick
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Help
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.filled.Share
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +68,6 @@ fun PatternEditorScreen(
         )
     }
 
-    var exportMenuExpanded by remember { mutableStateOf(false) }
     val svgLauncher = rememberExportLauncher("image/svg+xml") { viewModel.onIntent(Intent.ExportSvg(it)) }
     val pdfLauncher = rememberExportLauncher("application/pdf") { viewModel.onIntent(Intent.ExportPdf(it)) }
     PatternEditorEffects(viewModel.effect)
@@ -111,37 +107,6 @@ fun PatternEditorScreen(
                     }
                 },
                 actions = {
-                    Box {
-                        IconButton(onClick = { exportMenuExpanded = true }) {
-                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.export_action))
-                        }
-                        DropdownMenu(
-                            expanded = exportMenuExpanded,
-                            onDismissRequest = { exportMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.export_svg)) },
-                                onClick = {
-                                    exportMenuExpanded = false
-                                    pattern?.let { p -> svgLauncher.launch("pattern_${p.id.value}.svg") }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.export_pdf)) },
-                                onClick = {
-                                    exportMenuExpanded = false
-                                    pattern?.let { p -> pdfLauncher.launch("pattern_${p.id.value}.pdf") }
-                                }
-                            )
-                        }
-                    }
-
-                    IconButton(onClick = { viewModel.onIntent(Intent.ShowEditTutorial) }) {
-                        Icon(
-                            imageVector = Icons.Default.Help,
-                            contentDescription = stringResource(R.string.pattern_editor_tutorial_open)
-                        )
-                    }
                     pattern?.let { OperationListAction(it.content, viewModel::onIntent) }
                     HistoryActions(state.data, viewModel::onIntent)
                     IconButton(onClick = { viewModel.onIntent(Intent.ToggleMode) }) {
@@ -160,14 +125,11 @@ fun PatternEditorScreen(
                             )
                         )
                     }
-                    // 7f-D-7: открывает LegendEditorSheet (управление легендой).
-                    // Иконка Palette — стандарт для «справочника символов» (M3).
-                    IconButton(onClick = { viewModel.onIntent(Intent.OpenLegendEditor) }) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = stringResource(R.string.pattern_editor_legend_open)
-                        )
-                    }
+                    EditorOverflowMenu(
+                        onExportSvg = { pattern?.let { p -> svgLauncher.launch("pattern_${p.id.value}.svg") } },
+                        onExportPdf = { pattern?.let { p -> pdfLauncher.launch("pattern_${p.id.value}.pdf") } },
+                        onIntent = viewModel::onIntent
+                    )
                 }
             )
         }

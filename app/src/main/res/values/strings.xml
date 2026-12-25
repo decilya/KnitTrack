@@ -118,9 +118,9 @@
     <string name="pattern_editor_delete_error">Failed to delete</string>
     <string name="pattern_editor_tutorial_title">Quick tip</string>
     <string name="pattern_editor_tutorial_message">Long-press a cell to edit an operation, or a row chip to edit the row.</string>
-    <string name="pattern_editor_tutorial_open">Show tutorial</string>
+    <string name="pattern_editor_tutorial_open">Repeat tutorial</string>
     <string name="pattern_editor_legend_title">Legend</string>
-    <string name="pattern_editor_legend_open">Open legend</string>
+    <string name="pattern_editor_legend_open">Legend</string>
     <string name="pattern_editor_legend_add">Add symbol</string>
     <string name="pattern_editor_legend_system">System symbols</string>
     <string name="pattern_editor_legend_custom">Custom symbols</string>
@@ -166,7 +166,6 @@
     <string name="error_unknown">Unknown error</string>
 
     <!-- Export / Reorder / Stitch actions -->
-    <string name="export_action">Export</string>
     <string name="export_success">File saved</string>
     <string name="export_failed">Export failed</string>
     <string name="export_open_failed">Failed to open file</string>
@@ -192,4 +191,5 @@
     <string name="pattern_editor_redo">Redo</string>
     <string name="pattern_editor_operations_open">List of operations</string>
     <string name="pattern_editor_operations_item">Stitch %1$d: %2$s</string>
+    <string name="pattern_editor_more">More options</string>
 </resources>
