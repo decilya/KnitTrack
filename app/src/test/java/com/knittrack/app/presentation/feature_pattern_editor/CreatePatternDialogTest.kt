@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
 import com.knittrack.app.presentation.ComposeUiTestBase
+import com.knittrack.app.presentation.common.labelRes
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -42,6 +43,20 @@ class CreatePatternDialogTest : ComposeUiTestBase() {
     /** Текст ошибки можно прокрутить в видимую область даже на малом экране. */
     private fun assertErrorShown() {
         composeRule.onNodeWithText(errorText).performScrollTo().assertIsDisplayed()
+    }
+
+    /** Техники и направления подписаны локализованно, а не именами enum. */
+    @Test
+    fun optionsUseLocalizedLabels() {
+        var labels = emptyList<String>()
+        composeRule.setContent {
+            labels = Technique.entries.map { stringResource(it.labelRes) } +
+                PatternDirection.entries.map { stringResource(it.labelRes) }
+            CreatePatternDialog(onDismiss = {}, onCreate = {})
+        }
+
+        labels.forEach { composeRule.onNodeWithText(it).assertExists() }
+        composeRule.onNodeWithText("CROSS_STITCH").assertDoesNotExist()
     }
 
     /** Пустое имя: показывается ошибка, `onCreate` не вызывается. */

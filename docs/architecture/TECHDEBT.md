@@ -108,7 +108,7 @@
 
 - [ ] **P3**: `getPatternById` грузит operations всех рядов. Отложенная загрузка видимых рядов — P3.
 - [ ] **P3**: `getPatternById` мапит `PatternRowEntity` дважды (`attachOperations` и `PatternEntity.toDomain`). Оптимизация: передать уже собранные ряды в `toDomain`.
-- [ ] **P3**: подписи техники и направления в диалоге создания схемы — `enum.name`. Локализация отдельно.
+- [x] **P3**: подписи техники, направления и категории (диалог схемы, создание проекта) локализованы (`EnumLabels.kt`), в EN-ресурсах убраны русские строки. **Закрыто 25.12.2026.**
 - [x] **P3**: `CreatePatternDialog` без compose-теста. **Закрыт 19.12.2026** (`CreatePatternDialogTest`, 3 теста).
 - [ ] **P3**: одинаковые `PatternName` разрешены.
 - [ ] **P3**: после создания схемы маршрут остаётся `pattern_editor_new`. Позже `navigate("pattern_editor/{id}")` с `popUpTo(pattern_editor_new) { inclusive = true }`.

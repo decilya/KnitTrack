@@ -174,4 +174,11 @@
     <string name="reorder_action">Переместить</string>
     <string name="decrease_stitch">Убавить петлю</string>
     <string name="increase_stitch">Добавить петлю</string>
+    <string name="technique_knitting">Вязание спицами</string>
+    <string name="technique_crochet">Вязание крючком</string>
+    <string name="technique_cross_stitch">Вышивка крестом</string>
+    <string name="technique_beading">Бисероплетение</string>
+    <string name="direction_ltr">Слева направо</string>
+    <string name="direction_rtl">Справа налево</string>
+    <string name="direction_alternating">Чередование рядов</string>
 </resources>

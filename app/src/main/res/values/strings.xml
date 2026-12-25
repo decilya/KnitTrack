@@ -44,8 +44,8 @@
     <string name="next_pattern_row_content_description">Mark next pattern row</string>
     <string name="pattern_row_label_format">Pattern row: %1$d</string>
     <string name="pattern_row_mark_error">Failed to mark pattern row</string>
-    <string name="pattern_editor_load_error">Не удалось загрузить схему</string>
-    <string name="pattern_editor_add_error">Не удалось добавить операцию</string>
+    <string name="pattern_editor_load_error">Failed to load the pattern</string>
+    <string name="pattern_editor_add_error">Failed to add the operation</string>
     <string name="pattern_editor_title">Pattern editor</string>
     <string name="pattern_editor_open">Open pattern editor</string>
     <string name="pattern_editor_back">Back</string>
@@ -173,4 +173,11 @@
     <string name="reorder_action">Reorder</string>
     <string name="decrease_stitch">Decrease stitch</string>
     <string name="increase_stitch">Increase stitch</string>
+    <string name="technique_knitting">Knitting</string>
+    <string name="technique_crochet">Crochet</string>
+    <string name="technique_cross_stitch">Cross stitch</string>
+    <string name="technique_beading">Beading</string>
+    <string name="direction_ltr">Left to right</string>
+    <string name="direction_rtl">Right to left</string>
+    <string name="direction_alternating">Alternating rows</string>
 </resources>

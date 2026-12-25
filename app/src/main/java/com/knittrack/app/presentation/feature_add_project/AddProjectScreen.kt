@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.knittrack.app.presentation.common.labelRes
 import com.knittrack.app.R
 import kotlinx.coroutines.flow.collectLatest
 
@@ -73,7 +74,7 @@ fun AddProjectScreen(
                 onExpandedChange = { expanded = !expanded }
             ) {
                 OutlinedTextField(
-                    value = state.selectedCategory?.name ?: "",
+                    value = state.selectedCategory?.let { stringResource(it.labelRes) }.orEmpty(),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.category)) },
@@ -90,7 +91,7 @@ fun AddProjectScreen(
                 ) {
                     state.categories.forEach { category ->
                         DropdownMenuItem(
-                            text = { Text(category.name) },
+                            text = { Text(stringResource(category.labelRes)) },
                             onClick = {
                                 viewModel.onIntent(AddProjectContract.Intent.SelectCategory(category))
                                 expanded = false

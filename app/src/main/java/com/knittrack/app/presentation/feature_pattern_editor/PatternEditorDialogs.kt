@@ -39,6 +39,7 @@ import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.CreatePatternParams
+import com.knittrack.app.presentation.common.labelRes
 
 internal data class PendingCell(
     val rowId: PatternRowId,
@@ -100,13 +101,13 @@ internal fun CreatePatternDialog(
                 Technique.entries.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = technique == item, onClick = { technique = item })
-                        Text(item.name)
+                        Text(stringResource(item.labelRes))
                     }
                 }
                 PatternDirection.entries.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = direction == item, onClick = { direction = item })
-                        Text(item.name)
+                        Text(stringResource(item.labelRes))
                     }
                 }
                 if (error) Text(stringResource(R.string.pattern_editor_create_error))
