@@ -176,17 +176,11 @@
 
 ### Шаг 7f-A — открытые P2
 
-- [ ] `ProgressService.markNextRow` = 3x `getPatternById` на клик:
-  `MarkNextRowUseCase` (1) + `markNextRow.selectNextRow` (1) + `markRow` (1).
-  Оптимизация — переделать `markRow` и `markNextRow` на `pattern` параметр
-  (7g), не половину в 7f-A.
+- [x] Тройная загрузка схемы на клик: `RowMarkService.markRow` принимает загруженный `Pattern`. **Закрыто 25.12.2026.**
 
 ### Шаг 7e — открытые P2
 
-- [ ] `MarkRowUseCase` дублирует `getPatternById` с `ProgressService.markRow`:
-  `Pattern` загружается дважды (2 SQL-запроса на одну отметку ряда).
-  Оптимизация — переделать `ProgressService.markRow(projectId, rowId)` (внутренняя
-  загрузка) и убрать двойной вызов.
+- [x] Двойная загрузка схемы в `MarkRowUseCase`. **Закрыто 25.12.2026.** (Сам UseCase из UI не вызывается — вопрос в OPEN-QUESTIONS.)
 
 ### Шаг 7d — открытые P2
 

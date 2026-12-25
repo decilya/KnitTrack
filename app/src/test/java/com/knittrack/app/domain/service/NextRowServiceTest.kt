@@ -77,7 +77,7 @@ class NextRowServiceTest {
         val p = project(currentPatternRowId = null)
         coEvery { patternRepository.getPatternById(any()) } returns
             Result.Success(pattern(listOf(firstRow)))
-        coEvery { rowMarkService.markRow(any(), any()) } returns Result.Success(MarkResult.Added)
+        coEvery { rowMarkService.markRow(any(), any(), any()) } returns Result.Success(MarkResult.Added)
 
         val result = service.markNextRow(p)
 
@@ -96,7 +96,7 @@ class NextRowServiceTest {
         val p = project(currentPatternRowId = r2.id)
         coEvery { patternRepository.getPatternById(any()) } returns
             Result.Success(pattern(listOf(r1, r2, r3)))
-        coEvery { rowMarkService.markRow(any(), any()) } returns Result.Success(MarkResult.Added)
+        coEvery { rowMarkService.markRow(any(), any(), any()) } returns Result.Success(MarkResult.Added)
 
         val result = service.markNextRow(p)
 

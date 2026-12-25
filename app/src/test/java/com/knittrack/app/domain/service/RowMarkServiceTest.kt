@@ -18,7 +18,6 @@ import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.model.MarkResult
-import com.knittrack.app.domain.repository.PatternRepository
 import com.knittrack.app.domain.repository.ProjectRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -36,9 +35,8 @@ import org.junit.Test
  */
 class RowMarkServiceTest {
 
-    private val patternRepository: PatternRepository = mockk()
     private val projectRepository: ProjectRepository = mockk()
-    private val service = RowMarkService(patternRepository, projectRepository)
+    private val service = RowMarkService(projectRepository)
 
     private fun project(
         patternId: PatternId? = PatternId.create(1L),
@@ -74,10 +72,9 @@ class RowMarkServiceTest {
     fun markRow_success_added_callsUpdateProjectProgress() = runTest {
         val p = project()
         val r = row(1L)
-        coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern(listOf(r)))
         coEvery { projectRepository.updateProjectProgress(any(), any(), any()) } returns Result.Success(Unit)
 
-        val result = service.markRow(p, r)
+        val result = service.markRow(p, pattern(listOf(r)), r)
 
         assertTrue(result is Result.Success)
         assertEquals(MarkResult.Added, (result as Result.Success).data)
@@ -89,7 +86,7 @@ class RowMarkServiceTest {
         val p = project(currentPatternRowId = PatternRowId.create(1L))
         val r = row(1L)
 
-        val result = service.markRow(p, r)
+        val result = service.markRow(p, pattern(listOf(r)), r)
 
         assertTrue(result is Result.Success)
         assertEquals(MarkResult.AlreadyExists, (result as Result.Success).data)
@@ -101,7 +98,7 @@ class RowMarkServiceTest {
         val p = project(patternId = null)
         val r = row(1L)
 
-        val result = service.markRow(p, r)
+        val result = service.markRow(p, pattern(listOf(r)), r)
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
@@ -111,35 +108,32 @@ class RowMarkServiceTest {
     fun markRow_rowNotInPattern_returnsValidationError() = runTest {
         val p = project()
         val r = row(1L)
-        coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern(emptyList()))
 
-        val result = service.markRow(p, r)
+        val result = service.markRow(p, pattern(emptyList()), r)
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
     }
 
+    /** Ряд из чужой схемы не отмечается. */
     @Test
-    fun markRow_patternRepositoryError_propagates() = runTest {
-        val p = project()
+    fun markRow_foreignPattern_returnsValidationError() = runTest {
+        val p = project(patternId = PatternId.create(2L))
         val r = row(1L)
-        coEvery { patternRepository.getPatternById(any()) } returns Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "нет"))
 
-        val result = service.markRow(p, r)
+        val result = service.markRow(p, pattern(listOf(r)), r)
 
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.NotFoundError)
+        assertEquals(ErrorCode.ROW_NOT_IN_SCHEMA, ((result as Result.Error).error as AppError.ValidationError).code)
     }
 
     @Test
     fun markRow_updateProjectProgressError_propagates() = runTest {
         val p = project()
         val r = row(1L)
-        coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern(listOf(r)))
         coEvery { projectRepository.updateProjectProgress(any(), any(), any()) } returns
             Result.Error(AppError.DatabaseError(RuntimeException("db")))
 
-        val result = service.markRow(p, r)
+        val result = service.markRow(p, pattern(listOf(r)), r)
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.DatabaseError)

@@ -56,7 +56,7 @@ class NextRowService @Inject constructor(
     /**
      * Загружает [Pattern] и выбирает следующий ряд для [project].
      */
-    private suspend fun selectNextRow(project: Project): Result<PatternRow> {
+    private suspend fun selectNextRow(project: Project): Result<NextRow> {
         val patternId = project.patternId
             ?: return Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
 
@@ -69,11 +69,14 @@ class NextRowService @Inject constructor(
     /**
      * Выбирает «следующий» ряд из непустого [pattern].
      */
-    private fun pickNextRow(project: Project, pattern: Pattern): Result<PatternRow> {
+    private fun pickNextRow(project: Project, pattern: Pattern): Result<NextRow> {
         if (pattern.rows.isEmpty()) {
             return Result.Error(AppError.ValidationError(ErrorCode.SCHEMA_EMPTY))
         }
-        return pickFromNonEmpty(project, pattern)
+        return when (val row = pickFromNonEmpty(project, pattern)) {
+            is Result.Error -> row
+            is Result.Success -> Result.Success(NextRow(pattern, row.data))
+        }
     }
 
     /**
@@ -109,10 +112,13 @@ class NextRowService @Inject constructor(
      *
      * `AlreadyExists` не провepяется: следующий ряд по определению не текущий.
      */
-    private suspend fun markSelectedRow(project: Project, row: PatternRow): Result<RowNumber> {
-        return when (val markResult = rowMarkService.markRow(project, row)) {
+    private suspend fun markSelectedRow(project: Project, next: NextRow): Result<RowNumber> {
+        return when (val markResult = rowMarkService.markRow(project, next.pattern, next.row)) {
             is Result.Error -> markResult
-            is Result.Success -> Result.Success(row.rowNumber)
+            is Result.Success -> Result.Success(next.row.rowNumber)
         }
     }
+
+    /** Выбранный ряд вместе со схемой, из которой он взят: схема загружается один раз. */
+    private data class NextRow(val pattern: Pattern, val row: PatternRow)
 }

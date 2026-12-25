@@ -10,7 +10,6 @@ import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.model.MarkResult
-import com.knittrack.app.domain.repository.PatternRepository
 import com.knittrack.app.domain.repository.ProjectRepository
 import javax.inject.Inject
 
@@ -31,7 +30,6 @@ import javax.inject.Inject
  * @property projectRepository Запись прогресса (updateProjectProgress).
  */
 class RowMarkService @Inject constructor(
-    private val patternRepository: PatternRepository,
     private val projectRepository: ProjectRepository
 ) {
 
@@ -44,51 +42,26 @@ class RowMarkService @Inject constructor(
      *   [Result.Error] с [AppError.ValidationError] если у проекта нет схемы,
      *   ряд не принадлежит схеме, или [AppError.DatabaseError] при сбое БД.
      */
-    suspend fun markRow(project: Project, row: PatternRow): Result<MarkResult> {
+    suspend fun markRow(project: Project, pattern: Pattern, row: PatternRow): Result<MarkResult> {
         return when (val markResult = project.markRow(row)) {
             is Result.Error -> markResult
             is Result.Success -> when (markResult.data) {
                 is MarkResult.AlreadyExists -> markResult
-                is MarkResult.Added -> addRow(project, row)
+                is MarkResult.Added -> addRow(project, pattern, row)
             }
         }
     }
 
-    /**
-     * Загружает Pattern по patternId проекта и проверяет membership [row].
-     */
-    private suspend fun addRow(project: Project, row: PatternRow): Result<MarkResult> {
-        val patternId = project.patternId
-            ?: return Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
-
-        return when (val patternResult = patternRepository.getPatternById(patternId)) {
-            is Result.Error -> patternResult
-            is Result.Success -> validateMembership(patternResult.data, row, project.id)
+    private suspend fun addRow(project: Project, pattern: Pattern, row: PatternRow): Result<MarkResult> {
+        return when {
+            project.patternId == null ->
+                Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
+            pattern.id != project.patternId || pattern.rows.none { it.id == row.id } ->
+                Result.Error(AppError.ValidationError(ErrorCode.ROW_NOT_IN_SCHEMA))
+            else -> updateProgress(project.id, row)
         }
     }
 
-    /**
-     * Проверяет, что [row] принадлежит [pattern]. Иначе — ValidationError.
-     */
-    private suspend fun validateMembership(
-        pattern: Pattern,
-        row: PatternRow,
-        projectId: ProjectId
-    ): Result<MarkResult> {
-        return if (pattern.rows.none { it.id == row.id }) {
-            Result.Error(AppError.ValidationError(ErrorCode.ROW_NOT_IN_SCHEMA))
-        } else {
-            updateProgress(projectId, row)
-        }
-    }
-
-    /**
-     * Пишет прогресс в БД: currentPatternRowId = row.id,
-     * currentRowNumber = row.rowNumber, currentStitch = 0.
-     *
-     * `currentStitch = 0` — потому что подсчёт петель per-stitch пока
-     * не реализован (P3: per-stitch tracking в 7f-D+).
-     */
     private suspend fun updateProgress(projectId: ProjectId, row: PatternRow): Result<MarkResult> {
         return when (val updateResult = projectRepository.updateProjectProgress(
             projectId = projectId,

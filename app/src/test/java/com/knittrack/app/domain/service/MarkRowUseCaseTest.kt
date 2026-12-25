@@ -81,13 +81,13 @@ class MarkRowUseCaseTest : BaseTest() {
     fun executeReturnsAddedWhenAllAggregatesFound() = runTest {
         coEvery { projectRepository.getProjectById(ProjectId.create(1L)) } returns Result.Success(project())
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
-        coEvery { rowMarkService.markRow(any(), any()) } returns Result.Success(MarkResult.Added)
+        coEvery { rowMarkService.markRow(any(), any(), any()) } returns Result.Success(MarkResult.Added)
 
         val result = useCase(params())
 
         assertTrue(result is Result.Success)
         assertEquals(MarkResult.Added, (result as Result.Success).data)
-        coVerify { rowMarkService.markRow(any(), any()) }
+        coVerify { rowMarkService.markRow(any(), any(), any()) }
     }
 
     /**
@@ -97,7 +97,7 @@ class MarkRowUseCaseTest : BaseTest() {
     fun executeReturnsAlreadyExistsFromProgressService() = runTest {
         coEvery { projectRepository.getProjectById(ProjectId.create(1L)) } returns Result.Success(project())
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
-        coEvery { rowMarkService.markRow(any(), any()) } returns
+        coEvery { rowMarkService.markRow(any(), any(), any()) } returns
             Result.Success(MarkResult.AlreadyExists)
 
         val result = useCase(params())
@@ -170,7 +170,7 @@ class MarkRowUseCaseTest : BaseTest() {
     fun executeReturnsProgressServiceError() = runTest {
         coEvery { projectRepository.getProjectById(ProjectId.create(1L)) } returns Result.Success(project())
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
-        coEvery { rowMarkService.markRow(any(), any()) } returns
+        coEvery { rowMarkService.markRow(any(), any(), any()) } returns
             Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "чужой ряд"))
 
         val result = useCase(params())

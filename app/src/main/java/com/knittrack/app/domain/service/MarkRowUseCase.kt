@@ -80,6 +80,6 @@ class MarkRowUseCase @Inject constructor(
             ?: return Result.Error(
                 AppError.ValidationError(ErrorCode.PATTERN_ROW_NOT_FOUND_IN_SCHEMA, "id=${params.rowId.value}")
             )
-        return rowMarkService.markRow(project, row)
+        return rowMarkService.markRow(project, pattern, row)
     }
 }
