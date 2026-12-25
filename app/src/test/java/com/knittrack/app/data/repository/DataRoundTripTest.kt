@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.data.local.DatabaseCallback
@@ -192,9 +193,11 @@ class DataRoundTripTest {
             val localPattern = Pattern(
                 id = PatternId.create(77L),
                 name = PatternName.create("Локальная"),
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
+                reading = PatternReading(
+                    technique = Technique.KNITTING,
+                    direction = PatternDirection.LTR,
+                    isReversible = false
+                )
             )
             dest.patternDao().insertPattern(localPattern.toEntity())
             val localRow = PatternRow(
@@ -339,9 +342,11 @@ class DataRoundTripTest {
     private fun scheme() = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        )
     )
 
     private fun firstRow() = PatternRow(

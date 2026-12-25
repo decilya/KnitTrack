@@ -86,8 +86,8 @@ fun LegendEditorSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
     // Делим легенду на системные и кастомные (по SymbolCategory).
-    val systemSymbols = pattern.legend.filter { it.category == SymbolCategory.STANDARD }
-    val customSymbols = pattern.legend.filter { it.category == SymbolCategory.CUSTOM }
+    val systemSymbols = pattern.content.legend.filter { it.category == SymbolCategory.STANDARD }
+    val customSymbols = pattern.content.legend.filter { it.category == SymbolCategory.CUSTOM }
 
     // Состояние диалога «Добавить символ».
     var showAddDialog by remember { mutableStateOf(false) }

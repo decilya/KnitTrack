@@ -196,7 +196,7 @@ fun PatternEditorScreen(
                     Text(stringResource(R.string.pattern_editor_create))
                 }
             }
-            pattern.rows.isEmpty() -> Text(
+            pattern.content.rows.isEmpty() -> Text(
                 text = stringResource(R.string.pattern_editor_no_rows),
                 modifier = Modifier.padding(padding)
             )
@@ -207,7 +207,7 @@ fun PatternEditorScreen(
                     onIntent = viewModel::onIntent,
                     onCellTap = { rowId, column -> pendingCell = PendingCell(rowId, column) },
                     onCellLongPress = { rowId, column ->
-                        val row = pattern.rows.find { it.id == rowId }
+                        val row = pattern.content.rows.find { it.id == rowId }
                         val op = row?.operations?.find { it.columnStart == column }
                         when {
                             op != null -> viewModel.onIntent(Intent.EditOperation(op))
@@ -232,7 +232,7 @@ fun PatternEditorScreen(
     if (opToEdit != null && pattern != null) {
         EditOperationDialog(
             operation = opToEdit,
-            legend = pattern.legend,
+            legend = pattern.content.legend,
             onDismiss = { viewModel.onIntent(Intent.DismissEditor) },
             onUpdate = { code, columnSpan, rowSpan, color ->
                 viewModel.onIntent(Intent.UpdateOperation(opToEdit, code, columnSpan, color, rowSpan))
@@ -270,7 +270,7 @@ fun PatternEditorScreen(
     }
 
     val cell = pendingCell
-    val legend = pattern?.legend
+    val legend = pattern?.content?.legend
     if (cell != null && legend != null) {
         SymbolPickerBottomSheet(
             cell = cell,

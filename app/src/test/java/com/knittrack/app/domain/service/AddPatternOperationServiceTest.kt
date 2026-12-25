@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
@@ -61,12 +63,16 @@ class AddPatternOperationServiceTest {
     ): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        legend = legend,
-        rows = rows,
-        repeats = repeats
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            legend = legend,
+            rows = rows,
+            repeats = repeats
+        )
     )
 
     private fun params(

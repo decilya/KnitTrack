@@ -49,7 +49,7 @@ class UpdatePatternOperationService @Inject constructor(
         pattern: Pattern,
         params: UpdatePatternOperationParams
     ): Result<PatternOperation> {
-        val legendSymbol = pattern.legend.firstOrNull { it.code == params.symbol.code }
+        val legendSymbol = pattern.content.legend.firstOrNull { it.code == params.symbol.code }
         return when (val validation = validateOperation(legendSymbol, params)) {
             is Result.Error -> validation
             is Result.Success -> persistUpdate(params, validation.data)

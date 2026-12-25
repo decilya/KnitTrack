@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternDirection
@@ -39,11 +41,15 @@ class PatternEditorContextResolverTest {
     private fun createPattern() = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Test"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        legend = setOf(createSymbol()),
-        rows = listOf(PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(1)))
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            legend = setOf(createSymbol()),
+            rows = listOf(PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(1)))
+        )
     )
 
     private fun createValidState(): PatternEditorContract.State {

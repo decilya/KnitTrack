@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import androidx.compose.ui.graphics.Color
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
@@ -44,11 +46,15 @@ class PatternEditorCanvasHelpersTest {
     private fun pattern(rows: List<PatternRow>): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        legend = setOf(symbol),
-        rows = rows
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            legend = setOf(symbol),
+            rows = rows
+        )
     )
 
     private fun row(id: Long, number: Int, ops: List<PatternOperation>) =

@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
@@ -36,9 +37,11 @@ class ExportPatternPdfUseCaseTest {
     private fun stubPattern(): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Test"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        )
     )
 
     /** Result.Success из exporter'а пробрасывается без изменений. */

@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Pattern
@@ -24,10 +26,14 @@ class DeletePatternRowServiceTest {
     private fun pattern(): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        rows = listOf(PatternRow(PatternRowId.create(10L), RowNumber.ONE))
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            rows = listOf(PatternRow(PatternRowId.create(10L), RowNumber.ONE))
+        )
     )
 
     @Test

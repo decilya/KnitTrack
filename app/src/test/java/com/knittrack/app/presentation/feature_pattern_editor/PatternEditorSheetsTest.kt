@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,10 +39,14 @@ class PatternEditorSheetsTest : ComposeUiTestBase() {
     private val pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        legend = setOf(custom)
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            legend = setOf(custom)
+        )
     )
 
     private fun text(id: Int) = strings.getValue(id)

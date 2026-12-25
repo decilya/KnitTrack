@@ -74,7 +74,7 @@ class PatternRepositoryImpl @Inject constructor(
                         rows = emptyList(),
                         legend = legend,
                         repeats = repeats.map { it.toDomain() }
-                    ).copy(rows = attached.data)
+                    ).let { it.copy(content = it.content.copy(rows = attached.data)) }
                 )
             }
         } else {

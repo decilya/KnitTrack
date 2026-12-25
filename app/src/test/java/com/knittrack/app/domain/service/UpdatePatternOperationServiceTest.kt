@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
@@ -44,11 +46,15 @@ class UpdatePatternOperationServiceTest {
     private fun pattern(legend: Set<Symbol> = setOf(symbol())): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        legend = legend,
-        rows = listOf(PatternRow(PatternRowId.create(10L), RowNumber.ONE))
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            legend = legend,
+            rows = listOf(PatternRow(PatternRowId.create(10L), RowNumber.ONE))
+        )
     )
 
     private fun params(

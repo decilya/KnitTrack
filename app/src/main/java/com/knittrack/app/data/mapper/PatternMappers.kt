@@ -1,5 +1,8 @@
 package com.knittrack.app.data.mapper
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternBackground
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.model.PatternSummary
 import com.knittrack.app.data.local.entity.PatternEntity
 import com.knittrack.app.data.local.entity.PatternRowEntity
@@ -34,16 +37,22 @@ fun PatternEntity.toDomain(
 ): Pattern = Pattern(
     id = PatternId.createOrDefault(id),
     name = PatternName.createOrDefault(name),
-    technique = Technique.fromNameOrDefault(technique),
-    direction = PatternDirection.fromNameOrDefault(direction),
-    isReversible = isReversible,
-    backgroundImageUri = backgroundImageUri,
-    imageOffsetX = imageOffsetX,
-    imageOffsetY = imageOffsetY,
-    imageScale = imageScale,
-    legend = legend,
-    rows = rows.map { it.toDomain() },
-    repeats = repeats,
+    reading = PatternReading(
+        technique = Technique.fromNameOrDefault(technique),
+        direction = PatternDirection.fromNameOrDefault(direction),
+        isReversible = isReversible
+    ),
+    background = PatternBackground(
+        imageUri = backgroundImageUri,
+        offsetX = imageOffsetX,
+        offsetY = imageOffsetY,
+        scale = imageScale
+    ),
+    content = PatternContent(
+        legend = legend,
+        rows = rows.map { it.toDomain() },
+        repeats = repeats
+    ),
     uuid = PatternUuid.createOrNull(uuid)
 )
 
@@ -68,13 +77,13 @@ fun PatternRowEntity.toDomain(): PatternRow = PatternRow(
 fun Pattern.toEntity(): PatternEntity = PatternEntity(
     id = id.value,
     name = name.value,
-    technique = technique.name,
-    direction = direction.name,
-    isReversible = isReversible,
-    backgroundImageUri = backgroundImageUri,
-    imageOffsetX = imageOffsetX,
-    imageOffsetY = imageOffsetY,
-    imageScale = imageScale,
+    technique = reading.technique.name,
+    direction = reading.direction.name,
+    isReversible = reading.isReversible,
+    backgroundImageUri = background.imageUri,
+    imageOffsetX = background.offsetX,
+    imageOffsetY = background.offsetY,
+    imageScale = background.scale,
     uuid = uuid?.value ?: UUID.randomUUID().toString()
 )
 

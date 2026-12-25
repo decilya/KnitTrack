@@ -1,8 +1,6 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
 import com.knittrack.app.domain.entity.PatternId
-import com.knittrack.app.domain.entity.findRowById
-import com.knittrack.app.domain.entity.findSymbolByCode
 import com.knittrack.app.domain.model.AddPatternOperationParams
 import com.knittrack.app.domain.model.UpdatePatternOperationParams
 
@@ -28,8 +26,8 @@ internal fun resolveAddContext(
     state.data.pattern?.let { pattern ->
         state.data.currentPatternId?.let { patternId ->
             state.selection.selectedSymbolCode?.let { symbolCode ->
-                pattern.findRowById(intent.rowId)?.let { row ->
-                    pattern.findSymbolByCode(symbolCode)?.let { symbol ->
+                pattern.content.findRowById(intent.rowId)?.let { row ->
+                    pattern.content.findSymbolByCode(symbolCode)?.let { symbol ->
                         AddContext(patternId, AddPatternOperationParams(patternId, row, intent.columnStart, symbol))
                     }
                 }
@@ -43,7 +41,7 @@ internal fun resolveUpdateContext(
 ): UpdateContext? =
     state.data.pattern?.let { pattern ->
         state.data.currentPatternId?.let { patternId ->
-            pattern.findSymbolByCode(intent.newSymbolCode)?.let { newSymbol ->
+            pattern.content.findSymbolByCode(intent.newSymbolCode)?.let { newSymbol ->
                 UpdateContext(
                     patternId,
                     UpdatePatternOperationParams(

@@ -1,5 +1,7 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.ErrorCode
@@ -68,10 +70,14 @@ class RowMarkServiceTest {
     private fun pattern(rows: List<PatternRow>): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        rows = rows
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            rows = rows
+        )
     )
 
     @Test

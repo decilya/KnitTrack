@@ -21,7 +21,7 @@ import com.knittrack.app.domain.entity.Symbol
  * @property columnSpanOverride Переопределение ширины (опционально).
  * @property rowSpanOverride Переопределение высоты (опционально).
  * @property repeatCode Код раппорта (опционально; если задан — должен
- *   присутствовать в [Pattern.repeats]).
+ *   присутствовать в [PatternContent.repeats]).
  */
 data class AddPatternOperationParams(
     val patternId: PatternId,

@@ -68,7 +68,7 @@ internal fun PatternEditorBody(
             state = lazyListState,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
         ) {
-            items(pattern.rows, key = { it.id.value }) { row ->
+            items(pattern.content.rows, key = { it.id.value }) { row ->
                 ReorderableItem(reorderableLazyListState, key = row.id.value) { isDragging ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FilterChip(
@@ -103,12 +103,12 @@ internal fun PatternEditorBody(
             callbacks = callbacks,
             modifier = Modifier.weight(1f).fillMaxWidth()
         )
-        if (state.selection.isStickyMode && pattern.legend.isNotEmpty()) {
+        if (state.selection.isStickyMode && pattern.content.legend.isNotEmpty()) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(6),
                 modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).padding(8.dp)
             ) {
-                items(pattern.legend.toList(), key = { it.code }) { symbol ->
+                items(pattern.content.legend.toList(), key = { it.code }) { symbol ->
                     FilterChip(
                         selected = symbol.code == state.selection.selectedSymbolCode,
                         onClick = { callbacks.onIntent(Intent.SelectSymbol(symbol.code)) },

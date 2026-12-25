@@ -44,7 +44,7 @@ internal fun DrawScope.drawGrid(painter: CanvasPainter) {
 /** Рисует номера рядов в левой колонке. */
 internal fun DrawScope.drawRowNumbers(painter: CanvasPainter, pattern: Pattern) {
     val geometry = painter.geometry
-    pattern.rows.forEachIndexed { rowIndex, row ->
+    pattern.content.rows.forEachIndexed { rowIndex, row ->
         val layout = painter.textMeasurer.measure(row.rowNumber.value.toString(), painter.style.rowNumber)
         val topLeft = Offset(
             x = (geometry.header - layout.size.width) / 2f,
@@ -56,7 +56,7 @@ internal fun DrawScope.drawRowNumbers(painter: CanvasPainter, pattern: Pattern) 
 
 /** Рисует операции; многорядные — последними, чтобы их не перекрыли соседние ряды. */
 internal fun DrawScope.drawOperations(painter: CanvasPainter, pattern: Pattern) {
-    pattern.rows
+    pattern.content.rows
         .flatMapIndexed { rowIndex, row -> row.operations.map { rowIndex to it } }
         .sortedBy { (_, operation) -> operation.effectiveRowSpan.value > 1 }
         .forEach { (rowIndex, operation) -> drawOperation(painter, rowIndex, operation) }
@@ -79,7 +79,7 @@ internal fun DrawScope.drawSelection(
     selection: PatternEditorContract.SelectionState
 ) {
     val column = selection.selectedColumn ?: return
-    val rowIndex = pattern.rows.indexOfFirst { it.id == selection.selectedRowId }
+    val rowIndex = pattern.content.rows.indexOfFirst { it.id == selection.selectedRowId }
     if (rowIndex < 0) return
     val cell = painter.geometry.cell
     drawRect(

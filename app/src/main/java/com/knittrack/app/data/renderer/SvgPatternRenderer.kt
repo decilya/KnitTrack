@@ -15,7 +15,7 @@ import javax.inject.Inject
 class SvgPatternRenderer @Inject constructor() : PatternImageExporter {
 
     override fun exportToSvg(pattern: Pattern): Result<String> {
-        if (pattern.rows.isEmpty()) {
+        if (pattern.content.rows.isEmpty()) {
             return Result.Error(AppError.ValidationError(ErrorCode.SCHEMA_EMPTY, "Схема пуста"))
         }
 
@@ -31,11 +31,11 @@ class SvgPatternRenderer @Inject constructor() : PatternImageExporter {
     }
 
     private fun appendHeader(sb: StringBuilder, pattern: Pattern, cellSize: Int, padding: Int) {
-        val maxColumns = pattern.rows.maxOfOrNull { row ->
+        val maxColumns = pattern.content.rows.maxOfOrNull { row ->
             row.operations.maxOfOrNull { it.columnStart.value + it.effectiveColumnSpan.value } ?: 0
         } ?: 0
         val width = padding + maxColumns * cellSize
-        val height = padding + pattern.rows.size * cellSize
+        val height = padding + pattern.content.rows.size * cellSize
 
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\" viewBox=\"0 0 $width $height\">\n")
@@ -43,7 +43,7 @@ class SvgPatternRenderer @Inject constructor() : PatternImageExporter {
     }
 
     private fun appendOperations(sb: StringBuilder, pattern: Pattern, cellSize: Int, padding: Int) {
-        pattern.rows.forEachIndexed { rowIndex, row ->
+        pattern.content.rows.forEachIndexed { rowIndex, row ->
             val y = padding + rowIndex * cellSize
             row.operations.forEach { op ->
                 val x = padding + op.columnStart.value * cellSize

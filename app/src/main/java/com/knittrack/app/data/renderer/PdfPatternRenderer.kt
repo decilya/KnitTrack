@@ -18,7 +18,7 @@ import javax.inject.Inject
 class PdfPatternRenderer @Inject constructor() : PdfPatternExporter {
 
     override fun exportToPdf(pattern: Pattern, outputStream: OutputStream): Result<Unit> {
-        if (pattern.rows.isEmpty()) {
+        if (pattern.content.rows.isEmpty()) {
             return Result.Error(AppError.ValidationError(ErrorCode.SCHEMA_EMPTY, "Схема пуста"))
         }
 
@@ -39,11 +39,11 @@ class PdfPatternRenderer @Inject constructor() : PdfPatternExporter {
      * Создаёт страницу PDF нужного размера (исходя из схемы).
      */
     private fun createPage(document: PdfDocument, pattern: Pattern): PdfDocument.Page {
-        val maxColumns = pattern.rows.maxOfOrNull { row ->
+        val maxColumns = pattern.content.rows.maxOfOrNull { row ->
             row.operations.maxOfOrNull { it.columnStart.value + it.effectiveColumnSpan.value } ?: 0
         } ?: 0
         val width = RendererConfig.PADDING + maxColumns * RendererConfig.CELL_SIZE
-        val height = RendererConfig.PADDING + pattern.rows.size * RendererConfig.CELL_SIZE
+        val height = RendererConfig.PADDING + pattern.content.rows.size * RendererConfig.CELL_SIZE
         val pageInfo = PdfDocument.PageInfo.Builder(width, height, 1).create()
         return document.startPage(pageInfo)
     }
@@ -55,7 +55,7 @@ class PdfPatternRenderer @Inject constructor() : PdfPatternExporter {
         canvas.drawColor(Color.WHITE)
         val paint = Paint()
 
-        pattern.rows.forEachIndexed { rowIndex, row ->
+        pattern.content.rows.forEachIndexed { rowIndex, row ->
             val y = RendererConfig.PADDING + rowIndex * RendererConfig.CELL_SIZE
             row.operations.forEach { op ->
                 drawOperation(canvas, paint, op, y)

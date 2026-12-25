@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.AppError
@@ -33,9 +34,11 @@ class GetPatternByIdServiceTest : BaseTest() {
         val pattern = Pattern(
             id = PatternId.create(1L),
             name = PatternName.create("Схема"),
-            technique = Technique.KNITTING,
-            direction = PatternDirection.LTR,
-            isReversible = false
+            reading = PatternReading(
+                technique = Technique.KNITTING,
+                direction = PatternDirection.LTR,
+                isReversible = false
+            )
         )
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern)
 

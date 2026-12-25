@@ -1,5 +1,6 @@
 package com.knittrack.app.data.renderer
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
@@ -35,9 +36,11 @@ class PdfPatternRendererTest {
         val empty = Pattern(
             id = PatternId.create(1L),
             name = PatternName.create("Test"),
-            technique = Technique.KNITTING,
-            direction = PatternDirection.LTR,
-            isReversible = false
+            reading = PatternReading(
+                technique = Technique.KNITTING,
+                direction = PatternDirection.LTR,
+                isReversible = false
+            )
         )
         val output = ByteArrayOutputStream()
 

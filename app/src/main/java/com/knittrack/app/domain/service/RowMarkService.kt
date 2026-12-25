@@ -56,7 +56,7 @@ class RowMarkService @Inject constructor(
         return when {
             project.progress.patternId == null ->
                 Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
-            pattern.id != project.progress.patternId || pattern.rows.none { it.id == row.id } ->
+            pattern.id != project.progress.patternId || pattern.content.rows.none { it.id == row.id } ->
                 Result.Error(AppError.ValidationError(ErrorCode.ROW_NOT_IN_SCHEMA))
             else -> updateProgress(project.id, row)
         }

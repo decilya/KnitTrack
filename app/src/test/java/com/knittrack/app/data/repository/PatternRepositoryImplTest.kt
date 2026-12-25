@@ -90,11 +90,11 @@ class PatternRepositoryImplTest {
 
         assertTrue(result is Result.Success)
         val pattern = (result as Result.Success).data
-        assertEquals(2, pattern.rows.size)
-        assertEquals(1, pattern.legend.size)
-        assertEquals(SymbolCategory.STANDARD, pattern.legend.first().category)
-        assertEquals(1, pattern.repeats.size)
-        assertEquals("A", pattern.repeats.first().code)
+        assertEquals(2, pattern.content.rows.size)
+        assertEquals(1, pattern.content.legend.size)
+        assertEquals(SymbolCategory.STANDARD, pattern.content.legend.first().category)
+        assertEquals(1, pattern.content.repeats.size)
+        assertEquals("A", pattern.content.repeats.first().code)
     }
 
     /**
@@ -112,8 +112,8 @@ class PatternRepositoryImplTest {
 
         assertTrue(result is Result.Success)
         val pattern = (result as Result.Success).data
-        assertTrue(pattern.legend.isEmpty())
-        assertTrue(pattern.repeats.isEmpty())
+        assertTrue(pattern.content.legend.isEmpty())
+        assertTrue(pattern.content.repeats.isEmpty())
     }
 
     /**
@@ -151,8 +151,8 @@ class PatternRepositoryImplTest {
         )
 
         val pattern = (repository.getPatternById(PatternId.create(1L)) as Result.Success).data
-        val row10 = pattern.rows.first { it.id.value == 10L }
-        val row11 = pattern.rows.first { it.id.value == 11L }
+        val row10 = pattern.content.rows.first { it.id.value == 10L }
+        val row11 = pattern.content.rows.first { it.id.value == 11L }
 
         assertEquals(2, row10.operations.size)
         assertEquals(0, row10.operations[0].columnStart.value)
@@ -170,7 +170,7 @@ class PatternRepositoryImplTest {
         )
 
         val pattern = (repository.getPatternById(PatternId.create(1L)) as Result.Success).data
-        val starts = pattern.rows.first { it.id.value == 10L }.operations.map { it.columnStart.value }
+        val starts = pattern.content.rows.first { it.id.value == 10L }.operations.map { it.columnStart.value }
 
         assertEquals(listOf(5, 0), starts)
     }

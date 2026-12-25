@@ -17,7 +17,7 @@ import javax.inject.Inject
  *
  * Проверяет инварианты уровня агрегата [Pattern] до записи:
  * - символ принадлежит легенде схемы (`symbol.code in legend codes`);
- * - раппорт (если задан) присутствует в [Pattern.repeats];
+ * - раппорт (если задан) присутствует в [PatternContent.repeats];
  * - новая операция не пересекается по колонкам с существующими в ряду.
  *
  * Без Timber и без диспетчера — эталон [AddProjectService] / [RowMarkService] / [NextRowService]
@@ -71,7 +71,7 @@ class AddPatternOperationService @Inject constructor(
         pattern: Pattern,
         params: AddPatternOperationParams
     ): Result<Symbol> {
-        val legendSymbol = pattern.legend.firstOrNull { it.code == params.symbol.code }
+        val legendSymbol = pattern.content.legend.firstOrNull { it.code == params.symbol.code }
             ?: return Result.Error(
                 AppError.ValidationError(
                     ErrorCode.SYMBOL_NOT_IN_LEGEND,
@@ -95,7 +95,7 @@ class AddPatternOperationService @Inject constructor(
         params: AddPatternOperationParams
     ): Result<Unit> {
         val repeatCode = params.repeatCode ?: return Result.Success(Unit)
-        return if (pattern.repeats.none { it.code == repeatCode }) {
+        return if (pattern.content.repeats.none { it.code == repeatCode }) {
             Result.Error(
                 AppError.ValidationError(ErrorCode.REPEAT_NOT_FOUND_IN_SCHEMA, "code=$repeatCode")
             )

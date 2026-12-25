@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,12 +33,16 @@ class PatternCanvasGestureTest : ComposeUiTestBase() {
     private val pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        rows = listOf(
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            rows = listOf(
             PatternRow(PatternRowId.create(1L), RowNumber.create(1)),
             PatternRow(PatternRowId.create(2L), RowNumber.create(2))
+        )
         )
     )
 

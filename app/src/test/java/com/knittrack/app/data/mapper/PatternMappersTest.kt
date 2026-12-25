@@ -27,18 +27,18 @@ class PatternMappersTest {
         val pattern = entity.toDomain(rows)
         assertEquals(5L, pattern.id.value)
         assertEquals("Схема", pattern.name.value)
-        assertEquals(Technique.CROCHET, pattern.technique)
-        assertEquals(PatternDirection.ALTERNATING, pattern.direction)
-        assertTrue(pattern.isReversible)
-        assertEquals(2, pattern.rows.size)
-        assertTrue(pattern.legend.isEmpty())
-        assertTrue(pattern.repeats.isEmpty())
+        assertEquals(Technique.CROCHET, pattern.reading.technique)
+        assertEquals(PatternDirection.ALTERNATING, pattern.reading.direction)
+        assertTrue(pattern.reading.isReversible)
+        assertEquals(2, pattern.content.rows.size)
+        assertTrue(pattern.content.legend.isEmpty())
+        assertTrue(pattern.content.repeats.isEmpty())
     }
 
     @Test
     fun patternEntity_toDomain_emptyRows() {
         val pattern = entity.toDomain(emptyList())
-        assertTrue(pattern.rows.isEmpty())
+        assertTrue(pattern.content.rows.isEmpty())
     }
 
     @Test

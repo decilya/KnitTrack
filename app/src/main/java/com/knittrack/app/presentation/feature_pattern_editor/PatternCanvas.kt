@@ -58,7 +58,7 @@ internal fun PatternCanvas(
             ) {
                 fun target(tap: Offset): CellTarget? =
                     painter.geometry.cellAt(tap, CanvasTransform(scale, offset))?.let { cell ->
-                        CellTarget(pattern.rows[cell.rowIndex].id, ColumnStart.create(cell.column))
+                        CellTarget(pattern.content.rows[cell.rowIndex].id, ColumnStart.create(cell.column))
                     }
                 detectTapGestures(
                     onLongPress = { tap ->
@@ -86,7 +86,7 @@ internal fun PatternCanvas(
 private fun rememberCanvasPainter(pattern: Pattern): CanvasPainter {
     val density = LocalDensity.current
     val geometry = with(density) {
-        CanvasGeometry(CELL_SIZE.toPx(), HEADER_WIDTH.toPx(), pattern.rows.size, maxColumnsOf(pattern))
+        CanvasGeometry(CELL_SIZE.toPx(), HEADER_WIDTH.toPx(), pattern.content.rows.size, maxColumnsOf(pattern))
     }
     val style = CanvasStyle(
         stitch = MaterialTheme.colorScheme.primary,
@@ -118,7 +118,7 @@ private const val MIN_SCALE = 0.5f
 private const val MAX_SCALE = 4f
 
 internal fun maxColumnsOf(pattern: Pattern): Int {
-    val occupied = pattern.rows.maxOfOrNull { row ->
+    val occupied = pattern.content.rows.maxOfOrNull { row ->
         row.operations.maxOfOrNull { operation ->
             operation.columnStart.value + operation.effectiveColumnSpan.value
         } ?: 0

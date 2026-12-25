@@ -28,7 +28,7 @@ class DeletePatternRowService @Inject constructor(
         pattern: Pattern,
         params: DeletePatternRowParams
     ): Result<Unit> {
-        val rowExists = pattern.rows.any { it.id == params.rowId }
+        val rowExists = pattern.content.rows.any { it.id == params.rowId }
         return if (!rowExists) {
             Result.Error(
                 AppError.NotFoundError(

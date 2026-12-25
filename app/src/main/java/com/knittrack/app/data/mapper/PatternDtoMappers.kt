@@ -1,5 +1,7 @@
 package com.knittrack.app.data.mapper
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternBackground
 import com.knittrack.app.data.dto.PatternDto
 import com.knittrack.app.data.dto.PatternRowDto
 import com.knittrack.app.data.local.entity.PatternRowEntity
@@ -17,13 +19,13 @@ import com.knittrack.app.domain.entity.Technique
 fun Pattern.toDto(): PatternDto = PatternDto(
     id = id.value,
     name = name.value,
-    technique = technique.name,
-    direction = direction.name,
-    isReversible = isReversible,
-    backgroundImageUri = backgroundImageUri,
-    imageOffsetX = imageOffsetX,
-    imageOffsetY = imageOffsetY,
-    imageScale = imageScale,
+    technique = reading.technique.name,
+    direction = reading.direction.name,
+    isReversible = reading.isReversible,
+    backgroundImageUri = background.imageUri,
+    imageOffsetX = background.offsetX,
+    imageOffsetY = background.offsetY,
+    imageScale = background.scale,
     uuid = uuid?.value
 )
 
@@ -31,13 +33,17 @@ fun Pattern.toDto(): PatternDto = PatternDto(
 fun PatternDto.toDomain(): Pattern = Pattern(
     id = PatternId.create(id),
     name = PatternName.create(name),
-    technique = Technique.fromNameOrDefault(technique),
-    direction = PatternDirection.fromNameOrDefault(direction),
-    isReversible = isReversible,
-    backgroundImageUri = backgroundImageUri,
-    imageOffsetX = imageOffsetX,
-    imageOffsetY = imageOffsetY,
-    imageScale = imageScale,
+    reading = PatternReading(
+        technique = Technique.fromNameOrDefault(technique),
+        direction = PatternDirection.fromNameOrDefault(direction),
+        isReversible = isReversible
+    ),
+    background = PatternBackground(
+        imageUri = backgroundImageUri,
+        offsetX = imageOffsetX,
+        offsetY = imageOffsetY,
+        scale = imageScale
+    ),
     uuid = uuid?.let { PatternUuid.createOrNull(it) }
 )
 

@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.RecordMetadata
 import android.content.Context
@@ -262,9 +263,11 @@ class ImportIdCollisionTest {
         val pattern = Pattern(
             id = PatternId.create(1L),
             name = PatternName.create(patternName),
-            technique = Technique.KNITTING,
-            direction = PatternDirection.LTR,
-            isReversible = false
+            reading = PatternReading(
+                technique = Technique.KNITTING,
+                direction = PatternDirection.LTR,
+                isReversible = false
+            )
         )
         val entity = pattern.toEntity()
         db.patternDao().insertPattern(if (uuid == null) entity else entity.copy(uuid = uuid))

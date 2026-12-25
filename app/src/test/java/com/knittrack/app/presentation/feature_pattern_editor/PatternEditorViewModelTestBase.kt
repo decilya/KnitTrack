@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.ErrorMapper
 import com.knittrack.app.core.common.ErrorCode
@@ -105,11 +107,15 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
     protected fun pattern(): Pattern = Pattern(
         id = PatternId.create(1L),
         name = PatternName.create("Схема"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false,
-        legend = setOf(symbol()),
-        rows = listOf(row())
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        ),
+        content = PatternContent(
+            legend = setOf(symbol()),
+            rows = listOf(row())
+        )
     )
 
     /**
@@ -141,9 +147,11 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
             Pattern(
                 id = PatternId.create(1L),
                 name = PatternName.create("Схема"),
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
+                reading = PatternReading(
+                    technique = Technique.KNITTING,
+                    direction = PatternDirection.LTR,
+                    isReversible = false
+                )
             )
         )
     }

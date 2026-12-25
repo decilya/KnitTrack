@@ -40,7 +40,7 @@ class CreatePatternUseCaseTest : BaseTest() {
         val result = useCase(params(2))
 
         assertTrue(result is Result.Success)
-        assertTrue(captured.captured.rows.isEmpty())
+        assertTrue(captured.captured.content.rows.isEmpty())
         assertEquals("Схема", captured.captured.name.value)
     }
 

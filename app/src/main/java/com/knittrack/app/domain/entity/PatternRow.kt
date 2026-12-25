@@ -12,7 +12,7 @@ import androidx.annotation.Keep
  * ВАЖНО: init проверяет только уникальность columnStart среди операций.
  * Overlap (пересечение по columnStart с учетом span) — обязанность
  * AddPatternOperationService (Шаг 7d), т.к. требует контекста Pattern
- * (repeat_code разрешается через Pattern.repeats).
+ * (repeat_code разрешается через PatternContent.repeats).
  *
  * @property id Идентификатор ряда (PK в pattern_rows).
  * @property rowNumber Номер ряда (1-based, для UI).

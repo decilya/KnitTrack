@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.PatternOperation
@@ -90,8 +91,8 @@ class PatternRepositoryImplRoomTest {
 
             assertTrue(result is Result.Success)
             val pattern = (result as Result.Success).data
-            val row10 = pattern.rows.first { it.id.value == 10L }
-            val row11 = pattern.rows.first { it.id.value == 11L }
+            val row10 = pattern.content.rows.first { it.id.value == 10L }
+            val row11 = pattern.content.rows.first { it.id.value == 11L }
             assertEquals(1, row10.operations.size)
             assertEquals(0, row10.operations[0].columnStart.value)
             assertEquals("K", row10.operations[0].symbol.code)
@@ -200,7 +201,7 @@ class PatternRepositoryImplRoomTest {
             assertTrue(repository.addOperation(saved) is Result.Success)
 
             val loaded = (repository.getPatternById(id) as Result.Success).data
-            assertEquals(listOf(saved), loaded.rows.first { it.id == rowId }.operations)
+            assertEquals(listOf(saved), loaded.content.rows.first { it.id == rowId }.operations)
         } finally {
             db.close()
         }
@@ -224,8 +225,10 @@ class PatternRepositoryImplRoomTest {
     private fun newPattern(): Pattern = Pattern(
         id = PatternId.ZERO,
         name = PatternName.create("Новая"),
-        technique = Technique.KNITTING,
-        direction = PatternDirection.LTR,
-        isReversible = false
+        reading = PatternReading(
+            technique = Technique.KNITTING,
+            direction = PatternDirection.LTR,
+            isReversible = false
+        )
     )
 }

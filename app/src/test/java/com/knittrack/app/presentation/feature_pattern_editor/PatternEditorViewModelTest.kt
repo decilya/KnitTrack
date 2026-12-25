@@ -8,6 +8,7 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.model.PatternSummary
 import io.mockk.coEvery
@@ -198,9 +199,11 @@ class PatternEditorViewModelTest : PatternEditorViewModelTestBase() {
             pattern().copy(
                 id = PatternId.create(1L),
                 name = PatternName.create("P1"),
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
+                reading = PatternReading(
+                    technique = Technique.KNITTING,
+                    direction = PatternDirection.LTR,
+                    isReversible = false
+                )
             )
         )
 
@@ -232,9 +235,11 @@ class PatternEditorViewModelTest : PatternEditorViewModelTestBase() {
             pattern().copy(
                 id = PatternId.create(1L),
                 name = PatternName.create("P1"),
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
+                reading = PatternReading(
+                    technique = Technique.KNITTING,
+                    direction = PatternDirection.LTR,
+                    isReversible = false
+                )
             )
         )
 

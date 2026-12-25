@@ -70,7 +70,7 @@ class NextRowService @Inject constructor(
      * Выбирает «следующий» ряд из непустого [pattern].
      */
     private fun pickNextRow(project: Project, pattern: Pattern): Result<NextRow> {
-        if (pattern.rows.isEmpty()) {
+        if (pattern.content.rows.isEmpty()) {
             return Result.Error(AppError.ValidationError(ErrorCode.SCHEMA_EMPTY))
         }
         return when (val row = pickFromNonEmpty(project, pattern)) {
@@ -84,7 +84,7 @@ class NextRowService @Inject constructor(
      */
     private fun pickFromNonEmpty(project: Project, pattern: Pattern): Result<PatternRow> {
         val currentId = project.progress.currentPatternRowId
-            ?: return Result.Success(pattern.rows.first())
+            ?: return Result.Success(pattern.content.rows.first())
         return findAndAdvance(pattern, currentId)
     }
 
@@ -95,15 +95,15 @@ class NextRowService @Inject constructor(
         pattern: Pattern,
         currentId: PatternRowId
     ): Result<PatternRow> {
-        val currentIndex = pattern.rows.indexOfFirst { it.id == currentId }
+        val currentIndex = pattern.content.rows.indexOfFirst { it.id == currentId }
         return when {
             currentIndex < 0 -> Result.Error(
                 AppError.ValidationError(ErrorCode.PATTERN_ROW_NOT_FOUND_IN_SCHEMA, "id=${currentId.value}")
             )
-            currentIndex == pattern.rows.lastIndex -> Result.Error(
+            currentIndex == pattern.content.rows.lastIndex -> Result.Error(
                 AppError.ValidationError(ErrorCode.CURRENT_ROW_LAST_IN_SCHEMA)
             )
-            else -> Result.Success(pattern.rows[currentIndex + 1])
+            else -> Result.Success(pattern.content.rows[currentIndex + 1])
         }
     }
 

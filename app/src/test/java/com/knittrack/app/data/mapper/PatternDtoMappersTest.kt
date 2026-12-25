@@ -1,5 +1,7 @@
 package com.knittrack.app.data.mapper
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternBackground
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
@@ -18,16 +20,20 @@ class PatternDtoMappersTest {
         val pattern = Pattern(
             id = PatternId.create(1L),
             name = PatternName.create("Схема"),
-            technique = Technique.KNITTING,
-            direction = PatternDirection.LTR,
-            isReversible = false,
-            imageScale = 1.5f
+            reading = PatternReading(
+                technique = Technique.KNITTING,
+                direction = PatternDirection.LTR,
+                isReversible = false
+            ),
+            background = PatternBackground(
+                scale = 1.5f
+            )
         )
         val restored = pattern.toDto().toDomain()
         assertEquals(pattern.id, restored.id)
         assertEquals(pattern.name, restored.name)
-        assertEquals(Technique.KNITTING, restored.technique)
-        assertEquals(1.5f, restored.imageScale)
+        assertEquals(Technique.KNITTING, restored.reading.technique)
+        assertEquals(1.5f, restored.background.scale)
 
         val row = PatternRow(
             id = PatternRowId.create(10L),

@@ -1,5 +1,7 @@
 package com.knittrack.app.data.renderer
 
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
@@ -55,12 +57,16 @@ class SvgPatternRendererTest {
         return Pattern(
             id = PatternId.create(1L),
             name = PatternName.create("Test Pattern"),
-            technique = Technique.KNITTING,
-            direction = PatternDirection.LTR,
-            isReversible = false,
-            legend = setOf(symbol),
-            rows = listOf(PatternRow(id = PatternRowId.create(1L), rowNumber = RowNumber.create(1), operations = operations)),
-            repeats = emptyList()
+            reading = PatternReading(
+                technique = Technique.KNITTING,
+                direction = PatternDirection.LTR,
+                isReversible = false
+            ),
+            content = PatternContent(
+                legend = setOf(symbol),
+                rows = listOf(PatternRow(id = PatternRowId.create(1L), rowNumber = RowNumber.create(1), operations = operations)),
+                repeats = emptyList()
+            )
         )
     }
 
@@ -69,7 +75,7 @@ class SvgPatternRendererTest {
      */
     @Test
     fun exportToSvg_emptyPattern_returnsValidationError() {
-        val pattern = createPattern(withOperations = false).copy(rows = emptyList())
+        val pattern = createPattern(withOperations = false).copy(content = PatternContent())
         val result = renderer.exportToSvg(pattern)
         
         assertTrue(result is Result.Error)

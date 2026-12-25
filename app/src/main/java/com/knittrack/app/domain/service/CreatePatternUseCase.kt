@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.core.common.ErrorCode
 
 import com.knittrack.app.core.base.BaseUseCase
@@ -27,9 +28,11 @@ class CreatePatternUseCase @Inject constructor(
         val pattern = Pattern(
             id = PatternId.ZERO,
             name = params.name,
-            technique = params.technique,
-            direction = params.direction,
-            isReversible = false
+            reading = PatternReading(
+                technique = params.technique,
+                direction = params.direction,
+                isReversible = false
+            )
         )
         return patternRepository.addPattern(pattern, params.rowCount)
     }
