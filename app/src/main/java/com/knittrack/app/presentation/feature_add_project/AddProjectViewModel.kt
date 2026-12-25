@@ -1,7 +1,9 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.knittrack.app.R
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.service.AddProjectParams
@@ -21,10 +23,10 @@ object AddProjectContract {
         val projectName: String = "",
         val selectedCategory: Category? = null,
         val categories: List<Category> = Category.values().toList(),
-        val nameError: String? = null,
-        val categoryError: String? = null,
+        @StringRes val nameError: Int? = null,
+        @StringRes val categoryError: Int? = null,
         val targetRowCount: Int? = null,
-        val targetRowCountError: String? = null,
+        @StringRes val targetRowCountError: Int? = null,
         val isSaving: Boolean = false
     )
     
@@ -37,7 +39,7 @@ object AddProjectContract {
     
     sealed class Effect {
         object ProjectAdded : Effect()
-        data class ShowError(val message: String) : Effect()
+        data class ShowError(@StringRes val messageResId: Int) : Effect()
     }
 }
 
@@ -62,7 +64,7 @@ class AddProjectViewModel @Inject constructor(
             }
             is AddProjectContract.Intent.UpdateTargetRowCount -> {
                 val error = if (intent.targetRowCount != null && intent.targetRowCount < 0) {
-                    "Цель не может быть отрицательной"
+                    R.string.error_target_negative
                 } else null
                 _state.update { it.copy(targetRowCount = intent.targetRowCount, targetRowCountError = error) }
             }
@@ -82,7 +84,7 @@ class AddProjectViewModel @Inject constructor(
                 if (result is Result.Success) {
                     _effect.send(AddProjectContract.Effect.ProjectAdded)
                 } else {
-                    _effect.send(AddProjectContract.Effect.ShowError("Ошибка сохранения проекта"))
+                    _effect.send(AddProjectContract.Effect.ShowError(R.string.error_project_save))
                 }
             } finally {
                 _state.update { it.copy(isSaving = false) }
@@ -100,11 +102,11 @@ class AddProjectViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     nameError = if (currentState.projectName.isBlank()) {
-                        "Название проекта не может быть пустым"
+                        R.string.error_project_name_empty
                     } else {
                         null
                     },
-                    categoryError = if (category == null) "Выберите категорию" else null
+                    categoryError = if (category == null) R.string.error_category_required else null
                 )
             }
             return null

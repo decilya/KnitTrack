@@ -183,4 +183,8 @@
     <string name="export_svg">Export SVG</string>
     <string name="export_pdf">Export PDF</string>
     <string name="pattern_editor_load_error_hint">Check storage and try again</string>
+    <string name="error_target_negative">Target cannot be negative</string>
+    <string name="error_project_save">Failed to save the project</string>
+    <string name="error_project_name_empty">Project name cannot be empty</string>
+    <string name="error_category_required">Select a category</string>
 </resources>

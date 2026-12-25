@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,13 +29,13 @@ fun AddProjectScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 is AddProjectContract.Effect.ProjectAdded -> onProjectAdded()
-                is AddProjectContract.Effect.ShowError -> {
-                    // Здесь можно добавить Snackbar для показа ошибки
-                }
+                is AddProjectContract.Effect.ShowError ->
+                    Toast.makeText(context, context.getString(effect.messageResId), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -64,7 +66,7 @@ fun AddProjectScreen(
                 label = { Text(stringResource(R.string.project_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 isError = state.nameError != null,
-                supportingText = state.nameError?.let { { Text(it) } }
+                supportingText = state.nameError?.let { { Text(stringResource(it)) } }
             )
             
             // Выбор категории
@@ -83,7 +85,7 @@ fun AddProjectScreen(
                         .fillMaxWidth()
                         .menuAnchor(),
                     isError = state.categoryError != null,
-                    supportingText = state.categoryError?.let { { Text(it) } }
+                    supportingText = state.categoryError?.let { { Text(stringResource(it)) } }
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,
@@ -116,7 +118,7 @@ fun AddProjectScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
                 isError = state.targetRowCountError != null,
-                supportingText = state.targetRowCountError?.let { { Text(it) } }
+                supportingText = state.targetRowCountError?.let { { Text(stringResource(it)) } }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
