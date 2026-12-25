@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
  * бросит `IllegalStateException`, тест упадёт.
  *
  * **Что ловит:**
- * - Добавили `MIGRATION_9_10` в companion, но забыли в [DatabaseModule]
+ * - Добавили `MIGRATION_10_11`, но забыли в [DatabaseModule]
  *   (и bump version до 10) — тест упадёт.
  * - Удалили миграцию из `addMigrations` случайно — тест упадёт.
  *
@@ -45,7 +45,7 @@ class DatabaseModuleMigrationsTest {
          * обновить константу — тест попробует миграцию от `N-1`, и если
          * её нет — упадёт. Это сигнал.
          */
-        private const val CURRENT_DB_VERSION = 10
+        private const val CURRENT_DB_VERSION = 11
         private const val PREVIOUS_DB_VERSION = CURRENT_DB_VERSION - 1
         private const val DB_NAME = "knittrack_database"
     }

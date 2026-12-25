@@ -52,7 +52,7 @@ class Migration9To10Test {
 
     private fun runMigration(): AppDatabase {
         val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(AppDatabaseMigrations.MIGRATION_9_10)
+            .addMigrations(MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_9_10)
             .build()
         room.openHelper.writableDatabase // forces migration
         return room
@@ -128,32 +128,6 @@ class Migration9To10Test {
                 "current_row_number" !in cols)
             assertTrue("current_stitch должна остаться", "current_stitch" in cols)
             assertTrue("current_pattern_row_id должна остаться", "current_pattern_row_id" in cols)
-        }
-        room.close()
-    }
-
-    /**
-     * project_progress сохраняется (children бэкапятся и восстанавливаются).
-     */
-    @Test
-    fun migrate9To10_preservesProjectProgress() {
-        createLegacyV9 { db ->
-            seedPatternAndRow(db)
-            db.execSQL(
-                "INSERT INTO projects (id, name, category, created_at, updated_at, " +
-                    "total_time_seconds, sync_status, pattern_id, current_row_number, " +
-                    "current_pattern_row_id, current_stitch) VALUES " +
-                    "(1, 'P', 'KNITTING', 0, 0, 0, 'PENDING', 1, 5, 10, 0)"
-            )
-            db.execSQL("INSERT INTO project_progress (project_id, pattern_row_id) VALUES (1, 10)")
-        }
-        val room = runMigration()
-        room.openHelper.readableDatabase.query(
-            "SELECT project_id, pattern_row_id FROM project_progress"
-        ).use { c ->
-            assertTrue("project_progress lost", c.moveToFirst())
-            assertEquals(1L, c.getLong(0))
-            assertEquals(10L, c.getLong(1))
         }
         room.close()
     }

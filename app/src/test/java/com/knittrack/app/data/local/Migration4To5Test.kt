@@ -60,7 +60,7 @@ class Migration4To5Test {
 
         // 2. Открываем базу через Room с миграцией v5
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(
+            .addMigrations(MIGRATION_10_11, 
                 AppDatabaseMigrations.MIGRATION_4_5,
                 AppDatabaseMigrations.MIGRATION_5_6,
                 AppDatabaseMigrations.MIGRATION_6_7,
@@ -90,8 +90,8 @@ class Migration4To5Test {
         }
 
         // 5. Проверяем, что все новые таблицы созданы
-        db.query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('patterns', 'pattern_rows', 'project_progress', 'symbols', 'pattern_operations', 'pattern_repeats')", null).use { cursor ->
-            assertEquals("Не все новые таблицы созданы", 6, cursor.count)
+        db.query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('patterns', 'pattern_rows', 'symbols', 'pattern_operations', 'pattern_repeats')", null).use { cursor ->
+            assertEquals("Не все новые таблицы созданы", 5, cursor.count)
         }
 
         db.close()

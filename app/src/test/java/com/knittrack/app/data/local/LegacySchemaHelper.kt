@@ -11,25 +11,45 @@ import android.database.sqlite.SQLiteDatabase
  * несовместимом состоянии. Этот helper изолирует тесты от текущей схемы.
  *
  * SQL здесь — снимок схемы на vN. Не рефакторить под текущий код: цель —
- * защита от регрессий миграций. При появлении v11 создать
- * `createVersion(db, 11)`.
+ * защита от регрессий миграций. При появлении v12 добавить ветку v11.
  */
 object LegacySchemaHelper {
 
     /**
-     * Создаёт схему на версии [version] (5..9) в пустой [db].
+     * Создаёт схему на версии [version] (5..10) в пустой [db].
      *
      * @param db открытая SQLiteDatabase (raw, не Room).
-     * @param version 5, 6, 7, 8 или 9.
+     * @param version от 5 до 10.
      */
     fun createVersion(db: SQLiteDatabase, version: Int) {
-        require(version in 5..9) { "LegacySchemaHelper supports v5..v9, got $version" }
+        require(version in 5..10) { "LegacySchemaHelper supports v5..v10, got $version" }
         createBaseTables(db)
         if (version >= 6) createV6Triggers(db)
         if (version >= 7) createV7Symbols(db)
         if (version >= 8) createV8Triggers(db)
         if (version >= 9) createV9Triggers(db)
+        if (version >= 10) applyV10(db)
         db.version = version
+    }
+
+    /** v10: из `projects` убрана `current_row_number`, триггеры прогресса переписаны. */
+    private fun applyV10(db: SQLiteDatabase) {
+        db.execSQL("DROP TABLE projects")
+        db.execSQL(
+            "CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "name TEXT NOT NULL CHECK(length(trim(name)) > 0 AND length(name) <= 100), " +
+                "category TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, " +
+                "total_time_seconds INTEGER NOT NULL CHECK(total_time_seconds >= 0), " +
+                "total_rows INTEGER NOT NULL DEFAULT 0 CHECK(total_rows >= 0), " +
+                "target_row_count INTEGER, pattern_id INTEGER, current_pattern_row_id INTEGER, " +
+                "current_stitch INTEGER NOT NULL DEFAULT 0, sync_status TEXT NOT NULL, " +
+                "FOREIGN KEY(pattern_id) REFERENCES patterns(id) ON DELETE SET NULL, " +
+                "FOREIGN KEY(current_pattern_row_id) REFERENCES pattern_rows(id) ON DELETE SET NULL)"
+        )
+        db.execSQL("CREATE INDEX index_projects_pattern_id ON projects (pattern_id)")
+        db.execSQL("CREATE INDEX index_projects_current_pattern_row_id ON projects (current_pattern_row_id)")
+        db.execSQL(AppDatabaseMigrations.CREATE_TRIGGER_PROGRESS_INSERT_V10)
+        db.execSQL(AppDatabaseMigrations.CREATE_TRIGGER_PROGRESS_UPDATE_V10)
     }
 
     private fun createBaseTables(db: SQLiteDatabase) {

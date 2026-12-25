@@ -21,6 +21,8 @@ internal object DatabaseCallback : RoomDatabase.Callback() {
         db.execSQL(AppDatabaseMigrations.CREATE_SESSIONS_WITH_CHECK)
         db.execSQL(AppDatabaseMigrations.CREATE_INDEX_SESSIONS_PROJECT_ID)
         db.execSQL(AppDatabaseMigrations.CREATE_INDEX_SESSIONS_START_TIME)
+        db.execSQL("DROP TABLE pattern_repeats")
+        db.execSQL(CREATE_PATTERN_REPEATS_V11)
         db.execSQL("PRAGMA foreign_keys = ON")
         db.execSQL(AppDatabaseMigrations.CREATE_TRIGGER_PROGRESS_INSERT_V10)
         db.execSQL(AppDatabaseMigrations.CREATE_TRIGGER_PROGRESS_UPDATE_V10)

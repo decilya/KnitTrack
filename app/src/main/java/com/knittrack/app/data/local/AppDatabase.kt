@@ -6,7 +6,6 @@ import com.knittrack.app.data.local.entity.ProjectEntity
 import com.knittrack.app.data.local.entity.SessionEntity
 import com.knittrack.app.data.local.entity.PatternEntity
 import com.knittrack.app.data.local.entity.PatternRowEntity
-import com.knittrack.app.data.local.entity.ProjectProgressEntity
 import com.knittrack.app.data.local.entity.SymbolEntity
 import com.knittrack.app.data.local.entity.PatternOperationEntity
 import com.knittrack.app.data.local.entity.PatternRepeatEntity
@@ -16,7 +15,7 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
  *
  * ВАЖНО:
  * 1. Все классы, аннотированные @Entity, перечислены в `entities`.
- * 2. Текущая версия схемы: 10 (см. `version = 10`).
+ * 2. Текущая версия схемы: 11 (см. `version = 11`).
  * 3. Каждая миграция должна вручную переносить CHECK constraints
  *    в новую CREATE TABLE — Room их не видит и не сохраняет.
  *    См. docs/architecture/vo-pattern.md.
@@ -27,12 +26,11 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
         SessionEntity::class,
         PatternEntity::class,
         PatternRowEntity::class,
-        ProjectProgressEntity::class,
         SymbolEntity::class,
         PatternOperationEntity::class,
         PatternRepeatEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

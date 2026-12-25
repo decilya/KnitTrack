@@ -84,7 +84,7 @@
 - [x] **P2 #30**: backup `1.2` пишет patterns, patternRows, symbols, patternRepeats, patternOperations. Импорт `1.0`/`1.1` обнуляет patternId, currentPatternRowId и currentRowNumber. Закрыто в этом коммите.
 - [x] **P3-A**: лишний `startService(ACTION_STOP)` — заменён на `stopService`, `ACTION_STOP` удалён. **Закрыто 25.12.2026.**
 - [ ] **P3-B**: `handleSystemRestart` показывает `00:00:00`, таймер при этом на паузе.
-- [ ] **P3**: `project_progress` в бэкап не входит. В коде нет INSERT в эту таблицу.
+- [x] **P3**: `project_progress` в бэкап не входит. В коде нет INSERT в эту таблицу. **Закрыто 25.12.2026 (миграция v11).**
 - [x] **P2 #9, #10** — закрыты попутно: `Session` VO (P1-D), `Project` VO (P1-E).
 - [x] **P2 #12** — `StatsViewModel` через `GetProjectStatisticsService` (не `SessionRepository`). Коммит `bb963c1`.
 - [x] **P2 #14** — `SaveSessionService : BaseUseCase<SaveSessionParams, SessionId>` + `@param:IoDispatcher`. Коммит `bb963c1`.
@@ -196,7 +196,7 @@
 - [ ] `PatternRepositoryImpl.getPatternById` выполняет 5 запросов
   (`pattern` + `rows` + `operations` + `symbols` + `repeats`). Операции — один SQL, не N+1.
   Для единичного вызова — ок; при загрузке списка patterns потребуется batch/projection.
-- [ ] `pattern_repeats` без CHECK-констрейнта на `stitch_count > 0` и
+- [x] `pattern_repeats` без CHECK-констрейнта на `stitch_count > 0` и **Закрыто 25.12.2026 (миграция v11).**
   `row_count > 0` (в `PatternRepeat.init` — `require`, но БД не защищает).
   При повреждённых данных маппинг упадёт в init. Добавить CHECK в миграции v5->v6.
 
@@ -431,7 +431,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 ## Открытые P3 после сессии 07.11.2026
 
 - [x] (дубль) SQL триггеров раппорта. **Проверено/закрыто 25.12.2026.**
-- [ ] **P3 (LIN/DBA):** Оптимизация UPDATE-триггера. Добавить `WHEN OLD.repeat_code != NEW.repeat_code` в `trg_repeat_code_check_update`, чтобы не делать 3-way JOIN при каждом UPDATE операции (даже если цвет/символ не меняются).
+- [x] **P3 (LIN/DBA):** Оптимизация UPDATE-триггера. Добавить `WHEN OLD.repeat_code != NEW.repeat_code` в `trg_repeat_code_check_update`, чтобы не делать 3-way JOIN при каждом UPDATE операции (даже если цвет/символ не меняются). **Закрыто 25.12.2026 (миграция v11).**
 - [x] **P3 (AND):** Защита от забытых миграций в `DatabaseModule` — **закрыт 07.11.2026**. Интеграционный тест `DatabaseModuleMigrationsTest.provideAppDatabaseMigratesFromPreviousVersion`: создаёт БД на `CURRENT-1`, открывает через production-путь `DatabaseModule.provideAppDatabase`, проверяет `version == CURRENT`. Reflection на `@Database.version` недоступен (аннотация `CLASS` retention), поэтому `CURRENT_DB_VERSION` hardcoded в тесте — при bump version обновлять константу.
 - [x] **P3 (QA):** Тест на `Channel` без потери событий — **закрыт 08.11.2026**. 3 теста в `SettingsViewModelTest`: (а) guard `isExporting` не запускает второй `exportDataService`, (б) два последовательных `RequestExport` дают 2 `ExportSuccess` (Channel не теряет повторный эмит), (в) `RequestExport` + `ImportData` параллельно — оба эффекта доходят. Паттерн: `CompletableDeferred` для suspend `coAnswers` + `effect.take(N).toList()`.
 - [x] **P3 (UX):** Контекстная логика показа туториала — **закрыт 08.11.2026**. Решение: не угадывать «контекст» (по отзывам на KnitCompanion — пользователи не хотят автоматики, хотят доступ к помощи в любой момент). Иконка `?` (`Icons.Default.Help`) в `TopAppBar` `PatternEditorScreen` → `Intent.ShowEditTutorial`. `State.tutorialManuallyRequested` защищает ручной показ от затирания следующим эмитом `editTutorialShownFlow`. `DismissEditTutorial` сбрасывает флаг + `setEditTutorialShown(true)`. 2 теста: `showEditTutorialManually_overridesStoredFlag`, `dismissEditTutorial_resetsManualFlag`.

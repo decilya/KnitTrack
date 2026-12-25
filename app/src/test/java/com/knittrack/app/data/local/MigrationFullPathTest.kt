@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Полный путь миграций: база каждой поддерживаемой старой версии (5..9)
+ * Полный путь миграций: база каждой поддерживаемой старой версии (5..10)
  * открывается Room с полным набором миграций, схема проходит валидацию Room,
  * а пользовательские данные сохраняются.
  */
@@ -35,25 +35,29 @@ class MigrationFullPathTest {
         context.deleteDatabase(dbName)
     }
 
-    /** v5 → v10. */
+    /** v5 → v11. */
     @Test
     fun migratesFromV5() = assertDataSurvivesMigration(fromVersion = 5)
 
-    /** v6 → v10. */
+    /** v6 → v11. */
     @Test
     fun migratesFromV6() = assertDataSurvivesMigration(fromVersion = 6)
 
-    /** v7 → v10. */
+    /** v7 → v11. */
     @Test
     fun migratesFromV7() = assertDataSurvivesMigration(fromVersion = 7)
 
-    /** v8 → v10. */
+    /** v8 → v11. */
     @Test
     fun migratesFromV8() = assertDataSurvivesMigration(fromVersion = 8)
 
-    /** v9 → v10. */
+    /** v9 → v11. */
     @Test
     fun migratesFromV9() = assertDataSurvivesMigration(fromVersion = 9)
+
+    /** v10 → v11. */
+    @Test
+    fun migratesFromV10() = assertDataSurvivesMigration(fromVersion = 10)
 
     private fun assertDataSurvivesMigration(fromVersion: Int) = runBlocking {
         createLegacyDatabase(fromVersion)
@@ -76,6 +80,7 @@ class MigrationFullPathTest {
             assertEquals(2, cursor.getInt(3))
             assertEquals(12, cursor.getInt(4))
         }
+        db.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
         room.close()
     }
 
@@ -95,10 +100,12 @@ class MigrationFullPathTest {
                 "(1, 'Схема', 'KNITTING', 'LTR', 0, 0.0, 0.0, 1.0)"
         )
         db.execSQL("INSERT INTO pattern_rows (id, pattern_id, row_number) VALUES (10, 1, 2)")
+        val rowNumberColumn = if (db.version < 10) "current_row_number, " else ""
+        val rowNumberValue = if (db.version < 10) "2, " else ""
         db.execSQL(
             "INSERT INTO projects (id, name, category, created_at, updated_at, total_time_seconds, " +
-                "total_rows, pattern_id, current_row_number, current_pattern_row_id, current_stitch, " +
-                "sync_status) VALUES (1, 'Свитер', 'KNITTING', 0, 0, 60, 12, 1, 2, 10, 3, 'PENDING')"
+                "total_rows, pattern_id, ${rowNumberColumn}current_pattern_row_id, current_stitch, " +
+                "sync_status) VALUES (1, 'Свитер', 'KNITTING', 0, 0, 60, 12, 1, ${rowNumberValue}10, 3, 'PENDING')"
         )
         db.execSQL(
             "INSERT INTO sessions (project_id, start_time, end_time, duration_seconds, row_count, " +
@@ -113,12 +120,13 @@ class MigrationFullPathTest {
                 AppDatabaseMigrations.MIGRATION_6_7,
                 AppDatabaseMigrations.MIGRATION_7_8,
                 AppDatabaseMigrations.MIGRATION_8_9,
-                AppDatabaseMigrations.MIGRATION_9_10
+                AppDatabaseMigrations.MIGRATION_9_10,
+                MIGRATION_10_11
             )
             .allowMainThreadQueries()
             .build()
 
     private companion object {
-        const val CURRENT_VERSION = 10
+        const val CURRENT_VERSION = 11
     }
 }

@@ -83,7 +83,7 @@ interface PatternDao {
             val local = getPatternById(p.id)
             when {
                 local == null -> insertPatternOrThrow(p)
-                local.hasSameIdentityAs(p) -> updatePattern(p)
+                local.hasSameIdentityAs(p) -> updatePattern(p.copy(uuid = local.uuid))
                 else -> remapped[p.id] = insertPatternOrThrow(p.copy(id = 0L))
             }
         }

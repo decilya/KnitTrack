@@ -1,6 +1,7 @@
 package com.knittrack.app.data.di
 
 import com.knittrack.app.data.local.AppDatabaseMigrations
+import com.knittrack.app.data.local.MIGRATION_10_11
 import com.knittrack.app.data.local.DatabaseCallback
 
 import android.content.Context
@@ -35,7 +36,7 @@ object DatabaseModule {
                 AppDatabaseMigrations.MIGRATION_3_4, AppDatabaseMigrations.MIGRATION_4_5,
                 AppDatabaseMigrations.MIGRATION_5_6, AppDatabaseMigrations.MIGRATION_6_7,
                 AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9,
-                AppDatabaseMigrations.MIGRATION_9_10
+                AppDatabaseMigrations.MIGRATION_9_10, MIGRATION_10_11
             )
             .addCallback(DatabaseCallback)
             .build()
