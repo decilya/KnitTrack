@@ -20,6 +20,7 @@ import com.knittrack.app.presentation.common.labelRes
 import com.knittrack.app.R
 import kotlinx.coroutines.flow.collectLatest
 
+/** Экран создания проекта. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddProjectScreen(

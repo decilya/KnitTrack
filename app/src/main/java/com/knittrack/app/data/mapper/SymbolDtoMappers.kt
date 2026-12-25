@@ -7,6 +7,7 @@ import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.SymbolCategory
 
+/** Преобразует в DTO бэкапа. */
 fun Symbol.toDto(): SymbolDto = SymbolDto(
     code = code,
     ownerPatternId = ownerPatternId?.value,
@@ -17,6 +18,7 @@ fun Symbol.toDto(): SymbolDto = SymbolDto(
     defaultRowSpan = defaultRowSpan.value
 )
 
+/** Восстанавливает доменный объект из DTO. */
 fun SymbolDto.toDomain(): Symbol = Symbol(
     code = code,
     ownerPatternId = ownerPatternId?.let { PatternId.createOrNull(it) },
@@ -27,4 +29,5 @@ fun SymbolDto.toDomain(): Symbol = Symbol(
     defaultRowSpan = Span.createOrDefault(defaultRowSpan)
 )
 
+/** Преобразует DTO в Room Entity. */
 fun SymbolDto.toEntity(): SymbolEntity = toDomain().toEntity()

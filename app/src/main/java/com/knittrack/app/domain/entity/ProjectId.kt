@@ -20,6 +20,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class ProjectId private constructor(val value: Long) {
 
+    /** Фабричные функции и константы [ProjectId]. */
     companion object {
         /** Новый Project, ещё не сохранён в БД. */
         val ZERO = ProjectId(0L)

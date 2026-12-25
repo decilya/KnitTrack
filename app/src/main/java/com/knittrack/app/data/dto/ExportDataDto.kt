@@ -65,6 +65,7 @@ data class ExportDataDto(
     @SerializedName("sessions")
     val sessions: List<SessionDto> = emptyList()
 ) {
+    /** Константы формата бэкапа. */
     companion object {
         /**
          * Текущая версия формата. 1.2 добавляет таблицы схем.

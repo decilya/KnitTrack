@@ -12,6 +12,7 @@ import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Technique
 
+/** Преобразует в DTO бэкапа. */
 fun Pattern.toDto(): PatternDto = PatternDto(
     id = id.value,
     name = name.value,
@@ -37,17 +38,20 @@ fun PatternDto.toDomain(): Pattern = Pattern(
     imageScale = imageScale
 )
 
+/** Преобразует в DTO бэкапа. */
 fun PatternRow.toDto(patternId: Long): PatternRowDto = PatternRowDto(
     id = id.value,
     patternId = patternId,
     rowNumber = rowNumber.value
 )
 
+/** Восстанавливает доменный объект из DTO. */
 fun PatternRowDto.toDomain(): PatternRow = PatternRow(
     id = PatternRowId.create(id),
     rowNumber = RowNumber.create(rowNumber)
 )
 
+/** Преобразует DTO в Room Entity. */
 fun PatternRowDto.toEntity(): PatternRowEntity = PatternRowEntity(
     id = id,
     patternId = patternId,

@@ -84,8 +84,11 @@ object PatternEditorContract {
         data class LoadPattern(val patternId: PatternId) : Intent()
         /** Переключить схему через селектор. */
         data class SelectPattern(val patternId: PatternId) : Intent()
+        /** Выбран ряд. */
         data class SelectRow(val rowId: PatternRowId) : Intent()
+        /** Выбрана колонка. */
         data class SelectColumn(val columnStart: ColumnStart) : Intent()
+        /** Выбран символ легенды. */
         data class SelectSymbol(val symbolCode: String) : Intent()
         /** Переключить sticky/sheet. */
         object ToggleMode : Intent()
@@ -94,6 +97,7 @@ object PatternEditorContract {
             val rowId: PatternRowId,
             val columnStart: ColumnStart
         ) : Intent()
+        /** Создать новую схему. */
         data class CreatePattern(val params: CreatePatternParams) : Intent()
         /** Снять последнюю операцию со стека undo. */
         object UndoLastOperation : Intent()
@@ -184,6 +188,7 @@ object PatternEditorContract {
      * Одноразовые события.
      */
     sealed class Effect {
+        /** Показать сообщение об ошибке. */
         data class ShowError(@StringRes val messageResId: Int) : Effect()
         /** Operation несёт созданную операцию (toast / undo — P3). */
         data class OperationAdded(val operation: PatternOperation) : Effect()

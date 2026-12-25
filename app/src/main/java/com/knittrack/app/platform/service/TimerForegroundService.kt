@@ -109,6 +109,7 @@ class TimerForegroundService : Service() {
         getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     }
 
+    /** Действия и идентификаторы foreground-сервиса. */
     companion object {
         /** Действие: запустить сервис и начать показывать таймер в уведомлении. */
         const val ACTION_START = "ACTION_START"

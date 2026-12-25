@@ -73,6 +73,7 @@ interface ProjectDao {
     @Query("UPDATE projects SET current_pattern_row_id = NULL, current_stitch = 0 WHERE current_pattern_row_id = :rowId")
     suspend fun clearProgressForRow(rowId: Long): Int
 
+    /** Удаляет проект. */
     @Query("DELETE FROM projects WHERE id = :id")
     suspend fun deleteProjectById(id: Long): Int
 
@@ -109,6 +110,7 @@ interface ProjectDao {
         pendingStatus: String = SyncStatus.PENDING.name
     ): Int
 
+    /** Сохраняет текущий ряд и петлю. */
     @Query("""
         UPDATE projects
         SET current_pattern_row_id = :currentPatternRowId,
@@ -142,6 +144,7 @@ interface ProjectDao {
     """)
     suspend fun recomputeTotalsFromSessions(): Int
 
+    /** Общая часть запросов проектов. */
     companion object {
         private const val BASE_PROJECT_QUERY =
             "SELECT p.*, pr.row_number AS derived_current_row_number " +

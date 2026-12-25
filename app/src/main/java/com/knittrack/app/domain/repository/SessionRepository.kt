@@ -15,9 +15,13 @@ import kotlinx.coroutines.flow.Flow
  * Реализация [SessionRepositoryImpl] разворачивает их в примитивы для DAO.
  */
 interface SessionRepository {
+    /** Поток сессий проекта. */
     fun getSessionsByProjectIdFlow(projectId: ProjectId): Flow<List<Session>>
+    /** Сессии проекта. */
     suspend fun getSessionsByProjectId(projectId: ProjectId): Result<List<Session>>
+    /** Все сессии. */
     suspend fun getAllSessions(): Result<List<Session>>
+    /** Сессии, ожидающие синхронизации. */
     suspend fun getPendingSessions(): Result<List<Session>>
 
     /**
@@ -35,9 +39,12 @@ interface SessionRepository {
      */
     suspend fun updateSession(session: Session): Result<Unit>
     
+    /** Меняет статус синхронизации сессии. */
     suspend fun updateSyncStatus(sessionId: SessionId, status: SyncStatus): Result<Unit>
     
+    /** Атомарно удаляет сессию и вычитает её из итогов проекта. */
     suspend fun deleteSessionAndDecrementProjectTotals(sessionId: SessionId): Result<Unit>
     
+    /** Время вязания по дням. */
     suspend fun getDailyStats(projectId: ProjectId): Result<List<DailyStat>>
 }

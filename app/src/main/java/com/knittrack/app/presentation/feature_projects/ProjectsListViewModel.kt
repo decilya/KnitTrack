@@ -24,6 +24,7 @@ import javax.inject.Inject
  */
 object ProjectsContract {
 
+    /** Что создаётся из списка. */
     enum class AddMode { PROJECT, PATTERN }
 
     /**
@@ -44,6 +45,7 @@ object ProjectsContract {
         val canOpenPatternEditor: Boolean = false
     )
 
+    /** Состояние списка. */
     data class State(
         val projects: List<ProjectUiModel> = emptyList(),
         val isLoading: Boolean = true,
@@ -51,12 +53,15 @@ object ProjectsContract {
         val errorRes: Int? = null
     )
 
+    /** Действия пользователя. */
     sealed class Action {
         /** Повторная попытка загрузки после ошибки. */
         object Retry : Action()
     }
 
+    /** Одноразовые события экрана. */
     sealed class Effect {
+        /** Открыть таймер проекта. */
         data class OpenTimer(val projectId: Long) : Effect()
     }
 }

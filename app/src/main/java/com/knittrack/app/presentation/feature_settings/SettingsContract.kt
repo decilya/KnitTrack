@@ -16,6 +16,7 @@ import java.io.OutputStream
  */
 object SettingsContract {
 
+    /** Состояние экрана настроек. */
     data class State(
         val themeMode: ThemeMode = ThemeMode.SYSTEM,
         val notificationsEnabled: Boolean = true,
@@ -35,20 +36,31 @@ object SettingsContract {
         val legendAddButtonVisible: Boolean = true
     )
 
+    /** Действия пользователя. */
     sealed class Action {
+        /** Сменить тему. */
         data class ChangeThemeMode(val mode: ThemeMode) : Action()
+        /** Включить или выключить уведомления. */
         data class ToggleNotifications(val enabled: Boolean) : Action()
+        /** Показать или скрыть кнопку добавления в легенде. */
         data class ToggleLegendAddButton(val enabled: Boolean) : Action()
         /** Смена языка. Требует recreate() Activity для применения. */
         data class ChangeLanguage(val code: String) : Action()
+        /** Экспортировать данные в поток. */
         data class RequestExport(val outputStream: OutputStream) : Action()
+        /** Импортировать данные из потока. */
         data class ImportData(val inputStream: InputStream) : Action()
     }
 
+    /** Одноразовые события экрана. */
     sealed class Effect {
+        /** Экспорт завершён. */
         data object ExportSuccess : Effect()
+        /** Экспорт не удался. */
         data object ExportError : Effect()
+        /** Импорт завершён. */
         data object ImportSuccess : Effect()
+        /** Импорт не удался. */
         data object ImportError : Effect()
         /** Импорт отклонён: позиции рядов бэкапа конфликтуют с локальными (нужен свежий бэкап). */
         data object ImportConflict : Effect()

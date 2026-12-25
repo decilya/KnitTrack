@@ -19,7 +19,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** MVI-контракт экрана статистики. */
 object StatsContract {
+    /** Состояние экрана статистики. */
     data class State(
         val dailyStats: List<DailyStat> = emptyList(),
         val isLoading: Boolean = true,
@@ -27,12 +29,14 @@ object StatsContract {
         val errorRes: Int? = null
     )
 
+    /** Действия пользователя. */
     sealed class Action {
         /** Повторная попытка загрузки после ошибки. */
         object Retry : Action()
     }
 }
 
+/** ViewModel статистики по дням. */
 @HiltViewModel
 class StatsViewModel @Inject constructor(
     private val getProjectStatisticsService: GetProjectStatisticsService,

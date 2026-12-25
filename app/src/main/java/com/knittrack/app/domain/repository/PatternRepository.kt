@@ -13,6 +13,7 @@ import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.model.OperationSpan
 
+/** Хранилище агрегата схемы. */
 interface PatternRepository {
     /**
      * Загружает схему по id вместе с рядами, легендой и раппортами.
@@ -74,19 +75,28 @@ interface PatternRepository {
      * Перемещает ряд на новый номер, сдвигая соседние (транзакция).
      */
     suspend fun getRowCount(patternId: PatternId): Result<Int>
+    /** Номер ряда по его id. */
     suspend fun getRowNumber(rowId: PatternRowId): Result<Int>
+    /** Принадлежит ли ряд схеме. */
     suspend fun existsRow(patternId: PatternId, rowId: PatternRowId): Result<Boolean>
 
+    /** Переносит ряд на новый номер со сдвигом соседних. */
     suspend fun updateRowNumber(patternId: PatternId, rowId: PatternRowId, newRowNumber: RowNumber): Result<Unit>
 
+    /** Удаляет ряд. */
     suspend fun deleteRow(rowId: PatternRowId): Result<Unit>
 
+    /** Обновляет операцию. */
     suspend fun updateOperation(operation: PatternOperation): Result<Unit>
 
+    /** Символы, доступные схеме. */
     suspend fun getSymbolsForPattern(patternId: PatternId): Result<List<Symbol>>
+    /** Добавляет символ в легенду. */
     suspend fun addSymbol(symbol: Symbol): Result<Unit>
+    /** Удаляет символ схемы. */
     suspend fun deleteSymbol(patternId: PatternId, code: String): Result<Unit>
 
+    /** Добавляет операцию в ряд. */
     suspend fun addOperation(operation: PatternOperation): Result<Unit>
 
     /**

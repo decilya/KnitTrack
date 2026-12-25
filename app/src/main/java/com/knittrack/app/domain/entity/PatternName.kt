@@ -15,6 +15,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class PatternName private constructor(val value: String) {
 
+    /** Фабричные функции и константы [PatternName]. */
     companion object {
         /** Максимальная длина названия схемы. */
         const val MAX_LENGTH = 100

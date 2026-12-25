@@ -17,6 +17,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class SessionId private constructor(val value: Long) {
 
+    /** Фабричные функции и константы [SessionId]. */
     companion object {
         /** Новая Session, ещё не сохранённая в БД. */
         val ZERO = SessionId(0L)

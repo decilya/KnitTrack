@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** MVI-контракт экрана создания проекта. */
 object AddProjectContract {
+    /** Состояние формы. */
     data class State(
         val projectName: String = "",
         val selectedCategory: Category? = null,
@@ -30,19 +32,28 @@ object AddProjectContract {
         val isSaving: Boolean = false
     )
     
+    /** Действия пользователя. */
     sealed class Intent {
+        /** Изменено название. */
         data class UpdateName(val name: String) : Intent()
+        /** Выбрана категория. */
         data class SelectCategory(val category: Category) : Intent()
+        /** Изменено целевое число рядов. */
         data class UpdateTargetRowCount(val targetRowCount: Int?) : Intent()
+        /** Нажато «Сохранить». */
         object SaveProject : Intent()
     }
     
+    /** Одноразовые события экрана. */
     sealed class Effect {
+        /** Проект сохранён. */
         object ProjectAdded : Effect()
+        /** Показать сообщение об ошибке. */
         data class ShowError(@StringRes val messageResId: Int) : Effect()
     }
 }
 
+/** ViewModel формы создания проекта. */
 @HiltViewModel
 class AddProjectViewModel @Inject constructor(
     private val addProjectService: AddProjectService
@@ -54,6 +65,7 @@ class AddProjectViewModel @Inject constructor(
     private val _effect = Channel<AddProjectContract.Effect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
     
+    /** Обрабатывает действие пользователя. */
     fun onIntent(intent: AddProjectContract.Intent) {
         when (intent) {
             is AddProjectContract.Intent.UpdateName -> {

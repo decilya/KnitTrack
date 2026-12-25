@@ -9,6 +9,7 @@ import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.SymbolCategory
 
+/** Преобразует в DTO бэкапа. */
 fun PatternOperation.toDto(): PatternOperationDto = PatternOperationDto(
     patternRowId = patternRowId.value,
     columnStart = columnStart.value,
@@ -35,6 +36,7 @@ fun PatternOperationDto.toDomain(): PatternOperation = PatternOperation(
     repeatCode = repeatCode
 )
 
+/** Преобразует DTO в Room Entity. */
 fun PatternOperationDto.toEntity(): PatternOperationEntity = PatternOperationEntity(
     patternRowId = patternRowId,
     columnStart = columnStart,

@@ -11,6 +11,7 @@ import com.knittrack.app.domain.service.TimerState
  */
 object TimerContract {
 
+    /** Состояние экрана таймера. */
     data class State(
         val elapsedTime: Long = 0L,
         val status: TimerState = TimerState.IDLE,
@@ -50,13 +51,21 @@ object TimerContract {
         val isMarkingRow: Boolean = false
     )
 
+    /** Действия пользователя. */
     sealed class Intent {
+        /** Запустить таймер. */
         object Start : Intent()
+        /** Поставить на паузу. */
         object Pause : Intent()
+        /** Сбросить таймер. */
         object Reset : Intent()
+        /** Выбрать проект. */
         data class SelectProject(val projectId: Long) : Intent()
+        /** Сохранить сессию. */
         object SaveSession : Intent()
+        /** Увеличить счётчик рядов. */
         object IncrementRow : Intent()
+        /** Уменьшить счётчик рядов. */
         object DecrementRow : Intent()
 
         /**
@@ -67,17 +76,23 @@ object TimerContract {
          * [com.knittrack.app.domain.service.MarkNextRowUseCase].
          */
         object MarkNextPatternRow : Intent()
+    /** Увеличить счётчик петель. */
     object IncrementStitch : Intent()
+    /** Уменьшить счётчик петель. */
     object DecrementStitch : Intent()
     }
 
+    /** Одноразовые события экрана. */
     sealed class Effect {
+        /** Показать сообщение об ошибке. */
         data class ShowError(@androidx.annotation.StringRes val messageResId: Int) : Effect() {
             init {
                 require(messageResId != 0) { "messageResId должен быть строковым ресурсом" }
             }
         }
+        /** Сессия сохранена. */
         object SessionSaved : Effect()
+        /** Перейти к списку проектов. */
         object NavigateToProjects : Effect()
     }
 }

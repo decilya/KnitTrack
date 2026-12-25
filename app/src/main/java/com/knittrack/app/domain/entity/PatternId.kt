@@ -16,6 +16,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class PatternId private constructor(val value: Long) {
 
+    /** Фабричные функции и константы [PatternId]. */
     companion object {
         /** Новый Pattern, ещё не сохранён в БД. */
         val ZERO = PatternId(0L)

@@ -14,6 +14,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class RowNumber private constructor(val value: Int) {
 
+    /** Фабричные функции и константы [RowNumber]. */
     companion object {
         /** Первый ряд схемы (1-based). */
         val ONE = RowNumber(1)

@@ -13,6 +13,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class Span private constructor(val value: Int) {
 
+    /** Фабричные функции и константы [Span]. */
     companion object {
         /** Минимальный span (одна колонка/ряд). */
         val ONE = Span(1)

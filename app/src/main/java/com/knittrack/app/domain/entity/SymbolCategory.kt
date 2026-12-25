@@ -19,6 +19,7 @@ enum class SymbolCategory {
     /** Кастомный символ конкретной схемы. */
     CUSTOM;
 
+    /** Фабричные функции и константы [SymbolCategory]. */
     companion object {
         /**
          * Безопасно восстанавливает [SymbolCategory] из строкового представления.

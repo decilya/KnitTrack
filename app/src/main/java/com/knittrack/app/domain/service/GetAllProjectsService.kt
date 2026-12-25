@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
+/** Поток всех проектов. */
 class GetAllProjectsService @Inject constructor(
     private val projectRepository: ProjectRepository,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher

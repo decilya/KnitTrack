@@ -71,12 +71,15 @@ interface SessionDao {
     @Query("SELECT * FROM sessions")
     suspend fun getAllSessions(): List<SessionEntity>
 
+    /** Сессия по id или null. */
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): SessionEntity?
 
+    /** Удаляет сессию. */
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSessionById(id: Long): Int
 
+    /** Вычитает время и ряды из итогов проекта, не опускаясь ниже нуля. */
     @Query("""
         UPDATE projects
         SET total_time_seconds = MAX(0, total_time_seconds - :durationSeconds),
@@ -167,6 +170,7 @@ interface SessionDao {
         return newRowId
     }
 
+    /** Атомарно удаляет сессию и уменьшает итоги проекта. */
     @Transaction
     suspend fun deleteSessionAndDecrementProjectTotals(
         sessionId: Long,

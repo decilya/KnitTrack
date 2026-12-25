@@ -18,6 +18,7 @@ package com.knittrack.app.domain.entity
 @JvmInline
 value class ProjectName private constructor(val value: String) {
 
+    /** Фабричные функции и константы [ProjectName]. */
     companion object {
         /** Максимальная длина названия. */
         const val MAX_LENGTH: Int = 100

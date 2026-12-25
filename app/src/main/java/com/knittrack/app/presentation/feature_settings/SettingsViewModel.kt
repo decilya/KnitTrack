@@ -73,6 +73,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Обрабатывает действие экрана настроек. */
     fun onAction(action: SettingsContract.Action) {
         when (action) {
             is SettingsContract.Action.ChangeThemeMode ->

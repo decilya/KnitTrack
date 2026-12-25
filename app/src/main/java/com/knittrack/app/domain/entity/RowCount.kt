@@ -10,6 +10,7 @@ import androidx.annotation.Keep
 @Keep
 @JvmInline
 value class RowCount private constructor(val value: Int) {
+    /** Фабричные функции и константы [RowCount]. */
     companion object {
         val ZERO = RowCount(0)
 

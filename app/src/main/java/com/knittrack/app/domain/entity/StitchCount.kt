@@ -10,6 +10,7 @@ import androidx.annotation.Keep
 @Keep
 @JvmInline
 value class StitchCount private constructor(val value: Int) {
+    /** Фабричные функции и константы [StitchCount]. */
     companion object {
         val ZERO = StitchCount(0)
 

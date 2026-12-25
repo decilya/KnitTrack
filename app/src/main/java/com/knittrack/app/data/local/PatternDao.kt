@@ -10,15 +10,19 @@ import kotlinx.coroutines.flow.Flow
 /** DAO для работы со схемами, их рядами и операциями. */
 @Dao
 interface PatternDao {
+    /** Поток схем по названию. */
     @Query("SELECT * FROM patterns ORDER BY name ASC")
     fun getAllPatternsFlow(): Flow<List<PatternEntity>>
 
+    /** Все схемы по id. */
     @Query("SELECT * FROM patterns ORDER BY id ASC")
     suspend fun getAllPatterns(): List<PatternEntity>
 
+    /** Все ряды. */
     @Query("SELECT * FROM pattern_rows ORDER BY pattern_id ASC, row_number ASC")
     suspend fun getAllRows(): List<PatternRowEntity>
 
+    /** Все операции. */
     @Query("SELECT * FROM pattern_operations ORDER BY pattern_row_id ASC, column_start ASC")
     suspend fun getAllOperations(): List<PatternOperationEntity>
 
@@ -37,9 +41,11 @@ interface PatternDao {
     )
     suspend fun getAllOperationsForPattern(patternId: Long): List<PatternOperationEntity>
 
+    /** Схема по id или null. */
     @Query("SELECT * FROM patterns WHERE id = :id")
     suspend fun getPatternById(id: Long): PatternEntity?
 
+    /** Вставляет схему, заменяя при совпадении id. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPattern(pattern: PatternEntity): Long
 
@@ -84,6 +90,7 @@ interface PatternDao {
         return remapped
     }
 
+    /** Вставляет ряды с заменой. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRows(rows: List<PatternRowEntity>)
 
@@ -141,9 +148,11 @@ interface PatternDao {
         return remapped
     }
 
+    /** Ряды схемы по номеру. */
     @Query("SELECT * FROM pattern_rows WHERE pattern_id = :patternId ORDER BY row_number ASC")
     suspend fun getRowsForPattern(patternId: Long): List<PatternRowEntity>
 
+    /** Вставляет операции с заменой. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOperations(operations: List<PatternOperationEntity>)
 
@@ -180,6 +189,7 @@ interface PatternDao {
         }
     }
 
+    /** Операции ряда по колонке. */
     @Query("SELECT * FROM pattern_operations WHERE pattern_row_id = :rowId ORDER BY column_start ASC")
     suspend fun getOperationsForRow(rowId: Long): List<PatternOperationEntity>
 
@@ -190,25 +200,32 @@ interface PatternDao {
     @Query("SELECT COUNT(*) FROM pattern_rows WHERE pattern_id = :patternId")
     suspend fun getRowCount(patternId: Long): Int
 
+    /** Номер ряда или null. */
     @Query("SELECT row_number FROM pattern_rows WHERE id = :rowId")
     suspend fun getRowNumber(rowId: Long): Int?
 
+    /** Принадлежит ли ряд схеме. */
     @Query("SELECT EXISTS(SELECT 1 FROM pattern_rows WHERE id = :rowId AND pattern_id = :patternId)")
     suspend fun existsRow(rowId: Long, patternId: Long): Boolean
 
+    /** Меняет номер ряда. */
     @Query("UPDATE pattern_rows SET row_number = :newNumber WHERE id = :rowId")
     suspend fun updateRowNumber(rowId: Long, newNumber: Int): Int
 
+    /** Уменьшает номера рядов в диапазоне (old, new]. */
     @Query("UPDATE pattern_rows SET row_number = row_number - 1 WHERE pattern_id = :patternId AND row_number > :oldNumber AND row_number <= :newNumber")
     suspend fun shiftRowNumbersDown(patternId: Long, oldNumber: Int, newNumber: Int): Int
 
+    /** Увеличивает номера рядов в диапазоне [new, old). */
     @Query("UPDATE pattern_rows SET row_number = row_number + 1 WHERE pattern_id = :patternId AND row_number >= :newNumber AND row_number < :oldNumber")
     suspend fun shiftRowNumbersUp(patternId: Long, newNumber: Int, oldNumber: Int): Int
 
 
+    /** Удаляет ряд. */
     @Query("DELETE FROM pattern_rows WHERE id = :rowId")
     suspend fun deleteRow(rowId: Long): Int
 
+    /** Удаляет операцию в колонке ряда. */
     @Query("DELETE FROM pattern_operations WHERE pattern_row_id = :rowId AND column_start = :columnStart")
     suspend fun deleteOperation(rowId: Long, columnStart: Int): Int
 
@@ -242,6 +259,7 @@ interface PatternDao {
         repeatCode: String?
     ): Int
 
+    /** Занятые колонки ряда. */
     @Query("""
         SELECT po.column_start AS columnStart,
                COALESCE(po.column_span_override, s.default_column_span) AS effectiveSpan

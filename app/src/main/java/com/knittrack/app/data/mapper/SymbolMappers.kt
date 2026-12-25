@@ -30,6 +30,7 @@ fun Symbol.toEntity(): SymbolEntity = SymbolEntity(
     defaultRowSpan = defaultRowSpan.value
 )
 
+/** Преобразует Room Entity в доменный объект. */
 fun SymbolEntity.toDomain(): Symbol = Symbol(
     code = code,
     ownerPatternId = ownerPatternId?.let { PatternId.createOrNull(it) },
@@ -54,6 +55,7 @@ fun PatternRepeat.toEntity(patternId: Long): PatternRepeatEntity = PatternRepeat
     rowCount = rowCount.value
 )
 
+/** Преобразует Room Entity в доменный объект. */
 fun PatternRepeatEntity.toDomain(): PatternRepeat = PatternRepeat(
     code = code,
     stitchCount = StitchCount.createOrDefault(stitchCount),

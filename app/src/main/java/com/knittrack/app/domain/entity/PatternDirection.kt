@@ -33,6 +33,7 @@ enum class PatternDirection {
      */
     abstract fun directionAt(rowIndex: () -> Int): PatternDirection
 
+    /** Фабричные функции и константы [PatternDirection]. */
     companion object {
         /**
          * Безопасно восстанавливает [PatternDirection] из строкового представления.

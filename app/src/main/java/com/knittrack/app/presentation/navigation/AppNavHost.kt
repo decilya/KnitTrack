@@ -15,6 +15,7 @@ import com.knittrack.app.presentation.feature_settings.SettingsScreen
 import com.knittrack.app.presentation.feature_stats.StatsScreen
 import com.knittrack.app.presentation.feature_timer.TimerScreen
 
+/** Граф навигации приложения. */
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()

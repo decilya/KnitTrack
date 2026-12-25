@@ -32,9 +32,11 @@ interface SymbolDao {
     @Query("SELECT * FROM symbols WHERE owner_pattern_id IS NULL OR owner_pattern_id = :patternId")
     suspend fun getSymbolsForPattern(patternId: Long): List<SymbolEntity>
 
+    /** Все символы по коду. */
     @Query("SELECT * FROM symbols ORDER BY code ASC")
     suspend fun getAllSymbols(): List<SymbolEntity>
 
+    /** Вставляет символ с заменой. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSymbol(symbol: SymbolEntity)
 
@@ -65,9 +67,11 @@ interface SymbolDao {
         }
     }
 
+    /** Удаляет пользовательский символ схемы. */
     @Query("DELETE FROM symbols WHERE code = :code AND owner_pattern_id = :patternId")
     suspend fun deleteSymbol(code: String, patternId: Long): Int
 
+    /** Вставляет символы с заменой. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSymbols(symbols: List<SymbolEntity>)
 }

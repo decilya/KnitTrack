@@ -15,6 +15,7 @@ import com.knittrack.app.domain.model.PatternRowWithId
  * Позволяет изолировать DataExporter и DataImporter от прямого использования Room.
  */
 interface BackupRepository {
+    /** Выполняет [block] в одной транзакции БД. */
     suspend fun <T> withTransaction(block: suspend () -> T): T
     /**
      * Сохраняет батч схем. Если локальная схема с тем же id — другая
@@ -31,6 +32,7 @@ interface BackupRepository {
      * @return Карта «id в бэкапе → новый id» только для переназначенных рядов.
      */
     suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>): Map<Long, Long>
+    /** Сохраняет пачку символов. */
     suspend fun saveSymbolsBatch(symbols: List<Symbol>)
     /**
      * Сохраняет батч раппортов схем вместе с их patternId.
@@ -43,7 +45,9 @@ interface BackupRepository {
      * @return [Result.Success] или [Result.Error] при нарушении FK/триггеров.
      */
     suspend fun savePatternOperationsBatch(operations: List<PatternOperation>): Result<Unit>
+    /** Сохраняет пачку проектов. */
     suspend fun saveProjectsBatch(batch: List<Project>)
+    /** Сохраняет пачку сессий. */
     suspend fun saveSessionsBatch(batch: List<Session>)
 
     /**
@@ -59,9 +63,12 @@ interface BackupRepository {
      */
     suspend fun recomputeProjectTotals()
 
+    /** Даёт [block] согласованный снимок данных для экспорта. */
     suspend fun <T> exportSnapshot(block: suspend (ExportContext) -> T): T
 
+    /** Построчное чтение данных внутри снимка. */
     interface ExportContext {
+        /** Обходит все схемы. */
         suspend fun forEachPattern(action: suspend (Pattern) -> Unit)
         /**
          * Итерирует по всем рядам всех схем (с patternId).
@@ -69,6 +76,7 @@ interface BackupRepository {
          * @param action Колбэк, вызываемый для каждого ряда.
          */
         suspend fun forEachPatternRow(action: suspend (PatternRowWithId) -> Unit)
+        /** Обходит все символы. */
         suspend fun forEachSymbol(action: suspend (Symbol) -> Unit)
         /**
          * Итерирует по всем раппортам всех схем (с patternId).
@@ -76,8 +84,11 @@ interface BackupRepository {
          * @param action Колбэк, вызываемый для каждого раппорта.
          */
         suspend fun forEachPatternRepeat(action: suspend (PatternRepeatWithId) -> Unit)
+        /** Обходит все операции. */
         suspend fun forEachPatternOperation(action: suspend (PatternOperation) -> Unit)
+        /** Обходит все проекты. */
         suspend fun forEachProject(action: suspend (Project) -> Unit)
+        /** Обходит все сессии. */
         suspend fun forEachSession(action: suspend (Session) -> Unit)
     }
 }

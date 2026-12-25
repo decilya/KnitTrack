@@ -192,6 +192,7 @@ class LocaleService @Inject constructor(
         context.resources.updateConfiguration(config, context.resources.displayMetrics)
     }
 
+    /** Константы сервиса локализации. */
     companion object {
         /** Fallback-язык, если системный не поддерживается. */
         const val FALLBACK_LANGUAGE = "en"

@@ -15,6 +15,7 @@ import androidx.annotation.Keep
 @JvmInline
 value class ColumnStart private constructor(val value: Int) {
 
+    /** Фабричные функции и константы [ColumnStart]. */
     companion object {
         /** Нулевая колонка (начало ряда). */
         val ZERO = ColumnStart(0)

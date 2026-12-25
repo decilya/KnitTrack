@@ -22,6 +22,7 @@ enum class Technique {
     /** Бисероплетение. */
     BEADING;
 
+    /** Фабричные функции и константы [Technique]. */
     companion object {
         /**
          * Безопасно восстанавливает [Technique] из строкового представления.

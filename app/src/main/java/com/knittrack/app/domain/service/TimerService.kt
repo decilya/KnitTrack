@@ -17,8 +17,11 @@ interface TimerService {
      */
     val isRestored: StateFlow<Boolean>
 
+    /** Запускает или продолжает отсчёт. */
     fun start()
+    /** Приостанавливает отсчёт. */
     fun pause()
+    /** Сбрасывает таймер в исходное состояние. */
     fun reset()
 }
 

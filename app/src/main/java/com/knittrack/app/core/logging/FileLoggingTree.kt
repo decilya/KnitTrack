@@ -57,6 +57,7 @@ class FileLoggingTree(
     dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : Timber.Tree() {
 
+    /** Константы файлового лога. */
     companion object {
         /** Имя основного файла логов. */
         private const val LOG_FILE_NAME = "knittrack.log"

@@ -17,6 +17,7 @@ import javax.inject.Inject
 class DeletePatternRowService @Inject constructor(
     private val patternRepository: PatternRepository
 ) {
+    /** Удаляет ряд схемы. */
     suspend fun delete(params: DeletePatternRowParams): Result<Unit> =
         when (val patternResult = patternRepository.getPatternById(params.patternId)) {
             is Result.Error -> patternResult

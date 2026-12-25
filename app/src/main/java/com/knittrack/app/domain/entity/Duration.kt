@@ -13,6 +13,7 @@ package com.knittrack.app.domain.entity
 @JvmInline
 value class Duration private constructor(val seconds: Long) {
 
+    /** Фабричные функции и константы [Duration]. */
     companion object {
         /** Нулевая длительность. */
         val ZERO: Duration = Duration(0L)
