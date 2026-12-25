@@ -417,7 +417,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [x] **P2 (Bug):** `TimerViewModel.combine` — race condition — **Закрыто 11.11.2026:** `combine` больше не читает `_state.value` и не делает `_state.value = it`; только `_state.update { current -> current.copy(elapsedTime, status, startTimestamp) }`. CAS по контракту `MutableStateFlow`, конкурентные `onIntent`-апдейты не затираются.
 - [ ] **P2 (Compose):** `PatternCanvas` — конфликт жестов (`pointerInput` × 3: tap vs pan vs long-press). Нужен `awaitEachGesture` + `touchSlop`.
 - [ ] **P2 (QA):** Compose-тестов мало: инфраструктура и 2 экрана/компонента покрыты (`EmptyStateView`, `CreatePatternDialog`), остальной UI — нет.
-- [ ] **P3 (UX):** `CreatePatternDialog` — `AlertDialog` без прокрутки: длинный список RadioButton (техники + направления) на малых экранах обрезает нижнюю часть вместе с текстом ошибки. Найдено Compose-тестом (19.12.2026): `assertIsDisplayed` падает на 320x470dp. Решение: `verticalScroll` в `text`-слоте или компактные `FilterChip`.
+- [x] **P3 (UX):** `CreatePatternDialog` не прокручивался. **Закрыто 25.12.2026** (`verticalScroll`, тест `performScrollTo`).
 
 ### Стратегия / CTO / PM / SMM
 - [x] **P1 (bug):** Экспорт SVG/PDF (поток закрывался через use до записи). **[Закрыто 16.11.2026]**

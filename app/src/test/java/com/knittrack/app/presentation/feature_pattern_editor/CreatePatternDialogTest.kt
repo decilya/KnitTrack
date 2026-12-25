@@ -3,7 +3,9 @@ package com.knittrack.app.presentation.feature_pattern_editor
 import com.knittrack.app.presentation.ComposeUiTestBase
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.res.stringResource
@@ -37,13 +39,9 @@ class CreatePatternDialogTest : ComposeUiTestBase() {
 
     private fun rowCountField() = composeRule.onAllNodes(hasSetTextAction())[1]
 
-    /**
-     * Проверяет наличие текста ошибки в дереве семантики. `assertIsDisplayed`
-     * не годится: на экране Robolectric по умолчанию (320x470dp) нижняя часть
-     * диалога с длинным списком RadioButton обрезается и не считается видимой.
-     */
+    /** Текст ошибки можно прокрутить в видимую область даже на малом экране. */
     private fun assertErrorShown() {
-        composeRule.onNodeWithText(errorText).assertExists()
+        composeRule.onNodeWithText(errorText).performScrollTo().assertIsDisplayed()
     }
 
     /** Пустое имя: показывается ошибка, `onCreate` не вызывается. */
