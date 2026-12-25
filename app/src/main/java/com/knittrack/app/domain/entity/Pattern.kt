@@ -112,16 +112,8 @@ data class Pattern(
         require(rows.isNotEmpty()) {
             "Pattern.rows пуст: getDirectionForRow требует хотя бы один ряд"
         }
-        return when (direction) {
-            PatternDirection.LTR -> PatternDirection.LTR
-            PatternDirection.RTL -> PatternDirection.RTL
-            PatternDirection.ALTERNATING -> {
-                val index = rowIndexCache[row.id]
-                    ?: throw IllegalArgumentException(
-                        "PatternRow с id=${row.id.value} не найден в Pattern.rows"
-                    )
-                if (index % 2 == 0) PatternDirection.LTR else PatternDirection.RTL
-            }
+        return direction.directionAt {
+            requireNotNull(rowIndexCache[row.id]) { "PatternRow с id=${row.id.value} не найден в Pattern.rows" }
         }
     }
 }

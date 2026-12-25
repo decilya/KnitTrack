@@ -11,13 +11,27 @@ import androidx.annotation.Keep
 @Keep
 enum class PatternDirection {
     /** Слева направо (по умолчанию для лицевых рядов). */
-    LTR,
+    LTR {
+        override fun directionAt(rowIndex: () -> Int): PatternDirection = LTR
+    },
 
     /** Справа налево (изнаночные ряды). */
-    RTL,
+    RTL {
+        override fun directionAt(rowIndex: () -> Int): PatternDirection = RTL
+    },
 
     /** Чередование: чётные ряды — LTR, нечётные — RTL. */
-    ALTERNATING;
+    ALTERNATING {
+        override fun directionAt(rowIndex: () -> Int): PatternDirection =
+            if (rowIndex() % 2 == 0) LTR else RTL
+    };
+
+    /**
+     * Направление чтения конкретного ряда.
+     *
+     * @param rowIndex Индекс ряда с нуля; вычисляется, только если от него зависит ответ.
+     */
+    abstract fun directionAt(rowIndex: () -> Int): PatternDirection
 
     companion object {
         /**

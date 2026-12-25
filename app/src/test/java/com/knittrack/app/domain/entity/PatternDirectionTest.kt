@@ -34,4 +34,15 @@ class PatternDirectionTest {
         assertEquals("RTL", PatternDirection.RTL.name)
         assertEquals("ALTERNATING", PatternDirection.ALTERNATING.name)
     }
+
+    /** Направление ряда определяет сама константа; индекс нужен только чередованию. */
+    @Test
+    fun directionAt_isDecidedByEachConstant() {
+        val unused = { error("индекс не должен запрашиваться") }
+
+        assertEquals(PatternDirection.LTR, PatternDirection.LTR.directionAt(unused))
+        assertEquals(PatternDirection.RTL, PatternDirection.RTL.directionAt(unused))
+        assertEquals(PatternDirection.LTR, PatternDirection.ALTERNATING.directionAt { 0 })
+        assertEquals(PatternDirection.RTL, PatternDirection.ALTERNATING.directionAt { 1 })
+    }
 }

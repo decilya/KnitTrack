@@ -163,7 +163,7 @@
 - [ ] Pre-commit hook: проверка `.git/index.lock` (PROC).
 - [ ] `Pattern` — God Class (SOLID, 7e+): разделение `PatternMetadata`,
   `PatternCalibration`, `PatternContent`.
-- [ ] `PatternDirection` — enum, `getDirectionForRow` — `when` (SOLID, OCP, 7e+).
+- [x] `PatternDirection` / `getDirectionForRow` (OCP): поведение в константах enum. **Закрыто 25.12.2026.**
 
 ### Шаг 7f-A (UI) — открытые P2
 
@@ -228,9 +228,7 @@
   `PatternCalibration` (backgroundImageUri, imageOffsetX/Y/Scale),
   `PatternContent` (legend, rows, repeats). Сейчас — ТЗ §3.4 требует
   метод агрегата (`getDirectionForRow`), поэтому не разделяем.
-- [ ] `PatternDirection` — enum, `getDirectionForRow` — `when`. При добавлении
-  нового направления — менять `Pattern` (OCP). Кандидат на sealed class (7e+).
-  Сейчас — ТЗ §4 требует enum.
+- [x] (дубль) `PatternDirection` OCP — закрыт.
 
 ### Запланированный техдолг (Post-v8.0)
 
@@ -429,7 +427,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 
 ## Архитектурные рекомендации (08.11.2026)
 
-- [ ] **P2 (SOLID/OCP):** Нарушение OCP в `Pattern.getDirectionForRow`. `when` по enum `PatternDirection`. При добавлении нового направления (например, по спирали) придется менять код агрегата. Заменить на sealed class с полиморфным методом (паттерн Стратегия).
+- [x] (дубль) `PatternDirection` OCP — закрыт.
 - [x] **P2 (Clean Arch):** `Result<T>` без комбинаторов (`map`, `fold`, `onError`). — **Закрыто 10.11.2026 (`1bd767f`):** добавлены комбинаторы, применены в сервисах.
 - [x] **P3 (QA):** Инфраструктура Compose-тестов. **Закрыт 19.12.2026:** `ComposeUiTestBase` (Robolectric + `createComposeRule`, `ComponentActivity` регистрируется правилом, без `ui-test-manifest`), эталон — `EmptyStateViewTest`. Покрытие экранов — отдельные пункты.
 
