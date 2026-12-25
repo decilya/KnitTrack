@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 539 тестов (debug), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
+**Метрики:** 582 тестов (по числу `@Test`), 0 failures; Detekt: 0; Room v10; формат бэкапа 1.3.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -71,22 +71,13 @@ Firebase: Spark бесплатный — 50k чтений/день, 20k запи
 
 ### 3.4. План
 
-Перед каждым пунктом — разведка целевых файлов, план в 3 фазы (разведка → проектирование → STOP), TDD (красный тест → реализация). Статус устаревших пунктов в `TECHDEBT.md` сверять с кодом.
+Перед каждым пунктом — разведка целевых файлов, TDD (красный тест → реализация), ревью диффа перед коммитом. Статус пунктов в `TECHDEBT.md` сверять с кодом.
 
-**Этап 1. P2, качество и надёжность**
-1. Compose-тесты экранов на готовой `ComposeUiTestBase` (`TimerScreen` permission flow готов): `ProjectsListScreen`, `PatternEditorScreen`, sheet-ы (`RowEditorSheet`, `LegendEditorSheet`).
-2. `TimerForegroundService` без unit-теста (Robolectric `ServiceController`); мелочи P3: лишний `startService(ACTION_STOP)`, `00:00:00` на паузе после рестарта.
-3. Тест полного пути миграций v5→v10; дополнить `ProjectRepositoryImplRoomTest` (`getAllProjects`, `updateProjectProgress(rowId = null)`).
-4. Производительность: `ProgressService.markNextRow` грузит схему 3 раза на клик, `MarkRowUseCase` дублирует загрузку, `getOperationsForRow` грузит legend на каждый вызов.
-5. `PatternCanvas`: конфликт жестов (`awaitEachGesture` + `touchSlop`).
+**Сделано 25.12.2026:** Compose-тесты экранов и sheet-ов; тесты `TimerForegroundService` (найден и исправлен P0: сервис падал при создании); полный путь миграций v5→v10; одна загрузка схемы на отметку ряда; разбиение `PatternCanvas`; видимость ошибок редактора и создания проекта; локализация подписей; прокрутка таймера и диалога схемы.
 
-**Этап 2. Архитектура (нужен отдельный дизайн)**
-6. `Pattern` / `Project` как God Aggregate, `PatternDirection` по OCP; статус пункта про `AppDatabase` как God Class сверить с кодом (миграции уже вынесены в `AppDatabaseMigrations`, callback — в `DatabaseCallback`).
+**Осталось без вопросов:** чистка Detekt baseline; двойной маппинг рядов и lazy-load в `getPatternById`; аудит `Pair`/`Triple`; маршрут после создания схемы; Compose-тесты статистики, настроек и `EditOperationDialog`.
 
-**Этап 3. P3 и подготовка к релизу**
-7. Мёртвая таблица `project_progress`: удалить (миграция v11) или реализовать запись.
-8. Перед Google Play: property для FGS `specialUse` (TD-PT-14), ручная проверка PDF-экспорта в Chrome/Adobe Reader, скриншоты и описание.
-9. Мелочи: дубли SQL-триггеров (`MIGRATION_8_9` / `onCreate`), чистка Detekt baseline, настройки DataStore в бэкап, accessibility-иконка списка операций, lazy-load операций на Canvas, UUID схемы в бэкапе (формат 1.4).
+**Ждёт решения владельца:** [OPEN-QUESTIONS.md](docs/architecture/OPEN-QUESTIONS.md) (удаление мёртвого кода, миграция v11, бэкап 1.4, разделение агрегатов, продуктовые и релизные вопросы).
 
 **Не в плане (продуктовые идеи, §13):** библиотека символов 100+, colorwork UI, `ChartLayout` (radial/offset), бисероплетение, импорт .knt2/.PAT/.OXS, Sync (Фаза 3).
 
