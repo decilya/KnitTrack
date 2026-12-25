@@ -14,7 +14,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -29,20 +31,21 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
     private val timerViewModel = mockk<TimerViewModel>(relaxed = true)
     private val permissionViewModel = mockk<PermissionViewModel>()
     private var startText = ""
-    private var resetText = ""
 
-    private fun showScreen(notificationsGranted: Boolean) {
+    private fun showScreen(
+        notificationsGranted: Boolean,
+        effects: Flow<TimerContract.Effect> = emptyFlow()
+    ) {
         every { timerViewModel.state } returns MutableStateFlow(TimerContract.State())
-        every { timerViewModel.effect } returns emptyFlow()
+        every { timerViewModel.effect } returns effects
         every { permissionViewModel.isGranted() } returns notificationsGranted
         composeRule.setContent {
             startText = stringResource(R.string.start)
-            resetText = stringResource(R.string.reset)
             TimerScreen(viewModel = timerViewModel, permissionViewModel = permissionViewModel)
         }
     }
 
-    /** Разрешение не выдано: запрашивается POST_NOTIFICATIONS, сервис и таймер стартуют. */
+    /** Разрешение не выдано: запрашивается POST_NOTIFICATIONS, таймер стартует. */
     @Test
     fun startWithoutPermissionRequestsNotificationsAndStartsTimer() {
         showScreen(notificationsGranted = false)
@@ -53,7 +56,6 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
             Manifest.permission.POST_NOTIFICATIONS,
             shadowOf(composeRule.activity).lastRequestedPermission?.requestedPermissions?.single()
         )
-        assertServiceStarted()
         verify(exactly = 1) { timerViewModel.onIntent(TimerContract.Intent.Start) }
     }
 
@@ -65,25 +67,28 @@ class TimerScreenPermissionTest : ComposeUiTestBase() {
         composeRule.onNodeWithText(startText).performScrollTo().performClick()
 
         assertNull(shadowOf(composeRule.activity).lastRequestedPermission)
-        assertServiceStarted()
         verify(exactly = 1) { timerViewModel.onIntent(TimerContract.Intent.Start) }
     }
 
-    /** Reset останавливает сервис через stopService, не поднимая его заново (P3-A). */
+    /** Сервис с уведомлением поднимается, когда таймер действительно пошёл. */
     @Test
-    fun resetStopsServiceWithoutStartingIt() {
+    fun timerStartedEffectStartsService() {
+        showScreen(notificationsGranted = true, effects = flowOf(TimerContract.Effect.TimerStarted))
+        composeRule.waitForIdle()
+
+        assertEquals(TimerForegroundService::class.java.name, startedService())
+    }
+
+    /** Само нажатие Start сервис не поднимает: проект может быть не выбран. */
+    @Test
+    fun startClickAloneDoesNotStartService() {
         showScreen(notificationsGranted = true)
 
-        composeRule.onNodeWithText(resetText).performScrollTo().performClick()
+        composeRule.onNodeWithText(startText).performScrollTo().performClick()
 
-        val app = shadowOf(ApplicationProvider.getApplicationContext<Application>())
-        assertNull(app.nextStartedService)
-        assertEquals(TimerForegroundService::class.java.name, app.nextStoppedService?.component?.className)
+        assertNull(startedService())
     }
 
-    private fun assertServiceStarted() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
-        val intent = shadowOf(app).nextStartedService
-        assertEquals(TimerForegroundService.ACTION_START, intent?.action)
-    }
+    private fun startedService(): String? =
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedService?.component?.className
 }

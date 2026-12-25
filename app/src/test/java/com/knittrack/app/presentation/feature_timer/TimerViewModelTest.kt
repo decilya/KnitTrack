@@ -16,6 +16,7 @@ import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowNumber
+import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.service.TimerState
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -45,7 +46,6 @@ import org.junit.Test
  * Юнит-тесты для [TimerViewModel].
  *
  * Покрывают:
- * - проверку разрешения POST_NOTIFICATIONS перед стартом таймера;
  * - защиту от запуска без выбранного проекта;
  * - идемпотентность сохранения сессии (double-tap guard).
  */
@@ -77,6 +77,7 @@ class TimerViewModelTest {
         every { sessionCoordinator.elapsedTime } returns MutableStateFlow(0L)
         every { sessionCoordinator.state } returns MutableStateFlow(TimerState.IDLE)
         every { sessionCoordinator.sessionStartTime } returns 0L
+        coEvery { sessionCoordinator.restoredDraft() } returns null
 
         every { progressCoordinator.projects() } returns flowOf(Result.Success(emptyList()))
     }
@@ -87,14 +88,6 @@ class TimerViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /**
-     * Permission granted: таймер стартует, RequestNotificationPermission
-     * не эмитится.
-     */
-    /**
-     * Permission denied: таймер всё равно стартует (permission не блокирует),
-     * но эмитится RequestNotificationPermission, чтобы Screen показал диалог.
-     */
     /**
      * Без выбранного проекта Start эмитит NavigateToProjects
      * и НЕ вызывает timerManager.start().
@@ -137,10 +130,9 @@ class TimerViewModelTest {
         val viewModel = TimerViewModel(
             sessionCoordinator,
             progressCoordinator,
-            SavedStateHandle(),
+            SavedStateHandle(mapOf("projectId" to 1L)),
             errorStringProvider
         )
-        viewModel.onIntent(TimerContract.Intent.SelectProject(1L))
 
         viewModel.onIntent(TimerContract.Intent.SaveSession)
         viewModel.onIntent(TimerContract.Intent.SaveSession)
@@ -193,10 +185,10 @@ class TimerViewModelTest {
     }
 
     /**
-     * SelectProject переносит targetRowCount из выбранного проекта в State.
+     * Цель проекта попадает в State.
      */
     @Test
-    fun selectProject_setsTargetRowCount() = runTest {
+    fun openedProject_setsTargetRowCount() = runTest {
         val project = Project(
             id = ProjectId.create(1L),
             name = ProjectName.create("Test"),
@@ -212,25 +204,34 @@ class TimerViewModelTest {
         )
         every { progressCoordinator.projects() } returns flowOf(Result.Success(listOf(project)))
 
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider)
-        viewModel.onIntent(TimerContract.Intent.SelectProject(1L))
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(mapOf("projectId" to 1L)), errorStringProvider)
 
         assertEquals(120, viewModel.state.value.targetRowCount)
     }
 
-    /** Проект и счётчик восстанавливаются из SavedStateHandle. */
+    /** Каждое изменение счётчика запоминается вместе с проектом. */
     @Test
-    fun init_restoresRowCountAndProjectIdFromSavedStateHandle() = runTest {
-        val savedStateHandle = SavedStateHandle(mapOf<String, Any>("projectId" to 5L, "rowCount" to 42))
+    fun rowChangesArePersistedWithProject() = runTest {
         val viewModel = TimerViewModel(
             sessionCoordinator,
             progressCoordinator,
-            savedStateHandle,
+            SavedStateHandle(mapOf("projectId" to 5L)),
             errorStringProvider
         )
 
-        assertEquals(5L, viewModel.state.value.projectId)
-        assertEquals(42, viewModel.state.value.rowCount)
+        viewModel.onIntent(TimerContract.Intent.IncrementRow)
+
+        coVerify { sessionCoordinator.saveDraft(SessionDraft(ProjectId.create(5L), RowCount.create(1))) }
+    }
+
+    /** Сохранить время без проекта нельзя: пользователь отправляется его выбирать. */
+    @Test
+    fun saveWithoutProject_navigatesToProjects() = runTest {
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider)
+
+        viewModel.onIntent(TimerContract.Intent.SaveSession)
+
+        assertEquals(TimerContract.Effect.NavigateToProjects, viewModel.effect.first())
     }
 
     /**
@@ -341,20 +342,21 @@ class TimerViewModelTest {
     }
 
     /**
-     * Start with selected project: вызывает timerManager.start().
+     * Start с проектом запускает таймер, запоминает владельца и просит поднять сервис.
      */
     @Test
     fun start_callsTimerManagerStart() = runTest {
         val viewModel = TimerViewModel(
             sessionCoordinator,
             progressCoordinator,
-            SavedStateHandle(),
+            SavedStateHandle(mapOf("projectId" to 1L)),
             errorStringProvider
         )
-        viewModel.onIntent(TimerContract.Intent.SelectProject(1L))
         viewModel.onIntent(TimerContract.Intent.Start)
 
         verify { sessionCoordinator.start() }
+        coVerify { sessionCoordinator.saveDraft(SessionDraft(ProjectId.create(1L), RowCount.ZERO)) }
+        assertEquals(TimerContract.Effect.TimerStarted, viewModel.effect.first())
     }
 
     /**

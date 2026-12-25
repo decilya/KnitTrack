@@ -22,7 +22,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import com.knittrack.app.core.common.formatElapsedTime
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -45,8 +47,8 @@ import timber.log.Timber
  *
  * - [onCreate] — создаёт канал уведомлений (Android 8+ требует канал
  *   до первого notify).
- * - [onStartCommand] — обрабатывает ACTION_START и случай intent == null
- *   при перезапуске системы. Остановка — через `stopService`.
+ * - [onStartCommand] — показывает уведомление и следит за таймером.
+ *   Когда таймер сброшен, сервис останавливает себя сам.
  * - [onDestroy] — отменяет serviceScope, чтобы не утекали корутины.
  *
  * ## START_STICKY и перезапуск после убийства
@@ -62,7 +64,7 @@ import timber.log.Timber
  *
  * ## Что сервис НЕ делает
  *
- * - Не хранит состояние таймера — это ответственность [TimerService].
+ * - Не запускает таймер и не хранит его состояние — это ответственность [TimerService].
  * - Не пересчитывает elapsedTime — подписывается на готовый StateFlow.
  * - Не пишет в БД — этим занимается SaveSessionService по явному действию.
  */
@@ -111,9 +113,6 @@ class TimerForegroundService : Service() {
 
     /** Действия и идентификаторы foreground-сервиса. */
     companion object {
-        /** Действие: запустить сервис и начать показывать таймер в уведомлении. */
-        const val ACTION_START = "ACTION_START"
-
         /**
          * Идентификатор уведомления. Одно и то же значение — чтобы
          * notificationManager.notify обновлял существующее уведомление,
@@ -138,134 +137,52 @@ class TimerForegroundService : Service() {
     }
 
     /**
-     * Вызывается при каждом startService() / startForegroundService().
+     * Показывает уведомление и следит за таймером, пока он не сброшен.
      *
-     * Обрабатывает два случая:
-     * 1. ACTION_START — пользователь запустил таймер.
-     * 2. intent == null — система перезапустила сервис после убийства
-     *    процесса (START_STICKY). Обязаны вызвать startForeground()
-     *    в течение 5 секунд, иначе ANR.
+     * Вызывается и при запуске таймера с экрана, и при перезапуске системой
+     * после убийства процесса (`intent == null`, START_STICKY): в обоих
+     * случаях источник истины — [TimerService], поэтому путь один.
      *
-     * @return START_STICKY — просим систему перезапустить сервис, если
-     * он будет убит.
+     * `startForeground` обязан идти первым: без него система завершит
+     * процесс через 5 секунд.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START -> handleStart()
-            null -> handleSystemRestart()
-        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, initialNotification(), foregroundServiceType())
+        followTimer(startId)
         return START_STICKY
     }
 
     /**
-     * Обработка штатного запуска таймера.
+     * Обновляет уведомление вслед за таймером и останавливает сервис при сбросе.
      *
-     * Порядок действий важен:
-     * 1. startForeground() — обязательно первым, до корутин, иначе ANR.
-     * 2. timerManager.start() — запускаем тикер.
-     * 3. launch { collect } — после start(), чтобы первый тик 0L
-     *    не был пропущен. Если бы launch шёл первым, корутина
-     *    запланировалась бы, но не выполнилась до конца onStartCommand,
-     *    и start() сдвинул бы _elapsedTime раньше, чем подписка.
+     * `stopSelf(startId)` не остановит сервис, если тем временем пришёл новый
+     * запуск: сброс и старт следующей сессии идут подряд при смене проекта.
      */
-    private fun handleStart() {
-        val notification = createNotification(
-            title = getString(R.string.timer_started),
-            text = formatTime(0L)
-        )
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            notification,
-            foregroundServiceType()
-        )
-
-        timerManager.start()
-
+    private fun followTimer(startId: Int) {
         collectJob?.cancel()
         collectJob = serviceScope.launch {
-            timerManager.elapsedTime.collect { elapsed ->
-                val updatedNotification = createNotification(
-                    title = getString(R.string.timer_running),
-                    text = formatTime(elapsed)
-                )
-                notificationManager.notify(NOTIFICATION_ID, updatedNotification)
-            }
-        }
-    }
-
-    /**
-     * Обработка перезапуска системы после убийства процесса (START_STICKY).
-     *
-     * Сценарий: пользователь вязал, таймер работал, система убила процесс
-     * из-за низкой памяти. Android решает перезапустить сервис — но
-     * intent == null, потому что исходный startService() вызов уже
-     * не восстановить.
-     *
-     * Критично: мы обязаны вызвать startForeground() в течение
-     * 5 секунд после перезапуска, иначе система убьёт сервис с
-     * ForegroundServiceDidNotStartInTimeException.
-     *
-     * Дальнейшая логика:
-     * - Состояние таймера восстановить нельзя (sessionStartElapsed
-     *   было в памяти убитого процесса).
-     * - Показываем базовое уведомление и сразу останавливаемся.
-     * - При следующем открытии приложения пользователь запустит таймер
-     *   заново (или мы это сделаем в AppStartupCoordinator — план на будущее).
-     */
-    private fun handleSystemRestart() {
-        val notification = createNotification(
-            title = getString(R.string.timer_started),
-            text = formatTime(0L)
-        )
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            notification,
-            foregroundServiceType()
-        )
-        serviceScope.launch {
             timerManager.isRestored.first { it }
-            handlePostRestore()
-        }
-    }
-
-    /**
-     * После восстановления из snapshot принимает решение о состоянии сервиса.
-     *
-     * - RUNNING: таймер работает, запускаем collect для обновления уведомления.
-     * - PAUSED: таймер на паузе, показываем уведомление "Таймер на паузе".
-     * - IDLE: таймер не запускался или был сброшен (reboot), останавливаем сервис.
-     */
-    private fun handlePostRestore() {
-        when (timerManager.state.value) {
-            TimerState.RUNNING -> startCollecting()
-            TimerState.PAUSED -> showPausedNotification()
-            TimerState.IDLE -> stopSelf()
-        }
-    }
-
-    /** Запускает collect для обновления уведомления (после восстановления RUNNING). */
-    private fun startCollecting() {
-        collectJob?.cancel()
-        collectJob = serviceScope.launch {
-            timerManager.elapsedTime.collect { elapsed ->
-                val updatedNotification = createNotification(
-                    title = getString(R.string.timer_running),
-                    text = formatTime(elapsed)
-                )
-                notificationManager.notify(NOTIFICATION_ID, updatedNotification)
+            combine(timerManager.state, timerManager.elapsedTime, ::Pair).collect { (state, elapsed) ->
+                if (state == TimerState.IDLE) {
+                    stopSelf(startId)
+                } else {
+                    notificationManager.notify(NOTIFICATION_ID, timerNotification(state, elapsed))
+                }
             }
         }
     }
 
-    /** Показывает уведомление "Таймер на паузе" (после восстановления PAUSED). */
-    private fun showPausedNotification() {
-        val notification = createNotification(
-            title = getString(R.string.timer_paused),
-            text = formatTime(timerManager.elapsedTime.value)
-        )
-        notificationManager.notify(NOTIFICATION_ID, notification)
+    /** До восстановления таймера время неизвестно, поэтому `00:00:00` не показывается. */
+    private fun initialNotification(): Notification =
+        if (timerManager.isRestored.value) {
+            timerNotification(timerManager.state.value, timerManager.elapsedTime.value)
+        } else {
+            createNotification(title = getString(R.string.timer_channel_name), text = null)
+        }
+
+    private fun timerNotification(state: TimerState, elapsed: Long): Notification {
+        val titleRes = if (state == TimerState.PAUSED) R.string.timer_paused else R.string.timer_running
+        return createNotification(title = getString(titleRes), text = formatElapsedTime(elapsed))
     }
 
     /**
@@ -281,6 +198,7 @@ class TimerForegroundService : Service() {
             "Timer paused gracefully.",
             Build.VERSION.SDK_INT
         )
+        collectJob?.cancel()
         timerManager.pause()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -338,8 +256,8 @@ class TimerForegroundService : Service() {
     /**
      * Создаёт объект уведомления для отображения в шторке.
      *
-     * @param title Заголовок уведомления (например, «Таймер запущен»).
-     * @param text Текст (например, отформатированное время «00:15:30»).
+     * @param title Заголовок уведомления (например, «Таймер работает»).
+     * @param text Время «00:15:30» или `null`, если оно ещё неизвестно.
      * @return Настроенный [Notification] для startForeground или notify.
      *
      * Особенности:
@@ -349,7 +267,7 @@ class TimerForegroundService : Service() {
      * - Иконка ic_launcher_foreground — стандартная, требуется для
      *   foreground-сервиса (маленькая монохромная).
      */
-    private fun createNotification(title: String, text: String): Notification {
+    private fun createNotification(title: String, text: String?): Notification {
         val pendingIntent = PendingIntent.getActivity(
             this,
             0,
@@ -363,22 +281,5 @@ class TimerForegroundService : Service() {
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()
-    }
-
-    /**
-     * Форматирует секунды в строку «HH:MM:SS» для уведомления.
-     *
-     * @param seconds Количество секунд (из [TimerService.elapsedTime]).
-     * @return Строка вида «01:23:45».
-     *
-     * Использует [java.util.Locale.US] явно, чтобы избежать проблем с
-     * локалями, где цифры пишутся не арабскими символами (например,
-     * принудительная арабица), — в уведомлении нужны обычные цифры.
-     */
-    private fun formatTime(seconds: Long): String {
-        val h = seconds / 3600
-        val m = (seconds % 3600) / 60
-        val s = seconds % 60
-        return String.format(java.util.Locale.US, "%02d:%02d:%02d", h, m, s)
     }
 }

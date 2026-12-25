@@ -18,7 +18,9 @@ object TimerContract {
         val projectId: Long? = null,
         val startTimestamp: Long = 0L,
         val rowCount: Int = 0,
-    val currentStitch: Int = 0,
+        /** Ряды, уже сохранённые в проекте прошлыми сессиями. */
+        val savedRowCount: Int = 0,
+        val currentStitch: Int = 0,
         val targetRowCount: Int? = null,
         val projects: List<Project> = emptyList(),
         /**
@@ -36,7 +38,7 @@ object TimerContract {
          * обновляется после успешного [Intent.MarkNextPatternRow].
          *
          * ВАЖНО: не путать с [rowCount] — это локальный счётчик сессии
-         * (в `SavedStateHandle`, идёт в `SaveSessionParams.rowCount`).
+         * (в незавершённой сессии, идёт в `SaveSessionParams.rowCount`).
          * По аналогии с KnitCompanion: One-Tap Marker (это поле) и
          * Simple Counter ([rowCount]) — независимые счётчики.
          */
@@ -59,8 +61,6 @@ object TimerContract {
         object Pause : Intent()
         /** Сбросить таймер. */
         object Reset : Intent()
-        /** Выбрать проект. */
-        data class SelectProject(val projectId: Long) : Intent()
         /** Сохранить сессию. */
         object SaveSession : Intent()
         /** Увеличить счётчик рядов. */
@@ -76,10 +76,11 @@ object TimerContract {
          * [com.knittrack.app.domain.service.MarkNextRowUseCase].
          */
         object MarkNextPatternRow : Intent()
-    /** Увеличить счётчик петель. */
-    object IncrementStitch : Intent()
-    /** Уменьшить счётчик петель. */
-    object DecrementStitch : Intent()
+
+        /** Увеличить счётчик петель. */
+        object IncrementStitch : Intent()
+        /** Уменьшить счётчик петель. */
+        object DecrementStitch : Intent()
     }
 
     /** Одноразовые события экрана. */
@@ -90,6 +91,8 @@ object TimerContract {
                 require(messageResId != 0) { "messageResId должен быть строковым ресурсом" }
             }
         }
+        /** Таймер пошёл: нужен foreground-сервис с уведомлением. */
+        object TimerStarted : Effect()
         /** Сессия сохранена. */
         object SessionSaved : Effect()
         /** Перейти к списку проектов. */

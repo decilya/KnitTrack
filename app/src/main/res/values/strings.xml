@@ -34,7 +34,6 @@
     <string name="project_rows_progress">%1$d / %2$d rows</string>
 
     <!-- Timer -->
-    <string name="timer_started">Timer started</string>
     <string name="timer_running">Timer is running</string>
     <string name="timer_paused">Timer paused</string>
     <string name="timer_channel_name">KnitTrac Timer</string>

@@ -4,6 +4,7 @@ import com.knittrack.app.data.repository.DataExporterImpl
 import com.knittrack.app.data.repository.DataImporterImpl
 import com.knittrack.app.data.repository.PatternRepositoryImpl
 import com.knittrack.app.data.repository.ProjectRepositoryImpl
+import com.knittrack.app.data.repository.SessionDraftRepositoryImpl
 import com.knittrack.app.data.repository.SessionRepositoryImpl
 import com.knittrack.app.domain.repository.DataExporter
 import com.knittrack.app.domain.repository.BackupRepository
@@ -16,6 +17,7 @@ import com.knittrack.app.data.renderer.SvgPatternRenderer
 
 import com.knittrack.app.domain.repository.PatternRepository
 import com.knittrack.app.domain.repository.ProjectRepository
+import com.knittrack.app.domain.repository.SessionDraftRepository
 import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.data.local.AndroidErrorStringProvider
@@ -46,6 +48,11 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSessionRepository(impl: SessionRepositoryImpl): SessionRepository
+
+    /** Связывает [SessionDraftRepository] с реализацией. */
+    @Binds
+    @Singleton
+    abstract fun bindSessionDraftRepository(impl: SessionDraftRepositoryImpl): SessionDraftRepository
 
     /** Связывает [PatternRepository] с реализацией. */
     @Binds

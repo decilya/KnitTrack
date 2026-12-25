@@ -4,6 +4,9 @@ import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.Category
@@ -18,16 +21,18 @@ import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.TimerState
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -37,7 +42,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** Смена проекта на таймере не должна переносить или терять накопленную сессию. */
+/** Таймер, открытый для другого проекта, не переносит и не теряет накопленную сессию. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimerViewModelProjectSwitchTest {
 
@@ -62,10 +67,16 @@ class TimerViewModelProjectSwitchTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(rows: Int = 0): TimerViewModel = TimerViewModel(
-        session, progress, SavedStateHandle(mapOf("projectId" to 1L, "rowCount" to rows)),
-        mockk { every { getStringRes(any()) } returns R.string.timer_switch_unsaved_rows }
-    )
+    /** Экран таймера проекта [opened], когда в проекте [owner] набрано [rows] рядов. */
+    private fun viewModel(rows: Int = 0, owner: Long? = 1L, opened: Long = 2L): TimerViewModel {
+        coEvery { session.restoredDraft() } returns owner?.let {
+            SessionDraft(ProjectId.create(it), RowCount.create(rows))
+        }
+        return TimerViewModel(
+            session, progress, SavedStateHandle(mapOf("projectId" to opened)),
+            mockk { every { getStringRes(any()) } returns R.string.timer_switch_unsaved_rows }
+        )
+    }
 
     /** Идущая сессия сохраняется в старый проект, на новом начинается новая. */
     @Test
@@ -76,17 +87,20 @@ class TimerViewModelProjectSwitchTest {
         coEvery { session.saveSession(capture(saved)) } returns Result.Success(SessionId.create(1L))
         val viewModel = viewModel(rows = 7)
 
-        viewModel.onIntent(TimerContract.Intent.SelectProject(2L))
-
         assertEquals(1L, saved.captured.projectId.value)
         assertEquals(7, saved.captured.rowCount.value)
         assertEquals(START + 60_000L, saved.captured.endTimestamp)
         assertEquals(2L, viewModel.state.value.projectId)
         assertEquals(0, viewModel.state.value.rowCount)
-        verifyOrder {
+        coVerifyOrder {
             session.reset()
             session.start()
+            session.saveDraft(SessionDraft(ProjectId.create(2L), RowCount.ZERO))
         }
+        assertEquals(
+            listOf(TimerContract.Effect.SessionSaved, TimerContract.Effect.TimerStarted),
+            viewModel.effect.take(2).toList()
+        )
     }
 
     /** На паузе сессия сохраняется, но новая сама не запускается. */
@@ -96,7 +110,7 @@ class TimerViewModelProjectSwitchTest {
         status.value = TimerState.PAUSED
         coEvery { session.saveSession(any()) } returns Result.Success(SessionId.create(1L))
 
-        viewModel().onIntent(TimerContract.Intent.SelectProject(2L))
+        viewModel()
 
         coVerify(exactly = 1) { session.saveSession(any()) }
         verify(exactly = 0) { session.start() }
@@ -110,19 +124,15 @@ class TimerViewModelProjectSwitchTest {
         coEvery { session.saveSession(any()) } returns Result.Error(AppError.ValidationError(ErrorCode.EMPTY_SESSION))
         val viewModel = viewModel(rows = 7)
 
-        viewModel.onIntent(TimerContract.Intent.SelectProject(2L))
-
         assertEquals(1L, viewModel.state.value.projectId)
         assertEquals(7, viewModel.state.value.rowCount)
-        verify(exactly = 0) { session.reset() }
+        coVerify(exactly = 0) { session.reset() }
     }
 
     /** Ряды без времени сохранить нечем: проект не меняется, пользователь предупреждён. */
     @Test
     fun countedRowsWithoutTime_blockSwitch() = runTest {
         val viewModel = viewModel(rows = 3)
-
-        viewModel.onIntent(TimerContract.Intent.SelectProject(2L))
 
         assertEquals(1L, viewModel.state.value.projectId)
         assertEquals(
@@ -131,27 +141,37 @@ class TimerViewModelProjectSwitchTest {
         )
     }
 
-    /** Без накопленного проект меняется сразу. */
+    /** Без накопленного открывается запрошенный проект. */
     @Test
     fun switchWithNothingToSave_justSelects() = runTest {
         val viewModel = viewModel()
-
-        viewModel.onIntent(TimerContract.Intent.SelectProject(2L))
 
         assertEquals(2L, viewModel.state.value.projectId)
         coVerify(exactly = 0) { session.saveSession(any()) }
     }
 
-    /** Счётчик петель показывает значение выбранного проекта, а не ноль. */
+    /** Возврат на экран своего проекта продолжает сессию с набранными рядами. */
     @Test
-    fun stitchCounterFollowsSelectedProject() = runTest {
-        every { progress.projects() } returns flowOf(Result.Success(listOf(project(1L, 4), project(2L, 9))))
-        val viewModel = viewModel()
-        assertEquals(4, viewModel.state.value.currentStitch)
+    fun reopeningOwnProject_restoresRows() = runTest {
+        elapsed.value = 60L
+        status.value = TimerState.RUNNING
 
-        viewModel.onIntent(TimerContract.Intent.SelectProject(2L))
+        val viewModel = viewModel(rows = 7, opened = 1L)
+
+        assertEquals(7, viewModel.state.value.rowCount)
+        assertEquals(TimerState.RUNNING, viewModel.state.value.status)
+        coVerify(exactly = 0) { session.saveSession(any()) }
+    }
+
+    /** Счётчик петель и сохранённые ряды берутся из открытого проекта. */
+    @Test
+    fun projectProgressComesFromOpenedProject() = runTest {
+        every { progress.projects() } returns flowOf(Result.Success(listOf(project(1L, 4), project(2L, 9))))
+
+        val viewModel = viewModel(owner = null)
 
         assertEquals(9, viewModel.state.value.currentStitch)
+        assertEquals(20, viewModel.state.value.savedRowCount)
     }
 
     private fun project(id: Long, stitch: Int) = Project(
@@ -163,6 +183,7 @@ class TimerViewModelProjectSwitchTest {
             updatedAt = 0L,
             syncStatus = SyncStatus.PENDING
         ),
+        totals = ProjectTotals(rows = RowCount.create(20)),
         progress = KnittingProgress(
             currentStitch = StitchCount.create(stitch)
         )

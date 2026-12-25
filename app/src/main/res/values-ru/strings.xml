@@ -54,7 +54,6 @@
     <string name="project_rows_progress">%1$d из %2$d рядов</string>
 
     <!-- Timer -->
-    <string name="timer_started">Таймер запущен</string>
     <string name="timer_running">Таймер работает</string>
     <string name="timer_paused">Таймер на паузе</string>
     <string name="timer_channel_name">Таймер KnitTrack</string>

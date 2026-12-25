@@ -439,6 +439,33 @@ class TimerServiceImplTest {
         }
     }
 
+    /**
+     * После перезагрузки устройство проработало дольше, чем до старта сессии:
+     * старт похож на прошлое, но пауза осталась в будущем — снимок невалиден.
+     */
+    @Test
+    fun restoreWithPauseInFutureClearsAndStaysIdle() = runTest(testDispatcher) {
+        val localRepo = FakeSettingsRepository()
+        localRepo.setSnapshot(
+            TimerSnapshot(
+                state = TimerState.PAUSED,
+                sessionStartTime = 1_000L,
+                sessionStartElapsed = 50_000L,
+                totalPausedDuration = 0L,
+                lastPauseElapsed = 250_000L
+            )
+        )
+        fakeTime.elapsedMillis = 100_000L
+        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
+        try {
+            advanceTimeBy(1L)
+            assertEquals(TimerState.IDLE, manager.state.value)
+            assertNull(localRepo.snapshot)
+        } finally {
+            manager.reset()
+        }
+    }
+
     /** start() сохраняет snapshot в SettingsRepository (async). */
     @Test
     fun startSavesSnapshot() = runTimerTest {

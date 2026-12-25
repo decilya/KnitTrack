@@ -5,7 +5,6 @@
 |---|---|---|---|
 | Migration 2→3 | Не покрыта тестами: instrumented-тест удалён, `2.json` в репозитории нет | Эмулятор крашится на AMD GPU (`QEMU2 CPU0 thread`), USB-устройства нет | **Принятый риск** (18.10.2026). Восстановить через `2.json` + Robolectric или прогон на USB-устройстве. |
 | SettingsScreen.kt (348 строк) | Слишком длинный файл | Много UI-состояний | Разбить на подкомпоненты |
-| TimerForegroundService.kt (384 строк) | Слишком длинный файл | Много логики сервиса | Вынести логику в хелперы |
 | TimerService / TimerForegroundService | Коллизия имен (Service) | Не различаются доменный и Android-сервис | В стандарты добавить *AndroidService для платформенных |
 | ProjectDto | Добавлены поля totalRows/targetRowCount | Обратная совместимость | Версионирование DTO при синхронизации с бэкендом |
 
@@ -68,7 +67,7 @@
 - [x] **P1 #2**: `AppErrorMapper` — `android.database.SQLException` → `DatabaseError`. `Owner-approved`. Закрыто в этом коммите.
 - [x] **P1 #5**: `TimerForegroundService` стартует из `TimerScreen.onClick(Start)` через `ContextCompat.startForegroundService` + `ACTION_START`. `Reset` / `SessionSaved` → `ACTION_STOP`. `ServiceCompat.startForeground` с `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` (API 34+). Manifest: +`FOREGROUND_SERVICE_SPECIAL_USE`. Закрыто в этом коммите.
 - [x] **P2**: unit-тесты `TimerForegroundService`. **Закрыто 25.12.2026.** Тесты нашли P0: `serviceScope` читал `@Inject`-поле в конструкторе, сервис падал при каждом создании. Исправлено (`by lazy`).
-- [ ] **P2 (7g-D2)**: foreground-старт вынести в `ForegroundServiceStarter` после декомпозиции `TimerViewModel` (detekt `LongParameterList=6`). Сейчас сервис стартует `TimerScreen`.
+- [x] **P2 (7g-D2)**: foreground-старт. **Закрыто 25.12.2026** без отдельного класса: `TimerScreen` поднимает сервис по эффекту `TimerStarted`, то есть только когда таймер действительно пошёл; останавливает себя сервис сам.
 
 ### Открыто (P2/P3)
 
@@ -83,7 +82,7 @@
 - [x] **P2-B**: `PatternCanvas` guard `localY < 0f` в `detectTapGestures` — тап «выше первой строки» после pan не попадает в row 0. Закрыто в этом коммите.
 - [x] **P2 #30**: backup `1.2` пишет patterns, patternRows, symbols, patternRepeats, patternOperations. Импорт `1.0`/`1.1` обнуляет patternId, currentPatternRowId и currentRowNumber. Закрыто в этом коммите.
 - [x] **P3-A**: лишний `startService(ACTION_STOP)` — заменён на `stopService`, `ACTION_STOP` удалён. **Закрыто 25.12.2026.**
-- [ ] **P3-B**: `handleSystemRestart` показывает `00:00:00`, таймер при этом на паузе.
+- [x] **P3-B**: `00:00:00` при перезапуске системой. **Закрыто 25.12.2026:** до восстановления таймера время в уведомлении не показывается.
 - [x] **P3**: `project_progress` в бэкап не входит. В коде нет INSERT в эту таблицу. **Закрыто 25.12.2026 (миграция v11).**
 - [x] **P2 #9, #10** — закрыты попутно: `Session` VO (P1-D), `Project` VO (P1-E).
 - [x] **P2 #12** — `StatsViewModel` через `GetProjectStatisticsService` (не `SessionRepository`). Коммит `bb963c1`.

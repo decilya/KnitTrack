@@ -1,6 +1,7 @@
 package com.knittrack.app.core.preferences
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
@@ -32,4 +33,10 @@ object SettingsKeys {
 
     /** Monotonic-время последней паузы. */
     val TIMER_LAST_PAUSE_ELAPSED = longPreferencesKey("timer_last_pause_elapsed")
+
+    /** Проект незавершённой сессии таймера. */
+    val SESSION_PROJECT_ID = longPreferencesKey("session_project_id")
+
+    /** Ряды незавершённой сессии таймера. */
+    val SESSION_ROW_COUNT = intPreferencesKey("session_row_count")
 }

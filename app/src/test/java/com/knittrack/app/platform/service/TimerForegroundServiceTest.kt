@@ -47,9 +47,8 @@ class TimerForegroundServiceTest {
         timerService.reset()
     }
 
-    private fun startService(action: String?): Pair<TimerForegroundService, Int> {
+    private fun startService(intent: Intent? = Intent(context, TimerForegroundService::class.java)): Pair<TimerForegroundService, Int> {
         val service = Robolectric.buildService(TimerForegroundService::class.java).create().get()
-        val intent = action?.let { Intent(context, TimerForegroundService::class.java).setAction(it) }
         return service to service.onStartCommand(intent, 0, 1)
     }
 
@@ -68,20 +67,46 @@ class TimerForegroundServiceTest {
             ?.extras?.getString(Notification.EXTRA_TITLE)
     }
 
-    /** ACTION_START: сервис уходит в foreground и запускает таймер; режим START_STICKY. */
+    /** Сервис уходит в foreground и показывает идущий таймер; режим START_STICKY. */
     @Test
-    fun startActionStartsForegroundAndTimer() {
-        val (service, result) = startService(TimerForegroundService.ACTION_START)
+    fun runningTimerIsShownInForeground() {
+        timerService.start()
+
+        val (service, result) = startService()
 
         assertEquals(Service.START_STICKY, result)
         assertEquals(TimerForegroundService.NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
-        assertEquals(TimerState.RUNNING, timerService.state.value)
+        waitUntil { latestTitle() == context.getString(R.string.timer_running) }
+    }
+
+    /** Пауза и продолжение видны в уведомлении. */
+    @Test
+    fun notificationFollowsPauseAndResume() {
+        timerService.start()
+        startService()
+
+        timerService.pause()
+        waitUntil { latestTitle() == context.getString(R.string.timer_paused) }
+
+        timerService.start()
+        waitUntil { latestTitle() == context.getString(R.string.timer_running) }
+    }
+
+    /** Сброс таймера останавливает сервис. */
+    @Test
+    fun resetStopsService() {
+        timerService.start()
+        val (service, _) = startService()
+
+        timerService.reset()
+
+        waitUntil { shadowOf(service).isStoppedBySelf }
     }
 
     /** Перезапуск системой без активной сессии: сервис останавливается. */
     @Test
     fun systemRestartWhenIdleStopsService() {
-        val (service, _) = startService(action = null)
+        val (service, _) = startService(intent = null)
 
         waitUntil { shadowOf(service).isStoppedBySelf }
     }
@@ -92,7 +117,7 @@ class TimerForegroundServiceTest {
         timerService.start()
         timerService.pause()
 
-        val (service, _) = startService(action = null)
+        val (service, _) = startService(intent = null)
 
         waitUntil { latestTitle() == context.getString(R.string.timer_paused) }
         assertEquals(false, shadowOf(service).isStoppedBySelf)
@@ -101,7 +126,8 @@ class TimerForegroundServiceTest {
     /** Таймаут foreground-сервиса: пауза и остановка. */
     @Test
     fun timeoutPausesTimerAndStops() {
-        val (service, _) = startService(TimerForegroundService.ACTION_START)
+        timerService.start()
+        val (service, _) = startService()
 
         service.onTimeout(1)
 

@@ -151,20 +151,17 @@ class TimerServiceImpl @Inject constructor(
     /**
      * Проверяет, был ли reboot (monotonic-время сброшено в 0).
      *
-     * Если `sessionStartElapsed > nowElapsed`, значит устройство
-     * перезагрузилось и `elapsedRealtime` сбросился. Снимок невалиден.
+     * Старт или пауза «в будущем» означают, что `elapsedRealtime` начался
+     * заново и снимок невалиден. Паузу проверять обязательно: если устройство
+     * уже проработало дольше, чем до старта сессии, старт выглядит прошлым,
+     * а отрицательная длина паузы прибавила бы время к сессии.
      */
     private fun isReboot(snapshot: TimerSnapshot, nowElapsed: Long): Boolean {
-        if (snapshot.sessionStartElapsed > nowElapsed) {
-            Timber.w(
-                "Timer snapshot invalid: sessionStartElapsed=%d > nowElapsed=%d (reboot)",
-                snapshot.sessionStartElapsed, nowElapsed
-            )
-            return true
-        }
-        return false
+        val lastKnownElapsed = maxOf(snapshot.sessionStartElapsed, snapshot.lastPauseElapsed)
+        if (lastKnownElapsed <= nowElapsed) return false
+        Timber.w("Снимок таймера невалиден после перезагрузки: %d > %d", lastKnownElapsed, nowElapsed)
+        return true
     }
-
 
     /**
      * Восстанавливает состояние из [SettingsRepository] при создании
@@ -173,9 +170,8 @@ class TimerServiceImpl @Inject constructor(
      * Сценарии:
      * - snapshot == null — таймер не запускался или был сброшен, остаёмся
      *   в [TimerState.IDLE].
-     * - `snapshot.sessionStartElapsed > nowElapsed` — устройство было
-     *   перезагружено, `elapsedRealtime` сброшен, снимок невалиден.
-     *   Очищаем и остаёмся в IDLE.
+     * - Старт или пауза позже `nowElapsed` — устройство было перезагружено,
+     *   снимок невалиден. Очищаем и остаёмся в IDLE.
      * - Иначе — восстанавливаем поля и state. Для `RUNNING` запускаем
      *   тикер через [startJob]; для `PAUSED` elapsedTime фиксирован на
      *   момент паузы.

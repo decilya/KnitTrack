@@ -11,6 +11,7 @@ import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.StitchCount
+import com.knittrack.app.domain.model.SessionDraft
 
 import com.knittrack.app.domain.service.SaveSessionParams
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,14 +32,14 @@ import javax.inject.Inject
  * Декомпозирован: 5 зависимостей (God Object) → 3 (оркестратор):
  * - [TimerSessionCoordinator] — start/pause/reset/save + elapsedTime/state.
  * - [ProjectProgressCoordinator] — projects flow + markNext.
- * - [SavedStateHandle] — projectId, rowCount (process death).
+ * - [SavedStateHandle] — projectId открытого экрана (process death).
  *
  * SRP: TimerViewModel — **оркестратор**: собирает State через combine,
  * диспетчит Intent'ы, держит guards (isSaving / isMarkingRow).
  *
  * Два независимых счётчика (KnitCompanion-like UX):
  * - [TimerContract.State.rowCount] — локальный счётчик сессии
- *   (в `SavedStateHandle`, идёт в `SaveSessionParams.rowCount`);
+ *   (в незавершённой сессии, идёт в `SaveSessionParams.rowCount`);
  * - [TimerContract.State.currentPatternRowNumber] — текущий ряд по схеме
  *   (в БД через [ProjectProgressCoordinator.markNext]).
  *
@@ -56,8 +57,7 @@ class TimerViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(
         TimerContract.State(
-            projectId = savedStateHandle.get<Long>("projectId"),
-            rowCount = savedStateHandle.get<Int>("rowCount") ?: 0
+            projectId = savedStateHandle.get<Long>("projectId")
         )
     )
     val state: StateFlow<TimerContract.State> = _state.asStateFlow()
@@ -97,12 +97,7 @@ class TimerViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> _state.update { currentState ->
                         val selected = result.data.find { it.id.value == currentState.projectId }
-                        currentState.copy(
-                            projects = result.data,
-                            targetRowCount = selected?.totals?.targetRows?.value,
-                            currentStitch = stitchOf(selected),
-                            currentPatternRowNumber = currentPatternRowNumberFor(selected)
-                        )
+                        currentState.copy(projects = result.data).withProgressOf(selected)
                     }
                     is Result.Error -> {
                         Timber.e(result.error.cause, "Failed to load projects in TimerViewModel")
@@ -111,6 +106,26 @@ class TimerViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch { resumeSession() }
+    }
+
+    /**
+     * Подхватывает незавершённую сессию. Она принадлежит проекту, в котором
+     * начата, поэтому открытие таймера другого проекта — это смена проекта.
+     */
+    private suspend fun resumeSession() {
+        val draft = sessionCoordinator.restoredDraft() ?: return
+        val requestedProjectId = _state.value.projectId
+        _state.update {
+            it.copy(
+                rowCount = draft.rowCount.value,
+                elapsedTime = sessionCoordinator.elapsedTime.value,
+                status = sessionCoordinator.state.value,
+                startTimestamp = sessionCoordinator.sessionStartTime
+            )
+        }
+        applyProject(draft.projectId.value)
+        if (requestedProjectId != null) switchProject(requestedProjectId)
     }
 
     /**
@@ -120,12 +135,7 @@ class TimerViewModel @Inject constructor(
         when (intent) {
             is TimerContract.Intent.Start -> handleStart()
             is TimerContract.Intent.Pause -> sessionCoordinator.pause()
-            is TimerContract.Intent.Reset -> {
-                sessionCoordinator.reset()
-                _state.update { it.copy(rowCount = 0) }
-                savedStateHandle["rowCount"] = 0
-            }
-            is TimerContract.Intent.SelectProject -> handleSelectProject(intent)
+            is TimerContract.Intent.Reset -> viewModelScope.launch { resetSession() }
             is TimerContract.Intent.SaveSession -> saveSession()
             is TimerContract.Intent.IncrementRow -> handleIncrementRow()
             is TimerContract.Intent.DecrementRow -> handleDecrementRow()
@@ -140,26 +150,47 @@ class TimerViewModel @Inject constructor(
      */
     private fun handleStart() {
         if (_state.value.projectId == null) {
-            viewModelScope.launch { _effect.send(TimerContract.Effect.NavigateToProjects) }
+            sendEffect(TimerContract.Effect.NavigateToProjects)
             return
         }
+        startSession()
+    }
+
+    private fun startSession() {
         sessionCoordinator.start()
+        persistDraft()
+        sendEffect(TimerContract.Effect.TimerStarted)
+    }
+
+    private suspend fun resetSession() {
+        _state.update { it.copy(rowCount = 0) }
+        sessionCoordinator.reset()
+    }
+
+    /** Запоминает владельца сессии и ряды; сбой записи логирует хранилище. */
+    private fun persistDraft() {
+        val current = _state.value
+        val projectId = current.projectId?.let(ProjectId::createOrNull) ?: return
+        val draft = SessionDraft(projectId, RowCount.createOrDefault(current.rowCount))
+        viewModelScope.launch { sessionCoordinator.saveDraft(draft) }
+    }
+
+    private fun sendEffect(effect: TimerContract.Effect) {
+        viewModelScope.launch { _effect.send(effect) }
     }
 
     /**
      * Смена проекта. Накопленная сессия принадлежит прежнему проекту: она
      * сохраняется до переключения, а не переписывается на новый.
      */
-    private fun handleSelectProject(intent: TimerContract.Intent.SelectProject) {
+    private fun switchProject(newProjectId: Long) {
         val current = _state.value
-        if (intent.projectId == current.projectId || current.isSaving) return
-        val hasSession = current.projectId != null && current.elapsedTime > 0L
+        if (newProjectId == current.projectId || current.isSaving) return
         when {
-            hasSession -> saveAndSwitch(intent.projectId)
-            current.projectId != null && current.rowCount > 0 -> viewModelScope.launch {
-                _effect.send(TimerContract.Effect.ShowError(R.string.timer_switch_unsaved_rows))
-            }
-            else -> applyProject(intent.projectId)
+            current.elapsedTime > 0L -> saveAndSwitch(newProjectId)
+            current.rowCount > 0 ->
+                sendEffect(TimerContract.Effect.ShowError(R.string.timer_switch_unsaved_rows))
+            else -> applyProject(newProjectId)
         }
     }
 
@@ -167,20 +198,13 @@ class TimerViewModel @Inject constructor(
         val wasRunning = _state.value.status == TimerState.RUNNING
         saveSession(afterSaved = {
             applyProject(newProjectId)
-            if (wasRunning) sessionCoordinator.start()
+            if (wasRunning) startSession()
         })
     }
 
     private fun applyProject(projectId: Long) {
         val selectedProject = _state.value.projects.find { it.id.value == projectId }
-        _state.update {
-            it.copy(
-                projectId = projectId,
-                targetRowCount = selectedProject?.totals?.targetRows?.value,
-                currentStitch = stitchOf(selectedProject),
-                currentPatternRowNumber = currentPatternRowNumberFor(selectedProject)
-            )
-        }
+        _state.update { it.copy(projectId = projectId).withProgressOf(selectedProject) }
         savedStateHandle["projectId"] = projectId
     }
 
@@ -189,18 +213,16 @@ class TimerViewModel @Inject constructor(
      * НЕ обновляет currentPatternRowNumber — это отдельный счётчик (One-Tap Marker).
      */
     private fun handleIncrementRow() {
-        val newCount = _state.value.rowCount + 1
-        _state.update { it.copy(rowCount = newCount) }
-        savedStateHandle["rowCount"] = newCount
+        _state.update { it.copy(rowCount = it.rowCount + 1) }
+        persistDraft()
     }
 
     /**
      * Декремент локального счётчика сессии, не ниже нуля.
      */
     private fun handleDecrementRow() {
-        val newCount = (_state.value.rowCount - 1).coerceAtLeast(0)
-        _state.update { it.copy(rowCount = newCount) }
-        savedStateHandle["rowCount"] = newCount
+        _state.update { it.copy(rowCount = (it.rowCount - 1).coerceAtLeast(0)) }
+        persistDraft()
     }
 
     /**
@@ -237,21 +259,15 @@ class TimerViewModel @Inject constructor(
         return ProjectId.createOrNull(projectIdValue)
     }
 
-    /**
-     * Текущий ряд схемы (из проекта) или null, если схема не привязана.
-     */
-    private fun currentPatternRowNumberFor(project: Project?): Int? =
-        if (project?.progress?.currentPatternRowId != null) project.progress.currentRowNumber.value else null
-
-    /**
-     * Сохранение сессии.
-     *
-     * Guard [TimerContract.State.isSaving] — синхронно до launch.
-     * endTimestamp вычисляется из монотонного elapsedTime (устойчиво к NTP-сдвигу).
-     */
-
-    /** Сохранённая петля проекта; без проекта — ноль. */
-    private fun stitchOf(project: Project?): Int = (project?.progress?.currentStitch ?: StitchCount.ZERO).value
+    /** Переносит в State прогресс проекта; без проекта — пустой прогресс. */
+    private fun TimerContract.State.withProgressOf(project: Project?): TimerContract.State = copy(
+        savedRowCount = (project?.totals?.rows ?: RowCount.ZERO).value,
+        targetRowCount = project?.totals?.targetRows?.value,
+        currentStitch = (project?.progress?.currentStitch ?: StitchCount.ZERO).value,
+        currentPatternRowNumber = project?.progress
+            ?.takeIf { it.currentPatternRowId != null }
+            ?.currentRowNumber?.value
+    )
 
     private fun handleIncrementStitch() {
         val projectId = _state.value.projectId ?: return
@@ -276,11 +292,21 @@ class TimerViewModel @Inject constructor(
             }
         }
     }
-    private fun saveSession(afterSaved: () -> Unit = {}) {
-        if (_state.value.isSaving) return
 
+    /**
+     * Сохранение сессии.
+     *
+     * Guard [TimerContract.State.isSaving] — синхронно до launch.
+     * endTimestamp вычисляется из монотонного elapsedTime (устойчиво к NTP-сдвигу).
+     */
+    private fun saveSession(afterSaved: () -> Unit = {}) {
         val currentState = _state.value
-        val projectId = currentState.projectId ?: return
+        if (currentState.isSaving) return
+        val projectId = currentState.projectId
+        if (projectId == null) {
+            sendEffect(TimerContract.Effect.NavigateToProjects)
+            return
+        }
 
         _state.update { it.copy(isSaving = true) }
 
@@ -305,9 +331,7 @@ class TimerViewModel @Inject constructor(
         when (result) {
             is Result.Success -> {
                 _effect.send(TimerContract.Effect.SessionSaved)
-                sessionCoordinator.reset()
-                _state.update { it.copy(rowCount = 0) }
-                savedStateHandle["rowCount"] = 0
+                resetSession()
                 afterSaved()
             }
             is Result.Error -> {

@@ -2,53 +2,66 @@ package com.knittrack.app.presentation.feature_timer
 
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.SessionId
-
+import com.knittrack.app.domain.model.SessionDraft
+import com.knittrack.app.domain.repository.SessionDraftRepository
 import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.SaveSessionService
 import com.knittrack.app.domain.service.TimerService
 import com.knittrack.app.domain.service.TimerState
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 /**
- * Координатор жизненного цикла таймера (P1-C, 02.11.2026).
+ * Координатор жизненного цикла сессии таймера.
  *
- * SRP: одна причина изменения — таймер сессии (start/pause/reset/save).
- * Выделен из [TimerViewModel] (5 причин изменения → 2 координатора + VM-оркестратор).
+ * SRP: одна причина изменения — сессия (время, её владелец и сохранение).
+ * State экрана собирает [TimerViewModel]; координатор отдаёт только потоки
+ * и результаты.
  *
- * Ответственность:
- * - Прокси к [TimerService] (start/pause/reset, elapsedTime, state, sessionStartTime).
- * - Сохранение сессии через [SaveSessionService].
- *
- * НЕ содержит State — его собирает [TimerViewModel] через combine.
- * Координатор отдаёт только Flows и Result'ы.
- *
- * @property timerService Движок таймера (Domain interface).
- * @property saveSessionService Сохранение сессии (Domain service).
+ * @property timerService Движок таймера.
+ * @property saveSessionService Сохранение завершённой сессии.
+ * @property draftRepository Незавершённая сессия: проект и ряды.
  */
 class TimerSessionCoordinator @Inject constructor(
     private val timerService: TimerService,
-    private val saveSessionService: SaveSessionService
+    private val saveSessionService: SaveSessionService,
+    private val draftRepository: SessionDraftRepository
 ) {
 
-    /** Реактивный поток прошедшего времени (мс). */
-    val elapsedTime: Flow<Long> = timerService.elapsedTime
+    /** Прошедшее время, секунды. */
+    val elapsedTime: StateFlow<Long> = timerService.elapsedTime
 
-    /** Реактивный поток состояния таймера (IDLE / RUNNING / PAUSED). */
-    val state: Flow<TimerState> = timerService.state
+    /** Состояние таймера (IDLE / RUNNING / PAUSED). */
+    val state: StateFlow<TimerState> = timerService.state
 
     /** Метка старта сессии (wall clock, мс). */
     val sessionStartTime: Long
         get() = timerService.sessionStartTime
 
-    /** Запускает таймер. */
+    /**
+     * Незавершённая сессия, если она есть. Ждёт восстановления таймера, чтобы
+     * время и владелец сессии читались согласованно.
+     */
+    suspend fun restoredDraft(): SessionDraft? {
+        timerService.isRestored.first { it }
+        return draftRepository.find()
+    }
+
+    /** Запоминает владельца сессии и набранные ряды. */
+    suspend fun saveDraft(draft: SessionDraft): Result<Unit> = draftRepository.save(draft)
+
+    /** Запускает или продолжает таймер. */
     fun start() = timerService.start()
 
     /** Ставит таймер на паузу. */
     fun pause() = timerService.pause()
 
-    /** Сбрасывает таймер в IDLE (elapsedTime = 0). */
-    fun reset() = timerService.reset()
+    /** Завершает сессию: обнуляет время и забывает её владельца. */
+    suspend fun reset() {
+        timerService.reset()
+        draftRepository.clear()
+    }
 
     /**
      * Сохраняет сессию.

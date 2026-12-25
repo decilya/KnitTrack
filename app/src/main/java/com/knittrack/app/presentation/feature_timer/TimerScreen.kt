@@ -3,7 +3,6 @@ package com.knittrack.app.presentation.feature_timer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -29,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.canOpenPatternEditor
 import com.knittrack.app.domain.service.TimerState
+import com.knittrack.app.core.common.formatElapsedTime
 import com.knittrack.app.platform.service.TimerForegroundService
 import kotlinx.coroutines.flow.collectLatest
 
@@ -65,13 +65,16 @@ fun TimerScreen(
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 is TimerContract.Effect.NavigateToProjects -> onNavigateToProjects()
+                is TimerContract.Effect.TimerStarted -> ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, TimerForegroundService::class.java)
+                )
                 is TimerContract.Effect.SessionSaved -> {
                     Toast.makeText(
                         context,
                         context.getString(R.string.session_saved),
                         Toast.LENGTH_SHORT
                     ).show()
-                    context.stopTimerService()
                 }
                 is TimerContract.Effect.ShowError -> {
                     Toast.makeText(
@@ -120,7 +123,7 @@ fun TimerScreen(
         }
 
         Text(
-            text = formatTime(state.elapsedTime),
+            text = formatElapsedTime(state.elapsedTime),
             style = MaterialTheme.typography.displayLarge,
             modifier = Modifier.padding(vertical = 32.dp)
         )
@@ -153,12 +156,11 @@ fun TimerScreen(
 
                 Spacer(modifier = Modifier.width(32.dp))
 
-                FloatingActionButton(
+                LargeFloatingActionButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.onIntent(TimerContract.Intent.IncrementRow)
-                    },
-                    modifier = Modifier.size(96.dp)
+                    }
                 ) {
                     Text(
                         text = "+1",
@@ -233,13 +235,13 @@ fun TimerScreen(
 
             val target = state.targetRowCount
             if (target != null && target > 0) {
-                val progress = state.rowCount.toFloat() / target
+                val knittedRows = state.savedRowCount + state.rowCount
                 LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
+                    progress = { (knittedRows.toFloat() / target).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
                 )
                 Text(
-                    text = "${state.rowCount} / $target",
+                    text = "$knittedRows / $target",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -255,11 +257,6 @@ fun TimerScreen(
                     if (!permissionViewModel.isGranted()) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    ContextCompat.startForegroundService(
-                        context,
-                        Intent(context, TimerForegroundService::class.java)
-                            .setAction(TimerForegroundService.ACTION_START)
-                    )
                     viewModel.onIntent(TimerContract.Intent.Start)
                 }) {
                     Text(stringResource(R.string.start))
@@ -275,7 +272,6 @@ fun TimerScreen(
 
             Button(onClick = {
                 viewModel.onIntent(TimerContract.Intent.Reset)
-                context.stopTimerService()
             }) {
                 Text(stringResource(R.string.reset))
             }
@@ -294,25 +290,4 @@ fun TimerScreen(
             }
         }
     }
-}
-
-/**
- * Останавливает foreground-сервис таймера. `stopService`, а не `ACTION_STOP`:
- * если сервис не запущен, он не создаётся заново ради остановки.
- */
-private fun Context.stopTimerService() {
-    stopService(Intent(this, TimerForegroundService::class.java))
-}
-
-/**
- * Форматирует секунды в HH:MM:SS.
- *
- * `Locale.US` — стабильный формат без разделителей тысяч (зафиксировано
- * в TECHDEBT P2: рассмотреть `Locale.ROOT` или задокументировать выбор).
- */
-fun formatTime(seconds: Long): String {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    val s = seconds % 60
-    return String.format(java.util.Locale.US, "%02d:%02d:%02d", h, m, s)
 }
