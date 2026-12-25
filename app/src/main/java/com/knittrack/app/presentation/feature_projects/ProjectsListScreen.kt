@@ -70,7 +70,6 @@ fun ProjectsListScreen(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         navigator.onSettings()
                     }) {
                         Icon(
@@ -86,7 +85,6 @@ fun ProjectsListScreen(
             Box {
                 FloatingActionButton(
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         addMenu = true
                     }
                 ) {
@@ -199,7 +197,6 @@ private fun ProjectCard(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()
                 },
                 onLongClick = {
@@ -252,7 +249,6 @@ private fun ProjectCard(
             }
         }
             IconButton(onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onStatsClick()
             }) {
                 Icon(

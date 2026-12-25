@@ -100,7 +100,6 @@ fun TimerScreen(
                 val patternId = selectedProject?.progress?.patternId
                 if (selectedProject?.canOpenPatternEditor() == true && patternId != null) {
                     IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onNavigateToPatternEditor(patternId.value)
                     }) {
                         Icon(
@@ -143,7 +142,6 @@ fun TimerScreen(
             ) {
                 IconButton(
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         viewModel.onIntent(TimerContract.Intent.DecrementRow)
                     }
                 ) {
@@ -157,7 +155,7 @@ fun TimerScreen(
 
                 FloatingActionButton(
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.onIntent(TimerContract.Intent.IncrementRow)
                     },
                     modifier = Modifier.size(96.dp)
@@ -176,7 +174,7 @@ fun TimerScreen(
                 IconButton(
                     enabled = !state.isMarkingRow && state.projectId != null,
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
                     }
                 ) {
@@ -212,7 +210,6 @@ fun TimerScreen(
                 ) {
                     IconButton(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             viewModel.onIntent(TimerContract.Intent.DecrementStitch)
                         }
                     ) {
@@ -225,7 +222,7 @@ fun TimerScreen(
                     )
                     IconButton(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.onIntent(TimerContract.Intent.IncrementStitch)
                         }
                     ) {
@@ -255,7 +252,6 @@ fun TimerScreen(
         ) {
             if (state.status == TimerState.IDLE || state.status == TimerState.PAUSED) {
                 Button(onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     if (!permissionViewModel.isGranted()) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
@@ -271,7 +267,6 @@ fun TimerScreen(
             }
             if (state.status == TimerState.RUNNING) {
                 Button(onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     viewModel.onIntent(TimerContract.Intent.Pause)
                 }) {
                     Text(stringResource(R.string.pause))
@@ -279,7 +274,6 @@ fun TimerScreen(
             }
 
             Button(onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.onIntent(TimerContract.Intent.Reset)
                 context.stopTimerService()
             }) {
@@ -292,7 +286,6 @@ fun TimerScreen(
                 Button(
                     enabled = !state.isSaving,
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         viewModel.onIntent(TimerContract.Intent.SaveSession)
                     }
                 ) {

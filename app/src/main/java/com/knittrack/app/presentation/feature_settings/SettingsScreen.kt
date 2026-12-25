@@ -20,13 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.StringRes
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.knittrack.app.R
-import com.knittrack.app.presentation.common.hapticClickable
 import com.knittrack.app.domain.entity.ThemeMode
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -61,7 +58,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
 
     // Ссылки на активные потоки — для гарантированного закрытия.
     var activeOutputStream by remember { mutableStateOf<OutputStream?>(null) }
@@ -188,13 +184,13 @@ fun SettingsScreen(
                     ThemeMode.entries.forEach { mode ->
                         Row(
                             modifier = Modifier.fillMaxWidth()
-                                .hapticClickable(type = HapticFeedbackType.TextHandleMove) { viewModel.onAction(SettingsContract.Action.ChangeThemeMode(mode)) }
+                                .clickable { viewModel.onAction(SettingsContract.Action.ChangeThemeMode(mode)) }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = state.themeMode == mode,
-                                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.onAction(SettingsContract.Action.ChangeThemeMode(mode)) }
+                                onClick = { viewModel.onAction(SettingsContract.Action.ChangeThemeMode(mode)) }
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(mode.labelRes()))
@@ -269,7 +265,7 @@ fun SettingsScreen(
                 SettingsSection(title = stringResource(R.string.settings_data)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); exportLauncher.launch("knittrack_backup.json") },
+                            onClick = { exportLauncher.launch("knittrack_backup.json") },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.isExporting
                         ) {
@@ -279,7 +275,7 @@ fun SettingsScreen(
                         }
 
                         OutlinedButton(
-                            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); importLauncher.launch("application/json") },
+                            onClick = { importLauncher.launch("application/json") },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !state.isImporting
                         ) {
