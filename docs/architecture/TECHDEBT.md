@@ -19,13 +19,13 @@
 - [x] **P2 (LIN/KOT):** Оркестрация в `PatternEditorViewModel.retry()` — **закрыт 05.11.2026**. Убран блокирующий `first()` из VM. Автозагрузка первой схемы перенесена в реактивный `observePatternSummaries`.
 - [x] **P2 (BIZ/UX):** Молчаливое удаление данных при импорте. **Закрыт 05.11.2026**. Теперь при orphan `repeatCode` импорт прерывается с `ValidationError` (данные не теряются молча).
 - [x] **P2 (AND/QA):** `PatternEditorViewModelTest` — LargeClass — **закрыт 05.11.2026**. Разбит на `PatternEditorViewModelTestBase` (общие моки + хелперы) + `PatternEditorViewModelTest` (12 lifecycle-тестов) + `PatternEditorViewModelEditingTest` (17 editing-тестов). Все `@Test` получили KDoc. `@Suppress("LargeClass")` снят.
-- [ ] **P3 (LIN/DBA):** Дублирование SQL-триггеров (`trg_repeat_code_check_*`). Написаны в двух местах: `MIGRATION_8_9` и `DATABASE_CALLBACK.onCreate`. При изменении правила нужно править оба.
+- [x] **P3:** SQL триггеров раппорта — общие константы для миграции и callback. **Проверено/закрыто 25.12.2026.**
 - [x] **P3 (refactor):** Вынести `CELL_SIZE` и `PADDING` из `SvgPatternRenderer` и `PdfPatternRenderer` в общий `RendererConfig`. **(Закрыто 16.11.2026)** (сейчас дублируются в двух местах).
 - [ ] **P3 (test):** `PdfPatternRenderer` (Data) — integration-код, требует instrumented-теста (Robolectric shadow не реализует `PdfDocument.writeTo`). До релиза — ручная проверка в APK (PDF открывается в Chrome/Adobe Reader). См. §4.6 чек-лист.
 - [x] **P3 (LIN/DBA):** Оптимизация UPDATE-триггера — **закрыт 07.11.2026**. Добавлен `WHEN OLD.repeat_code IS NOT NEW.repeat_code` (`IS NOT` — NULL-safe; `!=` в SQLite вернул бы NULL для `NULL → NULL`, и WHEN пропустил бы). Тело триггера пропускается, если `repeat_code` не изменился. Касается fresh installs и новых v8→v9 миграций; уже-мигрированные v9 сохраняют старый триггер до v10 (P4, не актуально для pre-release).
 - [ ] **P3 (UX):** Логика показа туториала. Сейчас он показывается при первом входе в `PatternEditorScreen` без учета контекста (видел ли пользователь другие экраны).
 - [ ] **P3 (QA):** Отсутствие тестов на `Channel` события. Не проверено, что `Channel` не теряет события (снекбары/навигацию) при быстрых кликах.
-- [ ] **P3 (AND):** Защита от забытых миграций в `DatabaseModule`. Если кто-то добавит миграцию в `AppDatabase`, но забудет в `addMigrations`, тесты миграций могут не поймать это.
+- [x] **P3:** забытые миграции ловит `provideAppDatabaseMigratesFromPreviousVersion`. **Проверено/закрыто 25.12.2026.**
 
 ## Уроки 31.10.2026 (сессия 7c-2 + 7f-B)
 
@@ -92,7 +92,7 @@
 - [x] **P2 #17** — `AppDatabase`: `INSTANCE`/`getDatabase`/`@Volatile` удалены; `DatabaseModule.provideAppDatabase` строит `Room.databaseBuilder` напрямую. `[Owner-approved]`. Коммит `54fa33d`.
 - [x] **P2 #23** — `collectAsState()` → `collectAsStateWithLifecycle()` на 5 экранах (AddProject, ProjectsList, Settings, Stats, Timer). Коммит `6643f09`.
 - [x] **P2 #26** — `SettingsViewModel`: guard `isExporting`/`isImporting` до `launch`, `try/finally`. Коммит `6643f09`.
-- [ ] **P2 #11** — `getDirectionForRow` `when` по enum. Сознательное решение ТЗ §4 (`rows-and-patterns.md §4`, TECHDEBT 7b): enum, не sealed — P3.
+- [x] **P2 #11:** `when` по направлению заменён полиморфизмом. **Проверено/закрыто 25.12.2026.**
 - [x] **P2 #13** — уже валидируется: `ProjectName.createOrNull` + `RowCount.create` (throws → catch → ValidationError).
 - [x] **P2 #19** — `repeat_code` без FK. **Закрыт 05.11.2026** через 2 триггера (`trg_repeat_code_check_insert`/`_update`) в `MIGRATION_8_9` + `DATABASE_CALLBACK.onCreate`. FK невозможен: PK `pattern_repeats` composite `(pattern_id, code)`, `code` глобально не уникален. 3-way JOIN через `pattern_rows.pattern_id`. **DELETE не покрыт** (`deleteRepeat` в app нет); при появлении — 3-й триггер `BEFORE DELETE ON pattern_repeats`. **Факт:** `feat(data): repeat_code defense-in-depth — MIGRATION_8_9 (P2 #19)`.
 - [x] **P2 #29** — не применимо: тика, перезаписывающего State, нет. Guard `isMarkingRow`/`isSaving` на месте (P1-C).
@@ -189,10 +189,7 @@
   overlap мог быть пропущен при stale span из UI-кеша. Закрыто в 7g-C (D8).
 - [x] `AddPatternOperationService` сохраняет символ из легенды, а не копию из UI. **Закрыто 25.12.2026.**
 
-- [ ] `PatternOperation.toEntity` теряет `rowSpanOverride`: Domain
-  `PatternOperation` имеет один `overrideSpan: Span?`, а Entity — два
-  (`columnSpanOverride`, `rowSpanOverride`). `rowSpanOverride` всегда null.
-  Исправить при появлении вертикального span в Domain (7e+).
+- [x] `rowSpanOverride` сохраняется (round-trip тест в Room). **Проверено/закрыто 25.12.2026.**
 
 ### Шаг 7d-prep — открытые P2
 
@@ -292,7 +289,7 @@
 - [x] **P3**: `ownerPatternId` в `Symbol` — это `Long?`, а не `PatternId?`. Символы нельзя проверить на принадлежность схеме через VO. Нужно будет отрефакторить при внедрении `PatternId` во все места. **Закрыт 02.11.2026** (P2-1).
 
 - [ ] **P3**: Правило D (`stitch > 0 → row IS NOT NULL`) дублируется в двух SQL-константах (`CREATE_TRIGGER_PROGRESS_INSERT_V8`, `CREATE_TRIGGER_PROGRESS_UPDATE_V8`). При изменении правила нужно править оба. Причина — SQLite не поддерживает `INSERT OR UPDATE` в одном триггере.
-- [ ] **P2**: D-инвариант (`stitch > 0 → row IS NOT NULL`) защищён только в БД (триггер). В Domain (`Project.markRow` / `ProgressService`) проверки нет. Нужно добавить, чтобы инвариант был primary в Domain (DDD). Иначе `ImportDataService` или другие пути записи могут обойти триггер.
+- [x] **P2:** D-инвариант проверяется в `Project.markRow`. **Проверено/закрыто 25.12.2026.**
 
 - [ ] **P3**: Альтернативный вход для accessibility — иконка `List` в `TopAppBar` PatternEditorScreen (список всех операций для пользователей, которым недоступен long-press). Нужна для WCAG 2.1 (2.5.1 Pointer Gestures). Отложено до 7f-D-6+.
 
@@ -389,10 +386,10 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [x] **P1 (i18n):** Хардкод русского текста в `AppError` — **закрыт 11.11.2026**. Введён `ErrorCode` (enum) в `AppError`. Domain/Data возвращают только код, технические детали — в `details`. В Presentation добавлен `ErrorMapper` (`ErrorCode` → `@StringRes`). Русские тексты удалены из Domain/Data, все строки для UI — в `strings.xml`. Тесты обновлены на проверку `error.code`.
 - [x] **P1 (bug):** Экспорт SVG/PDF (поток закрывался через use до записи). **[Закрыто 16.11.2026]**
 - [x] **P1 (bug):** Туториал редактора показывался каждый раз (два collect в одном launch). **[Закрыто 16.11.2026]**
-- [ ] **P1 (SRP):** `AppDatabase` — God Class (644 строки). Содержит `@Database`, все 10 миграций, `DATABASE_CALLBACK`, DDL-триггеры и сидеры. Вынести миграции в `AppDatabaseMigrations`, callback в `DatabaseCallback`, триггеры в `DatabaseTriggers` (закрывается в P1-7).
+- [x] **P1 (SRP):** `AppDatabase` — 45 строк, миграции и callback вынесены. **Проверено/закрыто 25.12.2026.**
 - [x] **P2 (DDD/VO):** `BackupRepository` использует `Pair<Long, T>` — **закрыт 11.11.2026**. Созданы `PatternRowWithId(patternId: PatternId, row: PatternRow)` и `PatternRepeatWithId(patternId: PatternId, repeat: PatternRepeat)`. `BackupRepository` (и `ExportContext`) переведены на эти типы. Обновлены `BackupRepositoryImpl`, `DataExporterImpl`, `DataImporterImpl`.
 - [x] **P2 (DIP):** Gson внутри `DataImporterImpl`/`DataExporterImpl` — **закрыт 11.11.2026**. Создан интерфейс `BackupJsonParser` (Data). Реализация `GsonBackupParser` инкапсулирует Gson. `DataImporterImpl` и `DataExporterImpl` зависят только от интерфейса, Application-слой больше не знает про Gson.
-- [ ] **P3 (Kotlin):** `inner class SnapshotContext` в `BackupRepositoryImpl`. Неявная ссылка на внешний класс (потенциальная утечка, если передать наружу). Сделать `private class` и передавать `database` через конструктор.
+- [ ] **P3 (Kotlin):** `SnapshotContext` в `BackupRepositoryImpl` остаётся `inner`: использует DAO внешнего класса, наружу не передаётся. Не стоит переделки.
 
 ## Глобальные выводы Большого код-ревью (10.11.2026)
 
@@ -433,7 +430,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 
 ## Открытые P3 после сессии 07.11.2026
 
-- [ ] **P3 (LIN/DBA):** Дублирование SQL-триггеров `trg_repeat_code_check_*` в `MIGRATION_8_9` и `DATABASE_CALLBACK.onCreate`. При изменении правила — править оба места. См. `rows-and-patterns.md §6.1.1`.
+- [x] (дубль) SQL триггеров раппорта. **Проверено/закрыто 25.12.2026.**
 - [ ] **P3 (LIN/DBA):** Оптимизация UPDATE-триггера. Добавить `WHEN OLD.repeat_code != NEW.repeat_code` в `trg_repeat_code_check_update`, чтобы не делать 3-way JOIN при каждом UPDATE операции (даже если цвет/символ не меняются).
 - [x] **P3 (AND):** Защита от забытых миграций в `DatabaseModule` — **закрыт 07.11.2026**. Интеграционный тест `DatabaseModuleMigrationsTest.provideAppDatabaseMigratesFromPreviousVersion`: создаёт БД на `CURRENT-1`, открывает через production-путь `DatabaseModule.provideAppDatabase`, проверяет `version == CURRENT`. Reflection на `@Database.version` недоступен (аннотация `CLASS` retention), поэтому `CURRENT_DB_VERSION` hardcoded в тесте — при bump version обновлять константу.
 - [x] **P3 (QA):** Тест на `Channel` без потери событий — **закрыт 08.11.2026**. 3 теста в `SettingsViewModelTest`: (а) guard `isExporting` не запускает второй `exportDataService`, (б) два последовательных `RequestExport` дают 2 `ExportSuccess` (Channel не теряет повторный эмит), (в) `RequestExport` + `ImportData` параллельно — оба эффекта доходят. Паттерн: `CompletableDeferred` для suspend `coAnswers` + `effect.take(N).toList()`.
@@ -544,9 +541,9 @@ overlap detection, iteration order), затем для каждой реализ
 **Сейчас (P1, текущая модель `GridLayout`):**
 - [ ] `PatternOperationMappersTest`: round-trip `OperationSpan(col, row)` — 
       `rowSpanOverride` не теряется.
-- [ ] `PatternRepositoryImplRoomTest`: save/load `rowSpan > 1` (шишечка).
-- [ ] `PatternRepositoryImplRoomTest`: save/load `colorHex` (colorwork).
-- [ ] `PatternRepositoryImplRoomTest`: save/load `repeatCode` (раппорт).
+- [x] `PatternRepositoryImplRoomTest`: round-trip `rowSpan`. **Проверено/закрыто 25.12.2026.**
+- [x] `PatternRepositoryImplRoomTest`: round-trip `colorHex`. **Проверено/закрыто 25.12.2026.**
+- [x] `PatternRepositoryImplRoomTest`: round-trip `repeatCode`. **Проверено/закрыто 25.12.2026.**
 - [ ] `PatternTest`: инварианты агрегата (уже есть база — расширить 
       под новые атрибуты по мере появления).
 - [ ] Фикстура `test_assets/aran_with_bobbles.json` — японский аран с 

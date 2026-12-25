@@ -1,5 +1,9 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.data.mapper.toDomain
+import com.knittrack.app.domain.entity.Span
+import com.knittrack.app.domain.entity.PatternOperation
+import com.knittrack.app.data.local.entity.PatternRepeatEntity
 import com.knittrack.app.data.local.DatabaseCallback
 
 import android.content.Context
@@ -167,6 +171,36 @@ class PatternRepositoryImplRoomTest {
             )
             assertTrue(result is Result.Error)
             assertTrue((result as Result.Error).error is AppError.NotFoundError)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Высота, цвет и раппорт операции переживают сохранение и чтение. */
+    @Test
+    fun addOperation_roundTripsRowSpanColorAndRepeat() = runTest(UnconfinedTestDispatcher()) {
+        val db = openDb()
+        try {
+            val repository = repository(db)
+            val id = (repository.addPattern(newPattern(), RowCount.create(2)) as Result.Success).data
+            val symbol = SymbolEntity(code = "B", displayName = "Шишечка", textGlyph = "B", category = "STANDARD")
+            db.symbolDao().insertSymbols(listOf(symbol))
+            db.patternRepeatDao().insertRepeats(listOf(PatternRepeatEntity(id.value, "R1", 4, 2)))
+            val rowId = PatternRowId.create(db.patternDao().getRowsForPattern(id.value).first().id)
+            val saved = PatternOperation(
+                patternRowId = rowId,
+                columnStart = ColumnStart.create(1),
+                symbol = symbol.toDomain(),
+                colorHex = "#FF0000",
+                columnSpanOverride = Span.create(2),
+                rowSpanOverride = Span.create(2),
+                repeatCode = "R1"
+            )
+
+            assertTrue(repository.addOperation(saved) is Result.Success)
+
+            val loaded = (repository.getPatternById(id) as Result.Success).data
+            assertEquals(listOf(saved), loaded.rows.first { it.id == rowId }.operations)
         } finally {
             db.close()
         }
