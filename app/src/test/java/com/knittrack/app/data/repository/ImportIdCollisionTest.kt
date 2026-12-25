@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
@@ -137,10 +138,8 @@ class ImportIdCollisionTest {
         try {
             seed(source, patternName = "Схема")
             seed(dest, patternName = "Схема", withProject = false, rowId = 11L)
-            val bytes = ByteArrayOutputStream()
-            assertTrue(exporter(source).exportTo(bytes) is Result.Success)
 
-            val result = importer(dest).importFrom(ByteArrayInputStream(bytes.toByteArray()))
+            val result = importer(dest).importFrom(asVersion13(export(source)))
 
             val error = (result as Result.Error).error
             assertTrue("Expected ValidationError, got $error", error is AppError.ValidationError)
@@ -150,6 +149,81 @@ class ImportIdCollisionTest {
             source.close()
             dest.close()
         }
+    }
+
+    /** Переименованная локально схема узнаётся по uuid и не дублируется. */
+    @Test
+    fun importRenamedPatternWithSameUuid_updatesInsteadOfDuplicating() = withTwoDbs { source, dest ->
+        seed(source, patternName = "Старое имя", uuid = "u-1")
+        seed(dest, patternName = "Новое имя", uuid = "u-1", withProject = false)
+
+        assertImported(importer(dest).importFrom(export(source)))
+
+        assertEquals(listOf("Старое имя"), dest.patternDao().getAllPatterns().map { it.name })
+    }
+
+    /** Одинаковые id и имя не склеивают разные схемы. */
+    @Test
+    fun importSameNameWithOtherUuid_keepsBothPatterns() = withTwoDbs { source, dest ->
+        seed(source, patternName = "Схема", uuid = "u-1")
+        seed(dest, patternName = "Схема", uuid = "u-2", withProject = false)
+
+        assertImported(importer(dest).importFrom(export(source)))
+
+        assertEquals(setOf("u-1", "u-2"), dest.patternDao().getAllPatterns().map { it.uuid }.toSet())
+    }
+
+    /** Ряды той же схемы с другими id сопоставляются по номеру; повторный импорт идемпотентен. */
+    @Test
+    fun importSameUuidWithOtherRowIds_isIdempotent() = withTwoDbs { source, dest ->
+        seed(source, patternName = "Схема", uuid = "u-1")
+        seed(dest, patternName = "Схема", uuid = "u-1", withProject = false, rowId = 11L)
+
+        assertImported(importer(dest).importFrom(export(source)))
+        assertImported(importer(dest).importFrom(export(source)))
+
+        assertEquals(listOf(11L), dest.patternDao().getAllRows().map { it.id })
+        val project = dest.projectDao().getAllProjects().single().toDomain()
+        assertEquals(11L, project.currentPatternRowId?.value)
+    }
+
+    /** Бэкап 1.3 по-прежнему сохраняет привязку проекта к схеме. */
+    @Test
+    fun importVersion13Backup_keepsPatternLink() = withTwoDbs { source, dest ->
+        seed(source, patternName = "Схема")
+
+        assertImported(importer(dest).importFrom(asVersion13(export(source))))
+
+        val project = dest.projectDao().getAllProjects().single().toDomain()
+        assertEquals(1L, project.patternId?.value)
+    }
+
+    private fun withTwoDbs(body: suspend (AppDatabase, AppDatabase) -> Unit) = runTest(UnconfinedTestDispatcher()) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = openDb(context)
+        val dest = openDb(context)
+        try {
+            body(source, dest)
+        } finally {
+            source.close()
+            dest.close()
+        }
+    }
+
+    private fun assertImported(result: Result<Unit>) = assertTrue("Expected Success, got $result", result is Result.Success)
+
+    private suspend fun export(db: AppDatabase): ByteArrayInputStream {
+        val bytes = ByteArrayOutputStream()
+        assertImported(exporter(db).exportTo(bytes))
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+
+    /** Превращает бэкап в формат 1.3: без uuid схем. */
+    private fun asVersion13(backup: ByteArrayInputStream): ByteArrayInputStream {
+        val json = JsonParser.parseReader(backup.reader()).asJsonObject
+        json.addProperty("version", "1.3")
+        json.getAsJsonArray("patterns").forEach { it.asJsonObject.remove("uuid") }
+        return ByteArrayInputStream(json.toString().toByteArray())
     }
 
     private fun openDb(context: Context): AppDatabase =
@@ -172,7 +246,13 @@ class ImportIdCollisionTest {
     )
 
     /** Схема id=1 с рядом id=[rowId] (по умолчанию 10), раппортом A, операцией K и (опционально) проектом на них. */
-    private suspend fun seed(db: AppDatabase, patternName: String, withProject: Boolean = true, rowId: Long = 10L) {
+    private suspend fun seed(
+        db: AppDatabase,
+        patternName: String,
+        withProject: Boolean = true,
+        rowId: Long = 10L,
+        uuid: String? = null
+    ) {
         val symbol = Symbol(code = "K", displayName = "Лицевая", textGlyph = "V", category = SymbolCategory.STANDARD)
         db.symbolDao().insertSymbols(listOf(symbol.toEntity()))
         val pattern = Pattern(
@@ -182,7 +262,8 @@ class ImportIdCollisionTest {
             direction = PatternDirection.LTR,
             isReversible = false
         )
-        db.patternDao().insertPattern(pattern.toEntity())
+        val entity = pattern.toEntity()
+        db.patternDao().insertPattern(if (uuid == null) entity else entity.copy(uuid = uuid))
         val row = PatternRow(id = PatternRowId.create(rowId), rowNumber = RowNumber.create(1))
         db.patternDao().insertRows(listOf(row.toEntity(1L)))
         val repeat = PatternRepeat(code = "A", stitchCount = StitchCount.create(2), rowCount = RowCount.create(1))
@@ -194,17 +275,17 @@ class ImportIdCollisionTest {
             repeatCode = "A"
         )
         db.patternDao().insertOperations(listOf(operation.toEntity()))
-        if (withProject) db.projectDao().insertProject(linkedProject().toEntity())
+        if (withProject) db.projectDao().insertProject(linkedProject(rowId).toEntity())
     }
 
-    private fun linkedProject() = Project(
+    private fun linkedProject(rowId: Long) = Project(
         id = ProjectId.create(1L),
         name = ProjectName.create("Проект"),
         category = Category.KNITTING,
         createdAt = 100L,
         patternId = PatternId.create(1L),
         currentRowNumber = RowCount.create(1),
-        currentPatternRowId = PatternRowId.create(10L),
+        currentPatternRowId = PatternRowId.create(rowId),
         updatedAt = 200L,
         syncStatus = SyncStatus.PENDING
     )

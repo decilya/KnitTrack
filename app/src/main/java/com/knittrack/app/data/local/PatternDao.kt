@@ -2,6 +2,7 @@ package com.knittrack.app.data.local
 
 import androidx.room.*
 import com.knittrack.app.data.local.entity.PatternEntity
+import com.knittrack.app.domain.model.PatternImport
 import com.knittrack.app.data.local.exceptions.ImportRowConflictException
 import com.knittrack.app.data.local.entity.PatternRowEntity
 import com.knittrack.app.data.local.entity.PatternOperationEntity
@@ -62,32 +63,45 @@ interface PatternDao {
     @Update
     suspend fun updatePattern(pattern: PatternEntity): Int
 
+    /** Схема по устойчивому ключу или null. */
+    @Query("SELECT * FROM patterns WHERE uuid = :uuid")
+    suspend fun getPatternByUuid(uuid: String): PatternEntity?
+
     /**
-     * Upsert списка схем для импорта с remap id при коллизии.
-     *
-     * - Локальной схемы с таким id нет — INSERT с id из бэкапа.
-     * - Есть и это та же схема ([hasSameIdentityAs]) — UPDATE по PK.
-     * - Есть, но это другая схема (бэкап с другого устройства) — INSERT
-     *   с новым сгенерированным id; локальная схема не затрагивается.
-     *
-     * Не использует DELETE, поэтому не срабатывают FK CASCADE
-     * (pattern_rows, symbols, pattern_repeats) и SET NULL
-     * (projects.pattern_id, projects.current_pattern_row_id).
-     *
-     * @return Карта «id в бэкапе → новый id» только для переназначенных схем.
+     * Сохраняет схемы бэкапа. С uuid схема узнаётся только по нему; без uuid
+     * (бэкап до 1.4) — по совпадению id, названия, техники и направления.
      */
     @Transaction
-    suspend fun upsertPatterns(patterns: List<PatternEntity>): Map<Long, Long> {
+    suspend fun upsertPatterns(patterns: List<ImportedPatternEntity>): PatternImport {
         val remapped = mutableMapOf<Long, Long>()
-        for (p in patterns) {
-            val local = getPatternById(p.id)
-            when {
-                local == null -> insertPatternOrThrow(p)
-                local.hasSameIdentityAs(p) -> updatePattern(p.copy(uuid = local.uuid))
-                else -> remapped[p.id] = insertPatternOrThrow(p.copy(id = 0L))
-            }
+        val matched = mutableSetOf<Long>()
+        for ((pattern, hasBackupUuid) in patterns) {
+            val sameUuid = if (hasBackupUuid) getPatternByUuid(pattern.uuid) else null
+            val localId = sameUuid?.let { updateKnownPattern(pattern, it) }
+                ?: saveUnknownPattern(pattern, hasBackupUuid)
+            if (sameUuid != null) matched += localId
+            if (localId != pattern.id) remapped[pattern.id] = localId
         }
-        return remapped
+        return PatternImport(remapped, matched)
+    }
+
+    /** Обновляет схему, найденную по uuid, сохраняя локальный id. */
+    private suspend fun updateKnownPattern(incoming: PatternEntity, local: PatternEntity): Long {
+        updatePattern(incoming.copy(id = local.id))
+        return local.id
+    }
+
+    /** Вставляет схему, не найденную по uuid; возвращает локальный id. */
+    private suspend fun saveUnknownPattern(incoming: PatternEntity, hasBackupUuid: Boolean): Long {
+        val local = getPatternById(incoming.id)
+        return when {
+            local == null -> insertPatternOrThrow(incoming)
+            !hasBackupUuid && local.hasSameIdentityAs(incoming) -> {
+                updatePattern(incoming.copy(uuid = local.uuid))
+                local.id
+            }
+            else -> insertPatternOrThrow(incoming.copy(id = 0L))
+        }
     }
 
     /** Вставляет ряды с заменой. */
@@ -131,21 +145,35 @@ interface PatternDao {
      * @throws ImportRowConflictException если позиция ряда занята другим рядом.
      */
     @Transaction
-    suspend fun upsertRows(rows: List<PatternRowEntity>): Map<Long, Long> {
+    suspend fun upsertRows(
+        rows: List<PatternRowEntity>,
+        matchByNumber: Set<Long> = emptySet()
+    ): Map<Long, Long> {
         val remapped = mutableMapOf<Long, Long>()
-        for (r in rows) {
-            val occupantId = getRowIdAtPosition(r.patternId, r.rowNumber)
-            if (occupantId != null && occupantId != r.id) {
-                throw ImportRowConflictException(r.patternId, r.rowNumber)
-            }
-            val ownerPatternId = getRowPatternId(r.id)
-            when {
-                ownerPatternId == null -> insertRowOrThrow(r)
-                ownerPatternId == r.patternId -> updateRow(r)
-                else -> remapped[r.id] = insertRowOrThrow(r.copy(id = 0L))
-            }
+        for (row in rows) {
+            val localId = saveRow(row, row.patternId in matchByNumber)
+            if (localId != row.id) remapped[row.id] = localId
         }
         return remapped
+    }
+
+    /** Сохраняет ряд бэкапа и возвращает его локальный id. */
+    private suspend fun saveRow(row: PatternRowEntity, matchByNumber: Boolean): Long {
+        val occupantId = getRowIdAtPosition(row.patternId, row.rowNumber)
+        if (occupantId != null && occupantId != row.id) {
+            if (!matchByNumber) throw ImportRowConflictException(row.patternId, row.rowNumber)
+            updateRow(row.copy(id = occupantId))
+            return occupantId
+        }
+        val ownerPatternId = getRowPatternId(row.id)
+        return when (ownerPatternId) {
+            null -> insertRowOrThrow(row)
+            row.patternId -> {
+                updateRow(row)
+                row.id
+            }
+            else -> insertRowOrThrow(row.copy(id = 0L))
+        }
     }
 
     /** Ряды схемы по номеру. */

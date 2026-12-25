@@ -45,5 +45,9 @@ data class PatternDto(
 
     /** Масштаб фона. */
     @SerializedName("imageScale")
-    val imageScale: Float = 1f
+    val imageScale: Float = 1f,
+
+    /** Устойчивый ключ схемы (формат 1.4); в старых бэкапах отсутствует. */
+    @SerializedName("uuid")
+    val uuid: String? = null
 )

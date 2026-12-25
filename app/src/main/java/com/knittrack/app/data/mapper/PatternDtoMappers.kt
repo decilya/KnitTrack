@@ -9,6 +9,7 @@ import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.entity.PatternUuid
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Technique
 
@@ -22,7 +23,8 @@ fun Pattern.toDto(): PatternDto = PatternDto(
     backgroundImageUri = backgroundImageUri,
     imageOffsetX = imageOffsetX,
     imageOffsetY = imageOffsetY,
-    imageScale = imageScale
+    imageScale = imageScale,
+    uuid = uuid?.value
 )
 
 /** Только метаданные. Ряды, легенда и раппорты приходят отдельными массивами. */
@@ -35,7 +37,8 @@ fun PatternDto.toDomain(): Pattern = Pattern(
     backgroundImageUri = backgroundImageUri,
     imageOffsetX = imageOffsetX,
     imageOffsetY = imageOffsetY,
-    imageScale = imageScale
+    imageScale = imageScale,
+    uuid = uuid?.let { PatternUuid.createOrNull(it) }
 )
 
 /** Преобразует в DTO бэкапа. */

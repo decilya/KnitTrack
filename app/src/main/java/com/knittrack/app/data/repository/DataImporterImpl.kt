@@ -95,6 +95,7 @@ private class RemappingImportVisitor(
     private var currentVersion = ""
     private val patternIdMap = mutableMapOf<Long, Long>()
     private val rowIdMap = mutableMapOf<Long, Long>()
+    private val patternsMatchedByUuid = mutableSetOf<Long>()
 
     private fun patternId(backupId: Long): Long = patternIdMap.getOrDefault(backupId, backupId)
 
@@ -102,9 +103,9 @@ private class RemappingImportVisitor(
 
     override suspend fun onVersion(version: String) {
         currentVersion = version
-        if (version != ExportDataDto.CURRENT_VERSION) {
+        if (version !in ExportDataDto.VERSIONS_WITH_PATTERN_LINKS) {
             Timber.w(
-                "Backup version '%s' != current '%s'; pattern links will be dropped",
+                "Backup version '%s' is older than '%s'; pattern links will be dropped",
                 version,
                 ExportDataDto.CURRENT_VERSION
             )
@@ -112,12 +113,15 @@ private class RemappingImportVisitor(
     }
 
     override suspend fun onPatternsBatch(batch: List<PatternDto>) {
-        patternIdMap += backupRepository.savePatternsBatch(batch.map { it.toDomain() })
+        val saved = backupRepository.savePatternsBatch(batch.map { it.toDomain() })
+        patternIdMap += saved.remappedIds
+        patternsMatchedByUuid += saved.matchedByUuid
     }
 
     override suspend fun onPatternRowsBatch(batch: List<PatternRowDto>) {
         rowIdMap += backupRepository.savePatternRowsBatch(
-            batch.map { PatternRowWithId(PatternId.createOrDefault(patternId(it.patternId)), it.toDomain()) }
+            batch.map { PatternRowWithId(PatternId.createOrDefault(patternId(it.patternId)), it.toDomain()) },
+            patternsMatchedByUuid
         )
     }
 
@@ -147,7 +151,7 @@ private class RemappingImportVisitor(
 
     /** Старые версии бэкапа теряют привязку к схеме, новые — переписываются по карте id. */
     private fun sanitize(dto: ProjectDto): ProjectDto =
-        if (currentVersion == ExportDataDto.CURRENT_VERSION) {
+        if (currentVersion in ExportDataDto.VERSIONS_WITH_PATTERN_LINKS) {
             dto.copy(
                 patternId = dto.patternId?.let(::patternId),
                 currentPatternRowId = dto.currentPatternRowId?.let(::rowId)

@@ -38,6 +38,8 @@ import androidx.annotation.Keep
  *   не владение).
  * @property rows Ряды схемы, упорядоченные по rowNumber.
  * @property repeats Раппорты схемы.
+ * @property uuid Устойчивый ключ схемы; null — схема ещё не сохранена или
+ *   пришла из бэкапа до версии 1.4.
  *
  * ВАЖНО: `rowIndexCache` — lazy-свойство (Map<PatternRowId, Int>).
  * Не входит в equals/hashCode (не часть данных Pattern), не сериализуется.
@@ -56,7 +58,8 @@ data class Pattern(
     val imageScale: Float = 1f,
     val legend: Set<Symbol> = emptySet(),
     val rows: List<PatternRow> = emptyList(),
-    val repeats: List<PatternRepeat> = emptyList()
+    val repeats: List<PatternRepeat> = emptyList(),
+    val uuid: PatternUuid? = null
 ) {
     init {
         require(imageScale.isFinite() && imageScale > 0f) {

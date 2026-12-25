@@ -8,7 +8,7 @@ import com.google.gson.annotations.SerializedName
  *
  * Формат JSON:
  * {
- *   "version": "1.2",
+ *   "version": "1.4",
  *   "exportDate": 1234567890,
  *   "patterns": [ ... ],
  *   "patternRows": [ ... ],
@@ -68,9 +68,11 @@ data class ExportDataDto(
     /** Константы формата бэкапа. */
     companion object {
         /**
-         * Текущая версия формата. 1.2 добавляет таблицы схем.
-         * Файлы 1.0 и 1.1 читаются, но без привязки проекта к схеме.
+         * Текущая версия формата. 1.2 добавляет таблицы схем, 1.4 — uuid схемы.
          */
-        const val CURRENT_VERSION = "1.3"
+        const val CURRENT_VERSION = "1.4"
+
+        /** Версии, привязка проекта к схеме в которых сохраняется при импорте. */
+        val VERSIONS_WITH_PATTERN_LINKS = setOf("1.3", CURRENT_VERSION)
     }
 }

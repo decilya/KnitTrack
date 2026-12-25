@@ -10,6 +10,8 @@ import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternRepeat
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.entity.PatternUuid
+import java.util.UUID
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.Technique
@@ -41,7 +43,8 @@ fun PatternEntity.toDomain(
     imageScale = imageScale,
     legend = legend,
     rows = rows.map { it.toDomain() },
-    repeats = repeats
+    repeats = repeats,
+    uuid = PatternUuid.createOrNull(uuid)
 )
 
 /**
@@ -71,7 +74,8 @@ fun Pattern.toEntity(): PatternEntity = PatternEntity(
     backgroundImageUri = backgroundImageUri,
     imageOffsetX = imageOffsetX,
     imageOffsetY = imageOffsetY,
-    imageScale = imageScale
+    imageScale = imageScale,
+    uuid = uuid?.value ?: UUID.randomUUID().toString()
 )
 
 /** Ряд для INSERT. `patternId` в Domain не хранится — его передаёт владелец. */

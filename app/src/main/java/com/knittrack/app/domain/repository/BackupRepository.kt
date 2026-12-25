@@ -7,6 +7,7 @@ import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.model.PatternRepeatWithId
+import com.knittrack.app.domain.model.PatternImport
 import com.knittrack.app.domain.model.PatternRowWithId
 
 /**
@@ -23,7 +24,7 @@ interface BackupRepository {
      *
      * @return Карта «id в бэкапе → новый id» только для переназначенных схем.
      */
-    suspend fun savePatternsBatch(patterns: List<Pattern>): Map<Long, Long>
+    suspend fun savePatternsBatch(patterns: List<Pattern>): PatternImport
     /**
      * Сохраняет батч рядов схем вместе с их patternId. Ряд, чей id занят
      * рядом другой схемы, получает новый id.
@@ -31,7 +32,7 @@ interface BackupRepository {
      * @param rows Список пар (patternId, row).
      * @return Карта «id в бэкапе → новый id» только для переназначенных рядов.
      */
-    suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>): Map<Long, Long>
+    suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>, matchByNumber: Set<Long>): Map<Long, Long>
     /** Сохраняет пачку символов. */
     suspend fun saveSymbolsBatch(symbols: List<Symbol>)
     /**

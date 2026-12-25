@@ -6,6 +6,8 @@ import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.data.local.AppDatabase
+import com.knittrack.app.data.local.ImportedPatternEntity
+import com.knittrack.app.domain.model.PatternImport
 import com.knittrack.app.data.local.ProjectDao
 import com.knittrack.app.data.local.SessionDao
 import com.knittrack.app.data.mapper.toDomain
@@ -34,11 +36,16 @@ class BackupRepositoryImpl @Inject constructor(
         return database.withTransaction { block() }
     }
 
-    override suspend fun savePatternsBatch(patterns: List<Pattern>): Map<Long, Long> =
-        database.patternDao().upsertPatterns(patterns.map { it.toEntity() })
+    override suspend fun savePatternsBatch(patterns: List<Pattern>): PatternImport =
+        database.patternDao().upsertPatterns(
+            patterns.map { ImportedPatternEntity(it.toEntity(), hasBackupUuid = it.uuid != null) }
+        )
 
-    override suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>): Map<Long, Long> =
-        database.patternDao().upsertRows(rows.map { it.row.toEntity(it.patternId.value) })
+    override suspend fun savePatternRowsBatch(
+        rows: List<PatternRowWithId>,
+        matchByNumber: Set<Long>
+    ): Map<Long, Long> =
+        database.patternDao().upsertRows(rows.map { it.row.toEntity(it.patternId.value) }, matchByNumber)
 
     override suspend fun saveSymbolsBatch(symbols: List<Symbol>) {
         database.symbolDao().upsertSymbols(symbols.map { it.toEntity() })
