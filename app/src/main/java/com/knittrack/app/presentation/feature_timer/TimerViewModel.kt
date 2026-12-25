@@ -100,6 +100,7 @@ class TimerViewModel @Inject constructor(
                         currentState.copy(
                             projects = result.data,
                             targetRowCount = selected?.targetRowCount?.value,
+                            currentStitch = stitchOf(selected),
                             currentPatternRowNumber = currentPatternRowNumberFor(selected)
                         )
                     }
@@ -176,6 +177,7 @@ class TimerViewModel @Inject constructor(
             it.copy(
                 projectId = projectId,
                 targetRowCount = selectedProject?.targetRowCount?.value,
+                currentStitch = stitchOf(selectedProject),
                 currentPatternRowNumber = currentPatternRowNumberFor(selectedProject)
             )
         }
@@ -247,6 +249,9 @@ class TimerViewModel @Inject constructor(
      * Guard [TimerContract.State.isSaving] — синхронно до launch.
      * endTimestamp вычисляется из монотонного elapsedTime (устойчиво к NTP-сдвигу).
      */
+
+    /** Сохранённая петля проекта; без проекта — ноль. */
+    private fun stitchOf(project: Project?): Int = (project?.currentStitch ?: StitchCount.ZERO).value
 
     private fun handleIncrementStitch() {
         val projectId = _state.value.projectId ?: return

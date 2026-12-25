@@ -1,5 +1,11 @@
 package com.knittrack.app.presentation.feature_timer
 
+import com.knittrack.app.domain.entity.StitchCount
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.Category
+import com.knittrack.app.core.common.SyncStatus
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
@@ -133,6 +139,28 @@ class TimerViewModelProjectSwitchTest {
         assertEquals(2L, viewModel.state.value.projectId)
         coVerify(exactly = 0) { session.saveSession(any()) }
     }
+
+    /** Счётчик петель показывает значение выбранного проекта, а не ноль. */
+    @Test
+    fun stitchCounterFollowsSelectedProject() = runTest {
+        every { progress.projects() } returns flowOf(Result.Success(listOf(project(1L, 4), project(2L, 9))))
+        val viewModel = viewModel()
+        assertEquals(4, viewModel.state.value.currentStitch)
+
+        viewModel.onIntent(TimerContract.Intent.SelectProject(2L))
+
+        assertEquals(9, viewModel.state.value.currentStitch)
+    }
+
+    private fun project(id: Long, stitch: Int) = Project(
+        id = ProjectId.create(id),
+        name = ProjectName.create("Проект"),
+        category = Category.KNITTING,
+        createdAt = 0L,
+        updatedAt = 0L,
+        syncStatus = SyncStatus.PENDING,
+        currentStitch = StitchCount.create(stitch)
+    )
 
     private companion object {
         const val START = 1_000L
