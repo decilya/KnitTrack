@@ -9,7 +9,7 @@ import com.knittrack.app.domain.repository.PatternRepository
 import javax.inject.Inject
 
 /**
- * Сервис удаления кастомного символа из легенды схемы (7f-D-4).
+ * Сервис удаления кастомного символа из легенды схемы.
  *
  * Удалять можно только кастомные символы (ownerPatternId == patternId).
  * Если символ используется в операциях (pattern_operations), БД выдаст ошибку

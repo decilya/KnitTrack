@@ -95,7 +95,7 @@ fun PatternRow.toEntity(patternId: Long): PatternRowEntity = PatternRowEntity(
 )
 
 /**
- * Лёгкая проекция [PatternEntity] → [PatternSummary] для селектора схем (7f-B).
+ * Лёгкая проекция [PatternEntity] → [PatternSummary] для селектора схем.
  *
  * ISP: только `id + name`. Не загружает `rows`, `legend`, `repeats`.
  */

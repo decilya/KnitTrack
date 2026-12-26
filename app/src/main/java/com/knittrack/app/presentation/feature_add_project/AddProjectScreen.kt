@@ -105,7 +105,7 @@ fun AddProjectScreen(
             }
             
             OutlinedTextField(
-                value = state.targetRowCount?.toString() ?: "",
+                value = state.targetRowCount?.toString().orEmpty(),
                 onValueChange = { input ->
                     if (input.isBlank()) {
                         viewModel.onIntent(AddProjectContract.Intent.UpdateTargetRowCount(null))

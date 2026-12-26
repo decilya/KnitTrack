@@ -7,7 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
 
 /**
- * UseCase для перемещения ряда (7f-D-3).
+ * UseCase для перемещения ряда.
  */
 class UpdatePatternRowNumberUseCase @Inject constructor(
     private val service: UpdatePatternRowNumberService,

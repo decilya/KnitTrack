@@ -5,8 +5,8 @@ import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.R
+import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.core.localization.CategoryLocalizer
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Duration
@@ -17,7 +17,6 @@ import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.service.GetAllProjectsService
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
@@ -41,7 +40,7 @@ import org.junit.Test
  *
  * Проверяют загрузку проектов из [GetAllProjectsService] и корректный маппинг
  * Domain-сущностей [Project] в UI-модели [ProjectsContract.ProjectUiModel]
- * с локализованным названием категории. Domain-модель использует VO
+ * с ресурсом названия категории. Domain-модель использует VO
  * [ProjectName] и [Duration], UI-модель — примитивы.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,7 +48,6 @@ class ProjectsListViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var getAllProjectsService: GetAllProjectsService
-    private lateinit var categoryLocalizer: CategoryLocalizer
     private lateinit var viewModel: ProjectsListViewModel
 
     /** Готовит диспетчер и моки. */
@@ -57,7 +55,6 @@ class ProjectsListViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         getAllProjectsService = mockk()
-        categoryLocalizer = mockk()
     }
 
     /** Возвращает главный диспетчер. */
@@ -68,7 +65,7 @@ class ProjectsListViewModelTest {
 
     /**
      * Проверяет, что init загружает проекты и маппит их в UI-модели
-     * с локализованным названием категории.
+     * с ресурсом названия категории.
      */
     @Test
     fun init_loadsProjectsAndMapsToUiModels() = runTest {
@@ -92,16 +89,15 @@ class ProjectsListViewModelTest {
             id = 1L,
             name = "Тестовый проект",
             isUntitled = false,
-            localizedCategoryName = "Вязание спицами",
+            categoryRes = R.string.category_knitting,
             totalRows = 50,
             targetRowCount = 120
         )
 
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
-        every { categoryLocalizer.localize(Category.KNITTING) } returns "Вязание спицами"
 
         // Act
-        viewModel = ProjectsListViewModel(getAllProjectsService, categoryLocalizer)
+        viewModel = ProjectsListViewModel(getAllProjectsService)
 
         // Assert: State.projects — список UI-моделей, а не доменных сущностей
         val state = viewModel.state.value
@@ -116,9 +112,9 @@ class ProjectsListViewModelTest {
     fun loadProjects_setsErrorResWhenServiceReturnsError() = runTest {
         val cause = RuntimeException("test db error")
         coEvery { getAllProjectsService(Unit) } returns
-            flowOf(Result.Error(com.knittrack.app.core.common.AppError.UnknownError(cause)))
+            flowOf(Result.Error(AppError.UnknownError(cause)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, categoryLocalizer)
+        viewModel = ProjectsListViewModel(getAllProjectsService)
 
         val state = viewModel.state.value
         assertEquals(R.string.error_load_projects, state.errorRes)
@@ -133,9 +129,9 @@ class ProjectsListViewModelTest {
     fun retry_clearsErrorResAndReloadsProjects() = runTest {
         val cause = RuntimeException("test error")
         coEvery { getAllProjectsService(Unit) } returns
-            flowOf(Result.Error(com.knittrack.app.core.common.AppError.UnknownError(cause)))
+            flowOf(Result.Error(AppError.UnknownError(cause)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, categoryLocalizer)
+        viewModel = ProjectsListViewModel(getAllProjectsService)
         assertEquals(R.string.error_load_projects, viewModel.state.value.errorRes)
 
         // Следующий вызов вернёт успех
@@ -154,7 +150,6 @@ class ProjectsListViewModelTest {
         )
         coEvery { getAllProjectsService(Unit) } returns
             flowOf(Result.Success(listOf(mockProject)))
-        every { categoryLocalizer.localize(Category.KNITTING) } returns "Вязание спицами"
 
         viewModel.onAction(ProjectsContract.Action.Retry)
 
@@ -183,9 +178,8 @@ class ProjectsListViewModelTest {
             )
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
-        every { categoryLocalizer.localize(Category.KNITTING) } returns "Вязание спицами"
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, categoryLocalizer)
+        viewModel = ProjectsListViewModel(getAllProjectsService)
 
         val uiModel = viewModel.state.value.projects.single()
         assertEquals(30, uiModel.totalRows)
@@ -203,7 +197,7 @@ class ProjectsListViewModelTest {
             awaitClose { activeCollectors.decrementAndGet() }
         }
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, categoryLocalizer)
+        viewModel = ProjectsListViewModel(getAllProjectsService)
         advanceUntilIdle()
         assertEquals(1, activeCollectors.get())
 
@@ -232,12 +226,24 @@ class ProjectsListViewModelTest {
             )
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
-        every { categoryLocalizer.localize(Category.KNITTING) } returns "Вязание спицами"
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, categoryLocalizer)
+        viewModel = ProjectsListViewModel(getAllProjectsService)
 
         val uiModel = viewModel.state.value.projects.single()
         assertEquals(7L, uiModel.patternId)
         assertEquals(true, uiModel.canOpenPatternEditor)
+    }
+
+    /** Поток восстановился сам — сообщение об ошибке уходит без нажатия «Повторить». */
+    @Test
+    fun successAfterErrorClearsMessage() = runTest {
+        coEvery { getAllProjectsService(Unit) } returns flowOf(
+            Result.Error(AppError.UnknownError(RuntimeException("db"))),
+            Result.Success(emptyList())
+        )
+
+        viewModel = ProjectsListViewModel(getAllProjectsService)
+
+        assertNull(viewModel.state.value.errorRes)
     }
 }

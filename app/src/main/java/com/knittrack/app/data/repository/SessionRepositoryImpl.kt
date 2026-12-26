@@ -15,7 +15,6 @@ import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.repository.SessionRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import timber.log.Timber
@@ -38,17 +37,6 @@ class SessionRepositoryImpl @Inject constructor(
 ) : SessionRepository {
 
     /**
-     * Реактивный поток сессий проекта, сначала новые.
-     *
-     * @param projectId Идентификатор проекта.
-     * @return Flow списка Domain-сессий.
-     */
-    override fun getSessionsByProjectIdFlow(projectId: ProjectId): Flow<List<Session>> =
-        sessionDao.getSessionsByProjectIdFlow(projectId.value).map { list ->
-            list.map { it.toDomain() }
-        }
-
-    /**
      * Разовый запрос сессий проекта.
      *
      * @return [Result.Success] со списком или [Result.Error].
@@ -59,34 +47,6 @@ class SessionRepositoryImpl @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "getSessionsByProjectId projectId=%d failed", projectId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Разовый запрос всех сессий.
-     *
-     * @return [Result.Success] со списком или [Result.Error].
-     */
-    override suspend fun getAllSessions(): Result<List<Session>> = try {
-        Result.Success(sessionDao.getAllSessions().map { it.toDomain() })
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getAllSessions failed")
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Разовый запрос сессий со статусом PENDING.
-     *
-     * @return [Result.Success] со списком или [Result.Error].
-     */
-    override suspend fun getPendingSessions(): Result<List<Session>> = try {
-        Result.Success(sessionDao.getPendingSessions().map { it.toDomain() })
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getPendingSessions failed")
         Result.Error(AppError.DatabaseError(e))
     }
 
@@ -122,79 +82,4 @@ class SessionRepositoryImpl @Inject constructor(
         Result.Error(AppError.DatabaseError(e))
     }
 
-    /**
-     * Обновляет существующую сессию (полная замена по id).
-     *
-     * Не создаёт новую строку. Для create-пути использовать
-     * [SessionRepository.addSessionAtomically].
-     *
-     * ВАЖНО: ранее был upsert через REPLACE — при отсутствии строки
-     * с таким id создавалась новая. Сейчас чистый UPDATE.
-     * Семантика изменилась — вызывающий код должен учитывать.
-     *
-     * ВАЖНО: поля updatedAt и syncStatus входной модели игнорируются —
-     * репозиторий проставляет их сам.
-     *
-     * @param session Domain-модель с актуальными полями.
-     * @return [Result.Success], [Result.Error] с [AppError.NotFoundError]
-     *   или [AppError.DatabaseError].
-     */
-    override suspend fun updateSession(session: Session): Result<Unit> = try {
-        val entity = session.toEntity().copy(
-            updatedAt = timeProvider.currentTimeMillis(),
-            syncStatus = SyncStatus.PENDING.name
-        )
-        val rows = sessionDao.updateSession(entity)
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND, "id=${session.id.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateSession id=%d failed", session.id.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Обновляет статус синхронизации сессии.
-     *
-     * @param sessionId Идентификатор сессии.
-     * @param status Новый статус.
-     * @return [Result.Success], [Result.Error] с [AppError.NotFoundError]
-     *   или [AppError.DatabaseError].
-     */
-    override suspend fun updateSyncStatus(sessionId: SessionId, status: SyncStatus): Result<Unit> = try {
-        val rows = sessionDao.updateSyncStatus(sessionId.value, status.name)
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND, "id=${sessionId.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateSyncStatus sessionId=%d failed", sessionId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Атомарно удаляет сессию и декрементирует тоталы проекта.
-     */
-    override suspend fun deleteSessionAndDecrementProjectTotals(sessionId: SessionId): Result<Unit> = try {
-        sessionDao.deleteSessionAndDecrementProjectTotals(
-            sessionId = sessionId.value,
-            updatedAt = timeProvider.currentTimeMillis()
-        )
-        Result.Success(Unit)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: NoSuchElementException) {
-        Timber.w(e, "deleteSessionAndDecrementProjectTotals id=%d not found", sessionId.value)
-        Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND, "id=${sessionId.value}"))
-    } catch (e: Exception) {
-        Timber.e(e, "deleteSessionAndDecrementProjectTotals id=%d failed", sessionId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
 }

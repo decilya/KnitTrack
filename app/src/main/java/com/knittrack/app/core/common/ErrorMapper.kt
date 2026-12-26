@@ -40,7 +40,6 @@ object ErrorMapper {
         ErrorCode.OPERATION_NOT_FOUND to R.string.error_operation_not_found,
         ErrorCode.DATABASE_ERROR to R.string.error_database,
         ErrorCode.IO_ERROR to R.string.error_io,
-        ErrorCode.NETWORK_ERROR to R.string.error_network,
         ErrorCode.UNKNOWN_ERROR to R.string.error_unknown
     )
 

@@ -56,7 +56,7 @@ data class LegendEditorCallbacks(
 )
 
 /**
- * Sheet управления легендой (7f-D-7).
+ * Sheet управления легендой.
  *
  * **Поведение:**
  * - Partial detent по умолчанию (swipe up → full).
@@ -66,7 +66,7 @@ data class LegendEditorCallbacks(
  * - AlertDialog для добавления нового символа (code, displayName, textGlyph, span).
  *
  * **DDD:** Domain не меняется. UI делегирует в `PatternEditorViewModel`
- * (`AddSymbolUseCase` / `DeleteSymbolUseCase` — готовы в 7f-D-4).
+ *.
  *
  * @param pattern Схема (legend, rows).
  * @param showAddButton Видимость кнопки «Добавить» (из настроек, default = true).
@@ -197,7 +197,7 @@ private fun SymbolRow(
 }
 
 /**
- * Диалог добавления кастомного символа (7f-D-7).
+ * Диалог добавления кастомного символа.
  *
  * Поля: code (уникальный), displayName (внутреннее имя), textGlyph (глиф),
  * defaultColumnSpan (число, default = 1).

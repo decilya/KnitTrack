@@ -32,7 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Тесты [RowMarkService] (P1-B, 02.11.2026).
+ * Тесты [RowMarkService].
  *
  * Покрывают 6 сценариев markRow: успех, AlreadyExists, нет patternId,
  * ряд не в схеме, ошибка PatternRepository, ошибка ProjectRepository.

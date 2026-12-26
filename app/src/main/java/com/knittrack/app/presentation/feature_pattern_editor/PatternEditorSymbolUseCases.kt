@@ -5,7 +5,7 @@ import com.knittrack.app.domain.service.DeleteSymbolUseCase
 import javax.inject.Inject
 
 /**
- * Легенда схемы (P1-A, 02.11.2026).
+ * Легенда схемы.
  *
  * Единая причина изменения: жизненный цикл Symbol (add CUSTOM, delete CUSTOM).
  * Системные символы — read-only, не изменяются.

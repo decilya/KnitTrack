@@ -5,7 +5,7 @@ import com.knittrack.app.domain.service.UpdatePatternRowNumberUseCase
 import javax.inject.Inject
 
 /**
- * Ряды схемы (P1-A, 02.11.2026).
+ * Ряды схемы.
  *
  * Единая причина изменения: жизненный цикл PatternRow (update rowNumber, delete).
  * Добавление ряда — отдельная задача (P3).

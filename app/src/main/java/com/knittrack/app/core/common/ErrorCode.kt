@@ -40,6 +40,5 @@ enum class ErrorCode {
     // Infrastructure
     DATABASE_ERROR,
     IO_ERROR,
-    NETWORK_ERROR,
     UNKNOWN_ERROR
 }

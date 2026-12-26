@@ -40,7 +40,6 @@ import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContra
 
 /**
  * Экран редактора схемы: вся схема на Canvas, sticky-добавление операции.
- * Sheet и undo — 7f-B-4.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +53,7 @@ fun PatternEditorScreen(
     var pendingCell by remember { mutableStateOf<PendingCell?>(null) }
     val pattern = state.data.pattern
 
-    // 05.11.2026: источник — SettingsRepository.editTutorialShownFlow (DataStore),
+    // Источник — SettingsRepository.editTutorialShownFlow (DataStore),
     // не SharedPreferences (§25 Урок 27, §11.3).
     if (state.ui.showEditTutorial) {
         AlertDialog(
@@ -205,7 +204,7 @@ fun PatternEditorScreen(
         )
     }
 
-    // 7f-D-7: LegendEditorSheet — управление легендой.
+    // Управление легендой.
     // Открывается по IconButton Palette в TopAppBar. Partial detent по умолчанию.
     if (state.ui.isLegendEditorOpen && pattern != null) {
         LegendEditorSheet(

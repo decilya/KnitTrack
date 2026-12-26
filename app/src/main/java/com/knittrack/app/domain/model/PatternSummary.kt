@@ -5,7 +5,7 @@ import com.knittrack.app.domain.entity.PatternName
 
 /**
  * Лёгкая проекция [com.knittrack.app.domain.entity.Pattern] для селектора схем
- * (7f-B).
+ *.
  *
  * ISP: только `id + name`. Полный `Pattern` (с `legend`, `rows`, `repeats`)
  * загружается отдельно при выборе схемы (`GetPatternByIdService`), чтобы

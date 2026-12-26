@@ -141,7 +141,6 @@
     <string name="error_invalid_row_count">Количество рядов должно быть не меньше 1</string>
     <string name="error_io">Ошибка ввода-вывода</string>
     <string name="error_last_row_in_schema">Текущий ряд — последний</string>
-    <string name="error_network">Сетевая ошибка</string>
     <string name="error_operation_not_found">Операция не найдена</string>
     <string name="error_pattern_not_attached">К проекту не привязана схема</string>
     <string name="error_pattern_not_found">Схема не найдена</string>

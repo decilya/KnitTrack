@@ -53,7 +53,7 @@ class PatternRepositoryImplRoomTest {
             .addCallback(DatabaseCallback)
             .build()
         try {
-            db.symbolDao().insertSymbols(
+            db.symbolDao().upsertSymbols(
                 listOf(
                     SymbolEntity(
                         code = "K",
@@ -190,8 +190,8 @@ class PatternRepositoryImplRoomTest {
             val repository = repository(db)
             val id = (repository.addPattern(newPattern(), RowCount.create(2)) as Result.Success).data
             val symbol = SymbolEntity(code = "B", displayName = "Шишечка", textGlyph = "B", category = "STANDARD")
-            db.symbolDao().insertSymbols(listOf(symbol))
-            db.patternRepeatDao().insertRepeats(listOf(PatternRepeatEntity(id.value, "R1", 4, 2)))
+            db.symbolDao().upsertSymbols(listOf(symbol))
+            db.patternRepeatDao().upsertRepeats(listOf(PatternRepeatEntity(id.value, "R1", 4, 2)))
             val rowId = PatternRowId.create(db.patternDao().getRowsForPattern(id.value).first().id)
             val saved = PatternOperation(
                 patternRowId = rowId,

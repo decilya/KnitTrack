@@ -51,53 +51,13 @@ interface ProjectDao {
     @Update
     suspend fun updateProject(project: ProjectEntity): Int
 
-    /**
-     * Удаляет проект по id без предварительного чтения.
-     * FK CASCADE на sessions выполняется на уровне БД.
-     *
-     * @return количество затронутых строк: 1 — удалено, 0 — записи не было.
-     *   Репозиторий трактует 0 как NotFoundError. Идемпотентность —
-     *   на уровне вызывающего кода.
-     */
+    /** Сбрасывает прогресс проектов, остановившихся на ряду, который сейчас удалят. */
     @Query("UPDATE projects SET current_pattern_row_id = NULL, current_stitch = 0 WHERE current_pattern_row_id = :rowId")
     suspend fun clearProgressForRow(rowId: Long): Int
 
-    /** Удаляет проект. */
+    /** Удаляет проект вместе с сессиями (FK CASCADE). @return 0, если проекта не было. */
     @Query("DELETE FROM projects WHERE id = :id")
     suspend fun deleteProjectById(id: Long): Int
-
-    /**
-     * Обновление статуса синхронизации проекта.
-     *
-     * @param status Строковое имя статуса (обычно SyncStatus.name).
-     * @return количество затронутых строк: 1 — обновлено, 0 — id не найден.
-     */
-    @Query("UPDATE projects SET sync_status = :status WHERE id = :projectId")
-    suspend fun updateSyncStatus(projectId: Long, status: String): Int
-
-    /**
-     * Атомарный инкремент total_time_seconds + updated_at + PENDING.
-     *
-     * @param pendingStatus Строковое имя статуса синхронизации (обычно
-     *   SyncStatus.PENDING.name). Параметризовано, чтобы переименование
-     *   enum-константы ловилось компилятором, а не тихо уезжало в данные.
-     * @return количество затронутых строк: 1 — обновлено, 0 — id не найден.
-     */
-    @Query("""
-        UPDATE projects
-        SET total_time_seconds = total_time_seconds + :durationSeconds,
-            total_rows = total_rows + :rows,
-            updated_at = :updatedAt,
-            sync_status = :pendingStatus
-        WHERE id = :projectId
-    """)
-    suspend fun incrementProjectTotals(
-        projectId: Long,
-        durationSeconds: Long,
-        rows: Int,
-        updatedAt: Long,
-        pendingStatus: String = SyncStatus.PENDING.name
-    ): Int
 
     /** Сохраняет текущий ряд и петлю. */
     @Query("""

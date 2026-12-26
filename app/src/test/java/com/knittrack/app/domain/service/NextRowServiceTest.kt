@@ -30,7 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Тесты [NextRowService] (P1-B, 02.11.2026).
+ * Тесты [NextRowService].
  *
  * Покрывают 6 сценариев markNextRow: первый ряд, следующий ряд, последний ряд,
  * пустые rows, нет patternId, currentPatternRowId не найден.

@@ -38,7 +38,7 @@ import org.junit.Test
 class AddPatternOperationServiceTest {
 
     private val patternRepository: PatternRepository = mockk()
-    private val service = AddPatternOperationService(patternRepository)
+    private val service = AddPatternOperationService(patternRepository, PatternOperationCheck(patternRepository))
 
     private fun symbol(
         code: String = "K",
@@ -224,7 +224,7 @@ class AddPatternOperationServiceTest {
     }
 
     /**
-     * Регрессия 7g-C (D8): overlap-check использует defaultColumnSpan символа
+     * Проверка пересечений использует defaultColumnSpan символа
      * из legend схемы, а не из params.symbol. params.symbol может прийти
      * из UI-кеша с устаревшим span — иначе реальный overlap по legend-span
      * будет пропущен.

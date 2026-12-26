@@ -22,7 +22,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.knittrack.app.R
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
-import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Переходы со списка проектов. Отдельный тип, чтобы сигнатура экрана
@@ -51,16 +50,6 @@ fun ProjectsListScreen(
     viewModel: ProjectsListViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(Unit) {
-        viewModel.effect.collectLatest { effect ->
-            when (effect) {
-                is ProjectsContract.Effect.OpenTimer -> {
-                    navigator.onTimer(effect.projectId)
-                }
-            }
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -219,7 +208,7 @@ private fun ProjectCard(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = project.localizedCategoryName,
+                text = stringResource(project.categoryRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

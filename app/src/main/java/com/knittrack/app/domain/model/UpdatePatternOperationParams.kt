@@ -7,7 +7,7 @@ import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
 
 /**
- * Параметры обновления существующей операции (7f-D-1).
+ * Параметры обновления существующей операции.
  * Обновляются только свойства, не меняющие первичный ключ (символ, цвет, span).
  * Позиция (rowId, columnStart) остается неизменной.
  */

@@ -17,7 +17,7 @@ import com.knittrack.app.domain.entity.SymbolCategory
  * неизвестная категория → [SymbolCategory.STANDARD], невалидный span → [Span.ONE].
  * Это защищает от повреждённых данных в БД и не падает на устаревших бэкапах.
  *
- * `ownerPatternId` — `PatternId?` (P2-1, 02.11.2026): системные символы
+ * `ownerPatternId` — `PatternId?`: системные символы
  * имеют `null`, кастомные — VO-идентификатор схемы-владельца.
  */
 fun Symbol.toEntity(): SymbolEntity = SymbolEntity(

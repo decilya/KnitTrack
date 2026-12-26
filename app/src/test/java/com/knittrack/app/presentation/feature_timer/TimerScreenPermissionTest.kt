@@ -23,7 +23,7 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
 /**
- * Compose-тесты permission flow [TimerScreen] (TECHDEBT P1-5): при нажатии Start
+ * Compose-тесты permission flow [TimerScreen]: при нажатии Start
  * запрашивается POST_NOTIFICATIONS, если оно не выдано, а таймер стартует в любом случае.
  */
 class TimerScreenPermissionTest : ComposeUiTestBase() {

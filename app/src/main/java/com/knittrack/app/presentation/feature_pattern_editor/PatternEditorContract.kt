@@ -12,7 +12,7 @@ import com.knittrack.app.domain.service.CreatePatternParams
 import java.io.OutputStream
 
 /**
- * MVI-контракт экрана Pattern Editor (7f-B).
+ * MVI-контракт экрана Pattern Editor.
  *
  * Отдельный файл (конвенция `TimerContract.kt`, `SettingsContract.kt`):
  * SRP — контракт описывает MVI, VM оркестрирует; OCP — расширение Intent
@@ -130,19 +130,19 @@ object PatternEditorContract {
         /** Удалить ряд. */
         data class DeleteRow(val rowId: PatternRowId) : Intent()
         /**
-         * Открыть [LegendEditorSheet] (7f-D-7).
+         * Открыть [LegendEditorSheet].
          * Sheet показывает системные (read-only) и кастомные (с кнопкой удаления) символы.
          */
         object OpenLegendEditor : Intent()
 
         /**
-         * Закрыть [LegendEditorSheet] (7f-D-7).
+         * Закрыть [LegendEditorSheet].
          * Свайп вниз или крестик.
          */
         object CloseLegendEditor : Intent()
 
         /**
-         * Добавить кастомный символ в легенду схемы (7f-D-7).
+         * Добавить кастомный символ в легенду схемы.
          * Делегирует в AddSymbolUseCase → AddSymbolService → SymbolDao.insertSymbol.
          * Символ создаётся с category = CUSTOM, ownerPatternId = patternId.
          */
@@ -154,7 +154,7 @@ object PatternEditorContract {
         ) : Intent()
 
         /**
-         * Удалить кастомный символ из легенды схемы (7f-D-7).
+         * Удалить кастомный символ из легенды схемы.
          * Делегирует в DeleteSymbolUseCase → DeleteSymbolService → SymbolDao.deleteSymbol.
          * Системные символы (ownerPatternId = null) удалить нельзя → ValidationError.
          * Если символ используется в операциях (FK RESTRICT) → ValidationError от репозитория.
@@ -171,7 +171,7 @@ object PatternEditorContract {
         object Retry : Intent()
 
         /**
-         * Экспортировать текущую схему в SVG-файл (7f-B-5).
+         * Экспортировать текущую схему в SVG-файл.
          *
          * Поток открывается Screen'ом через SAF
          * (`ActivityResultContracts.CreateDocument("image/svg+xml")`) и
@@ -195,9 +195,9 @@ object PatternEditorContract {
         data class ShowError(@StringRes val messageResId: Int) : Effect()
         /** Operation несёт созданную операцию (toast / undo — P3). */
         data class OperationAdded(val operation: PatternOperation) : Effect()
-        /** SVG-схема успешно сохранена в файл (7f-B-5). */
+        /** SVG-схема успешно сохранена в файл. */
         object ExportSuccess : Effect()
-        /** Ошибка экспорта SVG-схемы (7f-B-5). */
+        /** Ошибка экспорта SVG-схемы. */
         object ExportError : Effect()
     }
 }

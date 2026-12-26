@@ -4,7 +4,6 @@ import androidx.room.*
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.data.local.entity.SessionEntity
 import com.knittrack.app.data.local.exceptions.ProjectNotFoundException
-import kotlinx.coroutines.flow.Flow
 
 /**
  * Интерфейс доступа к данным (DAO) для сущности Session.
@@ -42,10 +41,6 @@ interface SessionDao {
     @Update
     suspend fun updateSession(session: SessionEntity): Int
 
-    /** Реактивный поток сессий проекта, сначала новые. */
-    @Query("SELECT * FROM sessions WHERE project_id = :projectId ORDER BY start_time DESC")
-    fun getSessionsByProjectIdFlow(projectId: Long): Flow<List<SessionEntity>>
-
     /** Разовый запрос сессий проекта, сначала новые. */
     @Query("SELECT * FROM sessions WHERE project_id = :projectId ORDER BY start_time DESC")
     suspend fun getSessionsByProjectId(projectId: Long): List<SessionEntity>
@@ -57,39 +52,6 @@ interface SessionDao {
     /** Сессия по id или null. */
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): SessionEntity?
-
-    /** Удаляет сессию. */
-    @Query("DELETE FROM sessions WHERE id = :id")
-    suspend fun deleteSessionById(id: Long): Int
-
-    /** Вычитает время и ряды из итогов проекта, не опускаясь ниже нуля. */
-    @Query("""
-        UPDATE projects
-        SET total_time_seconds = MAX(0, total_time_seconds - :durationSeconds),
-            total_rows = MAX(0, total_rows - :rows),
-            updated_at = :updatedAt,
-            sync_status = :pendingStatus
-        WHERE id = :projectId
-    """)
-    suspend fun decrementProjectTotals(
-        projectId: Long,
-        durationSeconds: Long,
-        rows: Int,
-        updatedAt: Long,
-        pendingStatus: String = SyncStatus.PENDING.name
-    ): Int
-
-    /** Разовый запрос сессий со статусом PENDING. */
-    @Query("SELECT * FROM sessions WHERE sync_status = 'PENDING'")
-    suspend fun getPendingSessions(): List<SessionEntity>
-
-    /**
-     * Обновление статуса синхронизации сессии.
-     *
-     * @return количество затронутых строк: 1 — обновлено, 0 — id не найден.
-     */
-    @Query("UPDATE sessions SET sync_status = :status WHERE id = :sessionId")
-    suspend fun updateSyncStatus(sessionId: Long, status: String): Int
 
     /**
      * Внутренний метод для обновления общего времени проекта.
@@ -141,24 +103,4 @@ interface SessionDao {
         return newRowId
     }
 
-    /** Атомарно удаляет сессию и уменьшает итоги проекта. */
-    @Transaction
-    suspend fun deleteSessionAndDecrementProjectTotals(
-        sessionId: Long,
-        updatedAt: Long
-    ) {
-        val session = getSessionById(sessionId)
-            ?: throw NoSuchElementException("Сессия id=$sessionId не найдена")
-
-        val rows = deleteSessionById(sessionId)
-        if (rows != 1) throw IllegalStateException("Сессия id=$sessionId не удалилась")
-
-        val projectRows = decrementProjectTotals(
-            projectId = session.projectId,
-            durationSeconds = session.durationSeconds,
-            rows = session.rowCount,
-            updatedAt = updatedAt
-        )
-        if (projectRows != 1) throw IllegalStateException("Проект id=${session.projectId} не найден при декременте")
-    }
 }

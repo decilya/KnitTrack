@@ -66,7 +66,4 @@ interface SymbolDao {
     @Query("DELETE FROM symbols WHERE code = :code AND owner_pattern_id = :patternId")
     suspend fun deleteSymbol(code: String, patternId: Long): Int
 
-    /** Вставляет символы с заменой. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSymbols(symbols: List<SymbolEntity>)
 }

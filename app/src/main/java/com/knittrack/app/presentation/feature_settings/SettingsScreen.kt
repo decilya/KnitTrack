@@ -180,7 +180,7 @@ fun SettingsScreen(
 
                 HorizontalDivider(thickness = 0.5.dp)
 
-                // --- Секция: Редактор схем (7f-D-7) ---
+                // --- Секция: Редактор схем ---
                 SettingsSection(title = stringResource(R.string.settings_pattern_editor)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

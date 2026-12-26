@@ -95,7 +95,7 @@ class Migration8To9Test {
     }
 
     /**
-     * P3 (07.11.2026): UPDATE-триггер содержит WHEN-оптимизацию —
+     * P3: UPDATE-триггер содержит WHEN-оптимизацию —
      * тело пропускается, если repeat_code не изменился (включая NULL → NULL).
      * Проверяем через sqlite_master.sql, что WHEN присутствует в DDL.
      */

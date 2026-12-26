@@ -13,7 +13,7 @@ import com.knittrack.app.domain.repository.PatternRepository
 import javax.inject.Inject
 
 /**
- * Domain Service: продвижение проекта на следующий ряд схемы (P1-B, 02.11.2026).
+ * Domain Service: продвижение проекта на следующий ряд схемы.
  *
  * Единственная публичная ответственность: [markNextRow].
  *

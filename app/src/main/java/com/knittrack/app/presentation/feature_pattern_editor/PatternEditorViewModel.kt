@@ -34,9 +34,9 @@ import com.knittrack.app.domain.service.AddSymbolParams
 import com.knittrack.app.domain.service.DeleteSymbolParams
 
 /**
- * ViewModel экрана Pattern Editor (7f-B, расширен 7f-D-6/7, декомпозиция P1-A 02.11.2026).
+ * ViewModel экрана Pattern Editor.
  *
- * UseCase разбиты на 4 группы по причине изменения (SRP, P1-A):
+ * UseCase разбиты на 4 группы по причине изменения:
  * - [PatternEditorPatternUseCases] — жизненный цикл Pattern (read + create).
  * - [PatternEditorOperationUseCases] — операции в рядах (add/update/delete).
  * - [PatternEditorRowUseCases] — ряды (update rowNumber, delete).
@@ -145,7 +145,7 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     /**
-     * Подписка на настройку видимости кнопки «Добавить» в LegendEditorSheet (7f-D-7).
+     * Подписка на настройку видимости кнопки «Добавить» в LegendEditorSheet.
      *
      * Источник — [SettingsRepository.legendAddButtonVisibleFlow] (DataStore).
      * При смене в SettingsScreen State обновится автоматически.

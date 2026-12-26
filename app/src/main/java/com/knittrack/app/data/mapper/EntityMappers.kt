@@ -82,7 +82,7 @@ fun ProjectWithCurrentRowNumber.toDomain(): Project =
     project.toDomainBase().let { base ->
         base.copy(
             progress = base.progress.copy(
-                currentRowNumber = RowCount.createOrDefault(derivedCurrentRowNumber ?: 0)
+                currentRowNumber = derivedCurrentRowNumber?.let(RowCount::createOrDefault) ?: RowCount.ZERO
             )
         )
     }

@@ -161,7 +161,6 @@
     <string name="error_operation_not_found">Operation not found</string>
     <string name="error_database">Database error</string>
     <string name="error_io">Input/output error</string>
-    <string name="error_network">Network error</string>
     <string name="error_unknown">Unknown error</string>
 
     <!-- Export / Reorder / Stitch actions -->

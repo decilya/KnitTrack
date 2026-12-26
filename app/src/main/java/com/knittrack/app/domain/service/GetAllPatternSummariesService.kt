@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
- * Сервис потока всех схем (лёгкие проекции) для селектора схем (7f-B).
+ * Сервис потока всех схем (лёгкие проекции) для селектора схем.
  *
  * Эталон — [GetAllProjectsService]. ISP: только `id + name`.
  */

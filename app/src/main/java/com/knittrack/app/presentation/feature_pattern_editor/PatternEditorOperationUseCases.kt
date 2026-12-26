@@ -6,7 +6,7 @@ import com.knittrack.app.domain.service.UpdatePatternOperationUseCase
 import javax.inject.Inject
 
 /**
- * Операции в рядах (P1-A, 02.11.2026).
+ * Операции в рядах.
  *
  * Единая причина изменения: жизненный цикл PatternOperation (add/update/delete).
  */

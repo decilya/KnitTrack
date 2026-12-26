@@ -26,7 +26,7 @@ import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.RowNumber
 
 /**
- * Sheet редактирования ряда (7f-D-6).
+ * Sheet редактирования ряда.
  *
  * Позволяет переместить ряд (ввод нового номера) или удалить.
  */
@@ -39,6 +39,7 @@ fun RowEditorSheet(
     onDelete: () -> Unit
 ) {
     var numberText by remember { mutableStateOf(row.rowNumber.value.toString()) }
+    val newNumber = numberText.toIntOrNull()?.let(RowNumber::createOrNull)
     var showDeleteConfirm by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
 
@@ -73,9 +74,8 @@ fun RowEditorSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
             Button(
-                onClick = {
-                    numberText.toIntOrNull()?.let { RowNumber.createOrNull(it) }?.let { onMove(it) }
-                },
+                onClick = { newNumber?.let(onMove) },
+                enabled = newNumber != null,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
             ) {
                 Text(stringResource(R.string.pattern_editor_ok))

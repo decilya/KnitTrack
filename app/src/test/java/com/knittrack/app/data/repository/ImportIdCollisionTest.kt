@@ -261,7 +261,7 @@ class ImportIdCollisionTest {
         uuid: String? = null
     ) {
         val symbol = Symbol(code = "K", displayName = "Лицевая", textGlyph = "V", category = SymbolCategory.STANDARD)
-        db.symbolDao().insertSymbols(listOf(symbol.toEntity()))
+        db.symbolDao().upsertSymbols(listOf(symbol.toEntity()))
         val pattern = Pattern(
             id = PatternId.create(1L),
             name = PatternName.create(patternName),
@@ -276,7 +276,7 @@ class ImportIdCollisionTest {
         val row = PatternRow(id = PatternRowId.create(rowId), rowNumber = RowNumber.create(1))
         db.patternDao().insertRows(listOf(row.toEntity(1L)))
         val repeat = PatternRepeat(code = "A", stitchCount = StitchCount.create(2), rowCount = RowCount.create(1))
-        db.patternRepeatDao().insertRepeats(listOf(repeat.toEntity(1L)))
+        db.patternRepeatDao().upsertRepeats(listOf(repeat.toEntity(1L)))
         val operation = PatternOperation(
             patternRowId = PatternRowId.create(rowId),
             columnStart = ColumnStart.create(0),

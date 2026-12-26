@@ -9,7 +9,6 @@ import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.data.local.ProjectDao
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.data.mapper.toEntity
-import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
@@ -46,20 +45,6 @@ class ProjectRepositoryImpl @Inject constructor(
      */
     override fun getAllProjectsFlow(): Flow<List<Project>> =
         projectDao.getAllProjectsFlow().map { list -> list.map { it.toDomain() } }
-
-    /**
-     * Разовый запрос всех проектов.
-     *
-     * @return [Result.Success] со списком или [Result.Error] с [AppError.DatabaseError].
-     */
-    override suspend fun getAllProjects(): Result<List<Project>> = try {
-        Result.Success(projectDao.getAllProjects().map { it.toDomain() })
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getAllProjects failed")
-        Result.Error(AppError.DatabaseError(e))
-    }
 
     /**
      * Запрос одного проекта по id.
@@ -106,34 +91,6 @@ class ProjectRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Обновляет существующий проект (полная замена строки по id).
-     *
-     * ВАЖНО: поля updatedAt и syncStatus входной модели игнорируются —
-     * репозиторий проставляет их сам (now() и PENDING).
-     *
-     * @param project Domain-модель с актуальными полями.
-     * @return [Result.Success] если обновлена 1 строка, [Result.Error] с
-     *   [AppError.NotFoundError] если запись не найдена, или [AppError.DatabaseError].
-     */
-    override suspend fun updateProject(project: Project): Result<Unit> = try {
-        val entity = project.toEntity().copy(
-            updatedAt = timeProvider.currentTimeMillis(),
-            syncStatus = SyncStatus.PENDING.name
-        )
-        val rows = projectDao.updateProject(entity)
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${project.id.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateProject id=%d failed", project.id.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
      * Удаляет проект по id. Каскад на сессии — FK CASCADE в БД.
      *
      * rows=0 → [AppError.NotFoundError]. Идемпотентность — на уровне
@@ -157,62 +114,6 @@ class ProjectRepositoryImpl @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "deleteProject id=%d failed", id.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Атомарный инкремент total_time_seconds.
-     *
-     * @param projectId Идентификатор проекта.
-     * @param duration Добавляемое время (VO [Duration] гарантирует ≥ 0).
-     * @return [Result.Success], [Result.Error] с [AppError.NotFoundError]
-     *   если проекта нет, или [AppError.DatabaseError].
-     */
-    override suspend fun updateProjectTotals(
-        projectId: ProjectId,
-        duration: Duration,
-        rows: Int
-    ): Result<Unit> = try {
-        val affected = projectDao.incrementProjectTotals(
-            projectId = projectId.value,
-            durationSeconds = duration.seconds,
-            rows = rows,
-            updatedAt = timeProvider.currentTimeMillis()
-        )
-        if (affected == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateProjectTotals projectId=%d sec=%d failed", projectId.value, duration.seconds)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Обновляет статус синхронизации проекта.
-     *
-     * @param projectId Идентификатор проекта.
-     * @param status Новый статус.
-     * @return [Result.Success], [Result.Error] с [AppError.NotFoundError]
-     *   если проекта нет, или [AppError.DatabaseError].
-     */
-    override suspend fun updateSyncStatus(
-        projectId: ProjectId,
-        status: SyncStatus
-    ): Result<Unit> = try {
-        val rows = projectDao.updateSyncStatus(projectId.value, status.name)
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateSyncStatus projectId=%d failed", projectId.value)
         Result.Error(AppError.DatabaseError(e))
     }
 

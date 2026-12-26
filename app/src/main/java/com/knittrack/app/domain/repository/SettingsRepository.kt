@@ -32,7 +32,7 @@ interface SettingsRepository {
     /** Включает или выключает вибрацию счётчика. */
     suspend fun setHapticsEnabled(enabled: Boolean): Result<Unit>
 
-    /** Реактивный поток флага видимости кнопки «Добавить» в легенде (7f-D-7). */
+    /** Реактивный поток флага видимости кнопки «Добавить» в легенде. */
     val legendAddButtonVisibleFlow: Flow<Boolean>
 
     /** Сохраняет флаг видимости кнопки «Добавить» в легенде. */

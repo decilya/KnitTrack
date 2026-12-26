@@ -44,12 +44,4 @@ sealed class AppError(
         cause = exception,
         details = exception.message
     )
-
-    /** Сетевая ошибка (резерв, Фаза 3). */
-    @Deprecated("Будет использоваться на Фазе 3 для сетевых ошибок (Firebase)")
-    data class NetworkError(val exception: Throwable) : AppError(
-        ErrorCode.NETWORK_ERROR,
-        cause = exception,
-        details = exception.message
-    )
 }

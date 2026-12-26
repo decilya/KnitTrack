@@ -199,23 +199,6 @@ class ProjectRepositoryImplRoomTest {
         }
     }
 
-    /** getAllProjects (без Flow) тоже выводит номер ряда через JOIN. */
-    @Test
-    fun getAllProjects_derivesCurrentRowNumber() = runTest(UnconfinedTestDispatcher()) {
-        val db = openDb(ApplicationProvider.getApplicationContext<Context>())
-        try {
-            seedPatternWithRows(db)
-            db.projectDao().insertProject(projectEntity(currentPatternRowId = 11L))
-            val repository = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())
-
-            val result = repository.getAllProjects()
-
-            assertEquals(7, (result as Result.Success).data.single().progress.currentRowNumber.value)
-        } finally {
-            db.close()
-        }
-    }
-
     /** updateProjectProgress с rowId = null сбрасывает позицию по схеме. */
     @Test
     fun updateProjectProgress_nullRowId_resetsPosition() = runTest(UnconfinedTestDispatcher()) {

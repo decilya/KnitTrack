@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Тесты [ProjectProgressCoordinator] (P1-C, 02.11.2026).
+ * Тесты [ProjectProgressCoordinator].
  *
  * Проверяют, что координатор — тонкий прокси к [GetAllProjectsService]
  * и [MarkNextRowUseCase].

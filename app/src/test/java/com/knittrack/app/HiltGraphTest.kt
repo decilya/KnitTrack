@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 import javax.inject.Inject
 
 /**
- * Smoke-тест Hilt-графа (7g-A).
+ * Smoke-тест Hilt-графа.
  *
  * Гарантирует, что граф собирается в runtime: если хотя бы один
  * inject-таргет или его транзитивные зависимости отсутствуют в графе,

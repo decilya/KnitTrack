@@ -6,8 +6,8 @@ package com.knittrack.app.core.common
  * Используется для оборачивания успешных результатов и ошибок, что позволяет
  * явно обрабатывать оба случая в вызывающем коде без исключений.
  *
- * Комбинаторы (`map`, `flatMap`, `onSuccess`, `onError`, `getOrNull`,
- * `getOrDefault`, `errorOrNull`) убирают дублирование `when (result) { ... }`
+ * Комбинаторы (`map`, `flatMap`, `onSuccess`, `onError`, `getOrNull`)
+ * убирают дублирование `when (result) { ... }`
  * в UseCase/ViewModel.
  *
  * @param T Тип данных, возвращаемых при успешном выполнении операции.
@@ -82,21 +82,4 @@ sealed class Result<out T> {
         is Error -> null
     }
 
-    /**
-     * Возвращает значение при успехе или [default] при ошибке.
-     *
-     * @param default Значение по умолчанию.
-     */
-    fun getOrDefault(default: @UnsafeVariance T): T = when (this) {
-        is Success -> data
-        is Error -> default
-    }
-
-    /**
-     * Возвращает ошибку при неудаче или `null` при успехе.
-     */
-    fun errorOrNull(): AppError? = when (this) {
-        is Success -> null
-        is Error -> error
-    }
 }

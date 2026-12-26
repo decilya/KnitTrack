@@ -13,7 +13,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -36,14 +35,13 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         id = 7L,
         name = "Свитер",
         isUntitled = false,
-        localizedCategoryName = "Спицы",
+        categoryRes = R.string.category_knitting,
         patternId = 3L,
         canOpenPatternEditor = true
     )
 
     private fun showScreen(state: ProjectsContract.State) {
         every { viewModel.state } returns MutableStateFlow(state)
-        every { viewModel.effect } returns emptyFlow()
         composeRule.setContent {
             listOf(R.string.action_stats, R.string.pattern_editor_open, R.string.error_retry, R.string.add_project)
                 .forEach { strings[it] = stringResource(it) }

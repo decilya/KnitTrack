@@ -24,16 +24,17 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Тесты для [UpdatePatternOperationService] (7f-D-1).
+ * Тесты для [UpdatePatternOperationService].
  * Покрывают сценарии успешного обновления, ошибки легенды и пересечений.
  */
 class UpdatePatternOperationServiceTest {
 
     private val patternRepository: PatternRepository = mockk()
-    private val service = UpdatePatternOperationService(patternRepository)
+    private val service = UpdatePatternOperationService(patternRepository, PatternOperationCheck(patternRepository))
 
     private fun symbol(code: String = "K", span: Span = Span.ONE): Symbol = Symbol(
         code = code,
@@ -151,5 +152,16 @@ class UpdatePatternOperationServiceTest {
         val result = service.update(params(columnStart = 0, columnSpanOverride = Span.create(2)))
 
         assertTrue(result is Result.Success)
+    }
+
+    /** Раппорт, которого нет в схеме, отклоняется так же, как при добавлении. */
+    @Test
+    fun updateWithUnknownRepeatIsRejected() = runTest {
+        coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
+        coEvery { patternRepository.getOperationSpansForRow(any()) } returns Result.Success(emptyList())
+
+        val outcome = service.update(params().copy(repeatCode = "НЕТ"))
+
+        assertEquals(ErrorCode.REPEAT_NOT_FOUND_IN_SCHEMA, (outcome as Result.Error).error.code)
     }
 }

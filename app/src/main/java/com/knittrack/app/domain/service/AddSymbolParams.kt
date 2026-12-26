@@ -4,7 +4,7 @@ import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.Span
 
 /**
- * Параметры добавления кастомного символа в схему (7f-D-4).
+ * Параметры добавления кастомного символа в схему.
  */
 data class AddSymbolParams(
     val patternId: PatternId,

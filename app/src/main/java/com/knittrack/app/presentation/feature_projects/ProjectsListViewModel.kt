@@ -1,20 +1,21 @@
 package com.knittrack.app.presentation.feature_projects
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.core.localization.CategoryLocalizer
+import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.canOpenPatternEditor
 import com.knittrack.app.domain.service.GetAllProjectsService
 import com.knittrack.app.R
+import com.knittrack.app.presentation.common.labelRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,15 +31,14 @@ object ProjectsContract {
     /**
      * UI-модель проекта для отображения в списке.
      *
-     * Содержит только те данные, которые нужны экрану, включая
-     * локализованное название категории. Domain-сущность [com.knittrack.app.domain.entity.Project]
+     * Содержит только то, что нужно экрану. Domain-сущность [Project]
      * не покидает Data/Domain слои.
      */
     data class ProjectUiModel(
         val id: Long,
         val name: String,
         val isUntitled: Boolean,
-        val localizedCategoryName: String,
+        @StringRes val categoryRes: Int,
         val totalRows: Int = 0,
         val targetRowCount: Int? = null,
         val patternId: Long? = null,
@@ -58,32 +58,21 @@ object ProjectsContract {
         /** Повторная попытка загрузки после ошибки. */
         object Retry : Action()
     }
-
-    /** Одноразовые события экрана. */
-    sealed class Effect {
-        /** Открыть таймер проекта. */
-        data class OpenTimer(val projectId: Long) : Effect()
-    }
 }
 
 /**
  * ViewModel экрана списка проектов.
  *
- * Загружает проекты через [GetAllProjectsService], локализует категории через
- * [CategoryLocalizer] и обновляет State. После первого эмита (успех или ошибка)
+ * Загружает проекты через [GetAllProjectsService]. После первого эмита (успех или ошибка)
  * выставляет `isLoading = false`.
  */
 @HiltViewModel
 class ProjectsListViewModel @Inject constructor(
-    private val getAllProjectsService: GetAllProjectsService,
-    private val categoryLocalizer: CategoryLocalizer
+    private val getAllProjectsService: GetAllProjectsService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ProjectsContract.State())
     val state: StateFlow<ProjectsContract.State> = _state.asStateFlow()
-
-    private val _effect = Channel<ProjectsContract.Effect>(Channel.BUFFERED)
-    val effect = _effect.receiveAsFlow()
 
     private var loadJob: Job? = null
 
@@ -102,7 +91,7 @@ class ProjectsListViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> {
                         val uiProjects = result.data.map { it.toUiModel() }
-                        _state.update { it.copy(projects = uiProjects, isLoading = false) }
+                        _state.update { it.copy(projects = uiProjects, isLoading = false, errorRes = null) }
                     }
                     is Result.Error -> {
                         Timber.e(result.error.cause, "Failed to load projects")
@@ -137,14 +126,14 @@ class ProjectsListViewModel @Inject constructor(
     }
 
     /**
-     * Маппит Domain-сущность [com.knittrack.app.domain.entity.Project] в UI-модель.
+     * Маппит Domain-сущность [Project] в UI-модель.
      */
-    private fun com.knittrack.app.domain.entity.Project.toUiModel(): ProjectsContract.ProjectUiModel =
+    private fun Project.toUiModel(): ProjectsContract.ProjectUiModel =
         ProjectsContract.ProjectUiModel(
             id = id.value,
             name = name.value,
-            isUntitled = name == com.knittrack.app.domain.entity.ProjectName.DEFAULT,
-            localizedCategoryName = categoryLocalizer.localize(category),
+            isUntitled = name == ProjectName.DEFAULT,
+            categoryRes = category.labelRes,
             totalRows = totals.rows.value,
             targetRowCount = totals.targetRows?.value,
             patternId = progress.patternId?.value,

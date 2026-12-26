@@ -39,7 +39,7 @@ import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
 
 /**
- * Диалог редактирования операции (7f-D-6, P3 UX Color Picker 05.11.2026).
+ * Диалог редактирования операции.
  *
  * Позволяет сменить символ, цвет (сетка + HEX), span, удалить операцию.
  * Сетка предустановленных цветов для быстрого выбора.
@@ -54,9 +54,9 @@ fun EditOperationDialog(
     onDelete: () -> Unit
 ) {
     var selectedSymbolCode by remember { mutableStateOf(operation.symbol.code) }
-    var columnSpanText by remember { mutableStateOf(operation.columnSpanOverride?.value?.toString() ?: "") }
-    var rowSpanText by remember { mutableStateOf(operation.rowSpanOverride?.value?.toString() ?: "") }
-    var colorHex by remember { mutableStateOf(operation.colorHex ?: "") }
+    var columnSpanText by remember { mutableStateOf(operation.columnSpanOverride?.value?.toString().orEmpty()) }
+    var rowSpanText by remember { mutableStateOf(operation.rowSpanOverride?.value?.toString().orEmpty()) }
+    var colorHex by remember { mutableStateOf(operation.colorHex.orEmpty()) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val isHexValid = colorHex.isBlank() || HEX_PATTERN.matches(colorHex)
@@ -132,7 +132,7 @@ fun EditOperationDialog(
                                 .padding(4.dp)
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(parseColorOrDefault(presetHex))
+                                .background(colorOrDefault(presetHex, Color.Gray))
                                 .border(
                                     width = if (isSelected) 3.dp else 1.dp,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary
@@ -196,9 +196,3 @@ private val PRESET_COLORS = listOf(
     "#808080",
     "#FFFFFF"
 )
-
-private fun parseColorOrDefault(hex: String): Color = try {
-    Color(android.graphics.Color.parseColor(hex))
-} catch (e: IllegalArgumentException) {
-    Color.Gray
-}

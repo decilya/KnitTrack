@@ -12,10 +12,10 @@ object SettingsKeys {
     /** Вибрация на прибавлении счётчика, по умолчанию включена. */
     val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
 
-    /** Видимость кнопки «Добавить» в LegendEditorSheet (default = true, 7f-D-7). */
+    /** Видимость кнопки «Добавить» в LegendEditorSheet. */
     val LEGEND_ADD_BUTTON_VISIBLE = booleanPreferencesKey("legend_add_button_visible")
 
-    /** Показан ли одноразовый туториал Pattern Editor (P2-баг, 05.11.2026). */
+    /** Показан ли одноразовый туториал Pattern Editor. */
     val EDIT_TUTORIAL_SHOWN = booleanPreferencesKey("edit_tutorial_shown")
 
     /**

@@ -325,10 +325,10 @@ class DataRoundTripTest {
 
     private suspend fun seed(db: AppDatabase) {
         val symbol = knitSymbol()
-        db.symbolDao().insertSymbols(listOf(symbol.toEntity()))
+        db.symbolDao().upsertSymbols(listOf(symbol.toEntity()))
         db.patternDao().insertPattern(scheme().toEntity())
         db.patternDao().insertRows(listOf(firstRow().toEntity(1L)))
-        db.patternRepeatDao().insertRepeats(listOf(repeatA().toEntity(1L)))
+        db.patternRepeatDao().upsertRepeats(listOf(repeatA().toEntity(1L)))
         db.patternDao().upsertOperations(listOf(operation(symbol).toEntity()))
         db.projectDao().insertProject(linkedProject().toEntity())
         db.sessionDao().insertSession(session().toEntity())

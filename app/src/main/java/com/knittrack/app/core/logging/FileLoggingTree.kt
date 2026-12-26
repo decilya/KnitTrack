@@ -197,7 +197,7 @@ class FileLoggingTree(
         val timestamp = timestampFormat.format(Date())
         val level = priorityToChar(priority)
         val tagPart = if (tag.isNullOrEmpty()) FALLBACK_TAG else tag
-        val stack = t?.stackTraceToString() ?: ""
+        val stack = t?.stackTraceToString().orEmpty()
         return "$timestamp $level/$tagPart: $message\n$stack"
     }
 

@@ -20,7 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Тесты [TimerSessionCoordinator] (P1-C, 02.11.2026).
+ * Тесты [TimerSessionCoordinator].
  *
  * Проверяют согласованность таймера и незавершённой сессии.
  */

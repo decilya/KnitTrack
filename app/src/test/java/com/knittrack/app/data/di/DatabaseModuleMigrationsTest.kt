@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * P3 (AND) защита от забытых миграций (07.11.2026).
+ * P3 (AND) защита от забытых миграций.
  *
  * Проверяет, что production-путь [DatabaseModule.provideAppDatabase]
  * содержит все миграции до текущей версии [AppDatabase].

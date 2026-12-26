@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Тесты для [UpdatePatternRowNumberService] (7f-D-3).
+ * Тесты для [UpdatePatternRowNumberService].
  *
  * Используют легковесные моки existsRow/getRowNumber/getRowCount,
  * чтобы не тянуть весь Pattern-агрегат.

@@ -28,10 +28,6 @@ interface PatternRepeatDao {
     @Query("SELECT * FROM pattern_repeats ORDER BY pattern_id ASC, code ASC")
     suspend fun getAllRepeats(): List<PatternRepeatEntity>
 
-    /** Вставляет раппорты с заменой. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRepeats(repeats: List<PatternRepeatEntity>)
-
     /**
      * Вставка раппорта. ABORT при конфликте по композитному PK
      * (pattern_id, code). Используется только внутри [upsertRepeats].

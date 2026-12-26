@@ -37,7 +37,7 @@ interface PatternRepository {
      * @return [Result.Success] или [Result.Error] с [com.knittrack.app.core.common.AppError.DatabaseError].
      */
     /**
-     * Поток лёгких проекций всех схем для селектора (7f-B).
+     * Поток лёгких проекций всех схем для селектора.
      *
      * ISP: только `id + name`. Полный `Pattern` — через [getPatternById].
      */

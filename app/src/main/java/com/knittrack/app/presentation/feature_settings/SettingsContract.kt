@@ -33,7 +33,7 @@ object SettingsContract {
          */
         val supportedLanguages: List<LanguageOption> = emptyList(),
 
-        /** Видимость кнопки «Добавить» в LegendEditorSheet (7f-D-7). */
+        /** Видимость кнопки «Добавить» в LegendEditorSheet. */
         val legendAddButtonVisible: Boolean = true
     )
 

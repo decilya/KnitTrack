@@ -5,7 +5,7 @@ import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowNumber
 
 /**
- * Параметры изменения номера ряда (7f-D-3).
+ * Параметры изменения номера ряда.
  * 
  * @property patternId Схема, к которой относится ряд.
  * @property rowId Ряд, который перемещаем.

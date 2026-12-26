@@ -8,7 +8,7 @@ import com.knittrack.app.domain.service.GetPatternByIdService
 import javax.inject.Inject
 
 /**
- * Жизненный цикл Pattern (P1-A, 02.11.2026).
+ * Жизненный цикл Pattern.
  *
  * Чтение (getPatternById, getAllPatternSummaries) + создание (createPattern).
  * Единая причина изменения: жизненный цикл агрегата Pattern.

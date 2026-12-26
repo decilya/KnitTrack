@@ -61,7 +61,7 @@ class AddProjectService @Inject constructor(
      * сохраняется в ValidationError, чтобы не терять причину.
      *
      * Логирование здесь отсутствует: Domain не знает про Timber
-     * (см. HANDOVER 4.5.1). Диагностика неожиданных IllegalArgumentException
+     *. Диагностика неожиданных IllegalArgumentException
      * выполняется в тестах через конкретный тип ошибки.
      */
     private fun buildProject(name: ProjectName, params: AddProjectParams): Result<Project> {

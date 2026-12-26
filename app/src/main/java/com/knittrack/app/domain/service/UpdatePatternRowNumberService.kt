@@ -8,7 +8,7 @@ import com.knittrack.app.domain.repository.PatternRepository
 import javax.inject.Inject
 
 /**
- * Сервис перемещения ряда (сдвиг) (7f-D-3).
+ * Сервис перемещения ряда (сдвиг).
  *
  * Меняет rowNumber ряда, сдвигая соседние ряды вверх или вниз.
  * Использует легковесные запросы к БД для валидации.

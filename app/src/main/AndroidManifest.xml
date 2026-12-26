@@ -12,10 +12,6 @@
         tools:ignore="ForegroundServicePermission" />
 
     <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"
-        tools:targetApi="34"
-        tools:ignore="ForegroundServicePermission" />
-    <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
         tools:targetApi="34" />
 

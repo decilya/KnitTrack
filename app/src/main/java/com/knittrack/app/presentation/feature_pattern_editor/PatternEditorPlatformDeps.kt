@@ -6,7 +6,7 @@ import com.knittrack.app.core.common.ErrorStringProvider
 import javax.inject.Inject
 
 /**
- * Платформенные зависимости PatternEditorViewModel (P1-A, 02.11.2026).
+ * Платформенные зависимости PatternEditorViewModel.
  *
  * Сгруппированы, чтобы держать конструктор VM ниже Detekt LongParameterList = 6
  * без @Suppress. Не нарушает SRP: DataStore + SavedStateHandle — инфраструктура

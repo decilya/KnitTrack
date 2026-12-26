@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Тесты миграции 7→8 (7f-D-5): добавление D-инварианта в триггеры.
+ * Тесты миграции 7→8: добавление D-инварианта в триггеры.
  *
  * Стратегия:
  * 1. Создаём БД v8 (Room onCreate, триггеры с правилом D).

@@ -8,7 +8,7 @@ import javax.inject.Inject
 /**
  * ViewModel, отвечающая за проверку разрешения POST_NOTIFICATIONS (Android 13+).
  *
- * Выделена из [TimerViewModel] в 7g-D (F+):
+ * Выделена из [TimerViewModel]:
  * - SRP: у TimerViewModel — 1 причина изменения (таймер/сессия/прогресс),
  *   у PermissionViewModel — 1 причина (permission).
  * - Clean Arch: permission — Android Framework забота, не бизнес-логика.
