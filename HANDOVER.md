@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 608 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v11; формат бэкапа 1.4.
+**Метрики:** 519 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v11; формат бэкапа 1.4.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -93,11 +93,12 @@ Firebase используется только для Crashlytics. Data Safety D
 
 Перед каждым пунктом — разведка целевых файлов, TDD (красный тест → реализация), ревью диффа перед коммитом. Статус пунктов в `TECHDEBT.md` сверять с кодом.
 
-Сделано: uuid и бэкап 1.4 (21), настройки (20, 22), ряды без времени (19), перетаскивание рядов по критериям §3.1, контракт Sync — [sync-openapi.yaml](docs/api/sync-openapi.yaml) (23).
+Сделано: uuid и бэкап 1.4 (21), настройки (20, 22), ряды без времени (19), перетаскивание рядов по критериям §3.1, контракт Sync — [sync-openapi.yaml](docs/api/sync-openapi.yaml) (23), статистика по местным дням, понятные ошибки импорта, чистка неиспользуемого кода.
 
-1. **Сервер Sync** на Symfony и Android-клиент по контракту — после v1.0. В редакторе до релиза только исправления ошибок.
-2. **Проверка на устройстве** (владелец) — ни одно изменение 25.12.2026 на реальном устройстве не проверялось: старт таймера, жесты, PDF.
-3. **Замер скорости Canvas** — от него зависит, нужна ли отложенная загрузка операций.
+1. **ТЗ до запуска v1.0** — [release-spec-v1.0.md](docs/product/release-spec-v1.0.md); основания: [анализ по шести ролям](docs/product/analysis-six-roles.md) и [обзор рынка](docs/product/market-2026-12.md). Главное: схему нельзя привязать к проекту из интерфейса.
+2. **Сервер Sync** на Symfony и Android-клиент по контракту — после v1.0. В редакторе до релиза только исправления ошибок.
+3. **Проверка на устройстве** (владелец) — ни одно изменение 25–26.12.2026 на реальном устройстве не проверялось: старт таймера, жесты, PDF.
+4. **Замер скорости Canvas** — от него зависит, нужна ли отложенная загрузка операций.
 
 **Ждёт решения владельца:** [OPEN-QUESTIONS.md](docs/architecture/OPEN-QUESTIONS.md).
 
@@ -593,13 +594,13 @@ app/src/main/java/com/knittrack/app:
 
 KnitTracApplication.kt.
 MainActivity.kt.
-core — base (BaseUseCase, BaseFlowUseCase), common (AppError, Result, SyncStatus, AppErrorMapper, TimeProvider), preferences (SettingsKeys), di (DataStoreModule, DispatchersModule), localization (LocaleService, CategoryLocalizer), logging (FileLoggingTree).
+core — base (BaseUseCase, BaseFlowUseCase), common (AppError, Result, SyncStatus, AppErrorMapper, TimeProvider), preferences (SettingsKeys), di (DataStoreModule, DispatchersModule), localization (LocaleService), logging (FileLoggingTree).
 data — dto, local (entity, dao, AppDatabase, миграции, DatabaseCallback), mapper, parser, renderer, repository, di.
 domain — entity, model, repository, service.
-platform — timer (TimerServiceImpl, SystemTimeProvider), service (TimerForegroundService), notification, payments, di.
+platform — timer (TimerServiceImpl, SystemTimeProvider), service (TimerForegroundService), notification, di.
 presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 608 тестов (debug; тот же набор гоняется и в release).
+app/src/test — 519 тестов (debug; тот же набор гоняется и в release).
 
 app/proguard-rules.pro — Gson, Coroutines, attributes (не пуст).
 

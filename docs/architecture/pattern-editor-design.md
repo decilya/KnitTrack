@@ -290,7 +290,7 @@ class SymbolLocalizer @Inject constructor(
 ```
 
 MVP: `textGlyph` (уже в `Symbol`). Расширение (локализация `displayName`) — **P3**.
-Эталон — `CategoryLocalizer`.
+Эталон — `labelRes` в `EnumLabels.kt`.
 
 ## 7. Навигация
 

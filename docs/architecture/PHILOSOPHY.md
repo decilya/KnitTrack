@@ -312,13 +312,12 @@
 ## 12. Ошибки и надёжность
 
 1. Таксономия AppError (sealed): ValidationError, NotFoundError, IoError,
-   DatabaseError, NetworkError, UnknownError. У всех — cause: Throwable?.
+   DatabaseError, UnknownError. У всех — cause: Throwable?.
 2. Соответствие источников ошибок:
    - невалидный вход -> ValidationError;
    - 0 rows affected / null из get -> NotFoundError;
    - файлы, SAF, DataStore -> IoError;
    - SQLite/Room -> DatabaseError;
-   - сеть (зарезервировано) -> NetworkError;
    - остальное -> UnknownError.
 3. Result<T> — единственная обёртка результата в Domain/Data.
 4. Пользователь видит локализованный текст через @StringRes (errorRes),
@@ -389,7 +388,7 @@
 2. Весь пользовательский текст — в strings.xml; хардкод строк в коде запрещён.
 3. Списки языков читаются из arrays.xml; рассогласование размеров массивов
    codes/names обрабатывается: Timber.e plus emptyList, без IndexOutOfBounds.
-4. Доменные enum не содержат displayName: локализация — CategoryLocalizer
+4. Доменные enum не содержат displayName: локализация — `labelRes` в EnumLabels
    (when по всем константам, полноту гарантирует компилятор).
 5. Смена языка: сохранение в DataStore plus applyOverides Configuration plus
    Effect RecreateActivity.
@@ -516,7 +515,6 @@ ViewModel (State, Effect, errorRes, retry, guard), локализация и м�
 |---|---|---|
 | TimerManager / TimerManagerImpl | суффикс Manager | TimerService / TimerServiceImpl |
 | LocaleManager | суффикс Manager | LocaleProvider |
-| CategoryLocalizer | суффикс Localizer | CategoryLocalizationProvider |
 | DataExporter / DataImporter | без суффикса Repository | DataExportRepository / DataImportRepository |
 | Service -> Repository напрямую | без Provider | ProjectProvider / SessionProvider где нужна агрегация |
 | AddProjectService, репозитории | System.currentTimeMillis() | TimeProvider |

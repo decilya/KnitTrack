@@ -49,6 +49,7 @@ Android-приложение для учёта времени вязания с 
 Local sync state, push/pull, конфликты, UI, тесты на 2 устройствах.
 
 ### Фаза 5 — Финал (2 недели)
+Состав и порядок работ: [docs/product/release-spec-v1.0.md](docs/product/release-spec-v1.0.md).
 Bug fixing, Play Console, closed testing, production.
 
 Черновик описания для Play: «KnitTrac — счётчик рядов и таймер для вязания. Схемы с операциями,
