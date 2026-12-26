@@ -10,6 +10,8 @@ import com.knittrack.app.data.local.ImportedPatternEntity
 import com.knittrack.app.domain.model.PatternImport
 import com.knittrack.app.data.local.ProjectDao
 import com.knittrack.app.data.local.SessionDao
+import com.knittrack.app.data.local.entity.ProjectEntity
+import com.knittrack.app.data.local.entity.SessionEntity
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.data.mapper.toEntity
 import com.knittrack.app.domain.entity.Pattern
@@ -69,12 +71,39 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun saveProjectsBatch(batch: List<Project>) {
-        projectDao.upsertProjects(batch.map { it.toEntity() })
+    override suspend fun saveProjectsBatch(batch: List<Project>): Map<Long, Long> =
+        batch.associate { it.id.value to saveProject(it) }
+
+    private suspend fun saveProject(project: Project): Long {
+        val imported = project.toEntity()
+        val local = findLocal(project)
+        if (local != null) {
+            projectDao.updateProject(imported.copy(id = local.id, uuid = local.uuid))
+            return local.id
+        }
+        return projectDao.insertProject(if (projectDao.exists(imported.id)) imported.copy(id = 0L) else imported)
     }
 
-    override suspend fun saveSessionsBatch(batch: List<Session>) {
-        sessionDao.upsertSessions(batch.map { it.toEntity() })
+    private suspend fun findLocal(project: Project): ProjectEntity? {
+        val uuid = project.uuid ?: return projectDao.findByCreation(project.metadata.createdAt, project.name.value)
+        return projectDao.findByUuid(uuid.value)
+    }
+
+    override suspend fun saveSessionsBatch(batch: List<Session>) = batch.forEach { saveSession(it) }
+
+    private suspend fun saveSession(session: Session) {
+        val imported = session.toEntity()
+        val local = findLocal(session)
+        when {
+            local != null -> sessionDao.updateSession(imported.copy(id = local.id, uuid = local.uuid))
+            sessionDao.getSessionById(imported.id) != null -> sessionDao.insertSession(imported.copy(id = 0L))
+            else -> sessionDao.insertSession(imported)
+        }
+    }
+
+    private suspend fun findLocal(session: Session): SessionEntity? {
+        val uuid = session.uuid ?: return sessionDao.findByStart(session.projectId.value, session.startTimestamp)
+        return sessionDao.findByUuid(uuid.value)
     }
 
     override suspend fun recomputeProjectTotals() {

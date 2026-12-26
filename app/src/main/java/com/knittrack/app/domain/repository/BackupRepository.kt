@@ -46,9 +46,13 @@ interface BackupRepository {
      * @return [Result.Success] или [Result.Error] при нарушении FK/триггеров.
      */
     suspend fun savePatternOperationsBatch(operations: List<PatternOperation>): Result<Unit>
-    /** Сохраняет пачку проектов. */
-    suspend fun saveProjectsBatch(batch: List<Project>)
-    /** Сохраняет пачку сессий. */
+    /**
+     * Сохраняет пачку проектов. Известный проект обновляется, неизвестный с занятым id получает новый.
+     *
+     * @return Карта «id в бэкапе → локальный id» для каждого проекта.
+     */
+    suspend fun saveProjectsBatch(batch: List<Project>): Map<Long, Long>
+    /** Сохраняет пачку сессий по тем же правилам; `projectId` уже должен быть локальным. */
     suspend fun saveSessionsBatch(batch: List<Session>)
 
     /**

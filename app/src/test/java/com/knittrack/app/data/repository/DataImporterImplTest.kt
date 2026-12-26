@@ -58,6 +58,8 @@ class DataImporterImplTest {
             block()
         }
 
+        coEvery { backupRepository.saveProjectsBatch(any()) } returns mapOf(1L to 1L)
+
         val inputStream = ByteArrayInputStream(testJson.toByteArray(Charsets.UTF_8))
         val result = importer.importFrom(inputStream)
 

@@ -221,11 +221,13 @@ class ImportIdCollisionTest {
         return ByteArrayInputStream(bytes.toByteArray())
     }
 
-    /** Превращает бэкап в формат 1.3: без uuid схем. */
+    /** Превращает бэкап в формат 1.3: без uuid. */
     private fun asVersion13(backup: ByteArrayInputStream): ByteArrayInputStream {
         val json = JsonParser.parseReader(backup.reader()).asJsonObject
         json.addProperty("version", "1.3")
-        json.getAsJsonArray("patterns").forEach { it.asJsonObject.remove("uuid") }
+        listOf("patterns", "projects", "sessions").forEach { section ->
+            json.getAsJsonArray(section).forEach { it.asJsonObject.remove("uuid") }
+        }
         return ByteArrayInputStream(json.toString().toByteArray())
     }
 

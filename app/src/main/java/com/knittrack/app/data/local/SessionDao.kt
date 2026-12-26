@@ -22,36 +22,22 @@ private const val MILLIS_IN_A_DAY = 24 * 60 * 60 * 1000L
 @Dao
 interface SessionDao {
 
-    /** Вставка сессии. REPLACE как upsert. @return id новой строки. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    /** Вставка сессии; конфликт по id или uuid — исключение. @return id новой строки. */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSession(session: SessionEntity): Long
 
-    /**
-     * Вставка сессии. ABORT при конфликте по PK.
-     * Используется только внутри [upsertSessions].
-     */
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertSessionOrThrow(session: SessionEntity): Long
+    /** Сессия по устойчивому ключу или null. */
+    @Query("SELECT * FROM sessions WHERE uuid = :uuid")
+    suspend fun findByUuid(uuid: String): SessionEntity?
 
-    /**
-     * Upsert списка сессий для импорта (UPDATE по PK; при 0 — INSERT ABORT).
-     *
-     * Не использует DELETE, поэтому сессии, созданные локально после
-     * экспорта бэкапа, сохраняются. Семантика — merge: сессии из бэкапа
-     * перезаписываются, сессии вне бэкапа не страдают.
-     */
-    @Transaction
-    suspend fun upsertSessions(sessions: List<SessionEntity>) {
-        for (s in sessions) {
-            if (updateSession(s) == 0) insertSessionOrThrow(s)
-        }
-    }
+    /** Сессия проекта, начатая в этот момент, или null: так узнаются записи бэкапа без uuid. */
+    @Query("SELECT * FROM sessions WHERE project_id = :projectId AND start_time = :startTimestamp LIMIT 1")
+    suspend fun findByStart(projectId: Long, startTimestamp: Long): SessionEntity?
 
     /**
      * Обновление сессии по id.
      *
-     * Отличается от [insertSession] с REPLACE: если строки с таким id нет —
-     * вставки не будет, вернётся 0. Для create-пути использовать
+     * Если строки с таким id нет, вставки не будет, вернётся 0. Для create-пути использовать
      * [insertSessionAndIncrementProjectTotals].
      *
      * @return количество затронутых строк: 1 — обновлено, 0 — id не найден.

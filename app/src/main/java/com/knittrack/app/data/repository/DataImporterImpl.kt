@@ -73,7 +73,7 @@ class DataImporterImpl @Inject constructor(
                 Timber.e(e, "importFrom failed: row position conflict")
                 Result.Error(AppError.ValidationError(ErrorCode.IMPORT_ROW_CONFLICT))
             } catch (e: ImportRollbackException) {
-                Timber.e("importFrom failed: invalid operations in backup")
+                Timber.e("importFrom failed: invalid data in backup")
                 Result.Error(e.error)
             } catch (e: Exception) {
                 Timber.e(e, "importFrom failed")
@@ -88,7 +88,7 @@ class DataImporterImpl @Inject constructor(
  * Бэкап с другого устройства может содержать `patterns.id` / `pattern_rows.id`,
  * уже занятые другими локальными данными. Репозиторий возвращает карту
  * переназначенных id; visitor применяет её ко всем зависимым сущностям
- * (ряды, символы, раппорты, операции, проекты). Порядок секций в бэкапе
+ * (ряды, символы, раппорты, операции, проекты, сессии). Порядок секций в бэкапе
  * гарантирует, что родитель сохраняется раньше потомков.
  */
 private class RemappingImportVisitor(
@@ -102,6 +102,7 @@ private class RemappingImportVisitor(
         private set
     private val patternIdMap = mutableMapOf<Long, Long>()
     private val rowIdMap = mutableMapOf<Long, Long>()
+    private val projectIdMap = mutableMapOf<Long, Long>()
     private val patternsMatchedByUuid = mutableSetOf<Long>()
 
     private fun patternId(backupId: Long): Long = patternIdMap.getOrDefault(backupId, backupId)
@@ -157,7 +158,7 @@ private class RemappingImportVisitor(
     }
 
     override suspend fun onProjectsBatch(batch: List<ProjectDto>) {
-        backupRepository.saveProjectsBatch(batch.map { dto -> sanitize(dto).toDomain() })
+        projectIdMap += backupRepository.saveProjectsBatch(batch.map { dto -> sanitize(dto).toDomain() })
     }
 
     /** Старые версии бэкапа теряют привязку к схеме, новые — переписываются по карте id. */
@@ -172,6 +173,11 @@ private class RemappingImportVisitor(
         }
 
     override suspend fun onSessionsBatch(batch: List<SessionDto>) {
-        backupRepository.saveSessionsBatch(batch.map { it.toDomain() })
+        backupRepository.saveSessionsBatch(batch.map { it.copy(projectId = localProjectId(it)).toDomain() })
     }
+
+    /** Без проекта в бэкапе сессия попала бы к постороннему локальному проекту с тем же id. */
+    private fun localProjectId(session: SessionDto): Long =
+        projectIdMap[session.projectId]
+            ?: throw ImportRollbackException(AppError.ValidationError(ErrorCode.INVALID_BACKUP_OPERATIONS))
 }

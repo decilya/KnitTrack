@@ -17,6 +17,8 @@ import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.ProjectUuid
+import com.knittrack.app.domain.entity.SessionUuid
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Session
 
@@ -47,7 +49,8 @@ fun Project.toDto(): ProjectDto = ProjectDto(
     currentPatternRowId = progress.currentPatternRowId?.value,
     currentStitch = progress.currentStitch.value,
     updatedAt = metadata.updatedAt,
-    syncStatus = metadata.syncStatus.name
+    syncStatus = metadata.syncStatus.name,
+    uuid = uuid?.value
 )
 
 /**
@@ -74,7 +77,8 @@ fun ProjectDto.toDomain(): Project = Project(
         time = Duration.createOrNull(totalTimeSeconds) ?: Duration.ZERO,
         rows = RowCount.createOrDefault(totalRows),
         targetRows = targetRowCount?.let { RowCount.createOrDefault(it) }
-    )
+    ),
+    uuid = uuid?.let { ProjectUuid.createOrNull(it) }
 )
 
 /**
@@ -88,7 +92,8 @@ fun Session.toDto(): SessionDto = SessionDto(
     durationSeconds = durationSeconds.seconds,
     rowCount = rowCount.value,
     updatedAt = updatedAt,
-    syncStatus = syncStatus.name
+    syncStatus = syncStatus.name,
+    uuid = uuid?.value
 )
 
 /**
@@ -102,7 +107,8 @@ fun SessionDto.toDomain(): Session = Session(
     durationSeconds = Duration.createOrNull(durationSeconds) ?: Duration.ZERO,
     rowCount = RowCount.createOrNull(rowCount) ?: RowCount.ZERO,
     updatedAt = updatedAt,
-    syncStatus = SyncStatus.fromNameOrDefault(syncStatus)
+    syncStatus = SyncStatus.fromNameOrDefault(syncStatus),
+    uuid = uuid?.let { SessionUuid.createOrNull(it) }
 )
 
 /**

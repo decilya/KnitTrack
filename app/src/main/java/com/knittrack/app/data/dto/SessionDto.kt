@@ -41,5 +41,9 @@ data class SessionDto(
 
     /** Статус синхронизации. */
     @SerializedName("syncStatus")
-    val syncStatus: String
+    val syncStatus: String,
+
+    /** Устойчивый идентификатор сессии; null в бэкапах до 1.4. */
+    @SerializedName("uuid")
+    val uuid: String? = null
 )
