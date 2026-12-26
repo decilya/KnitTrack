@@ -1,5 +1,8 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.model.CraftCardWithProject
+import com.knittrack.app.data.dto.CraftCardDto
 import android.database.SQLException
 import com.google.gson.stream.MalformedJsonException
 import com.knittrack.app.core.common.AppError
@@ -180,12 +183,18 @@ private class RemappingImportVisitor(
             dto.withoutPatternLink()
         }
 
-    override suspend fun onSessionsBatch(batch: List<SessionDto>) {
-        backupRepository.saveSessionsBatch(batch.map { it.copy(projectId = localProjectId(it)).toDomain() })
+    override suspend fun onCraftCardsBatch(batch: List<CraftCardDto>) {
+        backupRepository.saveCraftCardsBatch(
+            batch.map { CraftCardWithProject(ProjectId.create(localProjectId(it.projectId)), it.toDomain()) }
+        )
     }
 
-    /** Без проекта в бэкапе сессия попала бы к постороннему локальному проекту с тем же id. */
-    private fun localProjectId(session: SessionDto): Long =
-        projectIdMap[session.projectId]
+    override suspend fun onSessionsBatch(batch: List<SessionDto>) {
+        backupRepository.saveSessionsBatch(batch.map { it.copy(projectId = localProjectId(it.projectId)).toDomain() })
+    }
+
+    /** Без проекта в бэкапе запись попала бы к постороннему локальному проекту с тем же id. */
+    private fun localProjectId(backupId: Long): Long =
+        projectIdMap[backupId]
             ?: throw ImportRollbackException(invalidBackup())
 }

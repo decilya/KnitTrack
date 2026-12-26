@@ -8,7 +8,7 @@ import com.google.gson.annotations.SerializedName
  *
  * Формат JSON:
  * {
- *   "version": "1.4",
+ *   "version": "1.5",
  *   "exportDate": 1234567890,
  *   "patterns": [ ... ],
  *   "patternRows": [ ... ],
@@ -16,6 +16,7 @@ import com.google.gson.annotations.SerializedName
  *   "patternRepeats": [ ... ],
  *   "patternOperations": [ ... ],
  *   "projects": [ ... ],
+ *   "craftCards": [ ... ],
  *   "sessions": [ ... ]
  * }
  *
@@ -61,6 +62,10 @@ data class ExportDataDto(
     @SerializedName("projects")
     val projects: List<ProjectDto> = emptyList(),
 
+    /** Карточки вещей. Пишутся после projects: карточка принадлежит проекту. */
+    @SerializedName("craftCards")
+    val craftCards: List<CraftCardDto> = emptyList(),
+
     /** Список сессий. */
     @SerializedName("sessions")
     val sessions: List<SessionDto> = emptyList()
@@ -68,11 +73,12 @@ data class ExportDataDto(
     /** Константы формата бэкапа. */
     companion object {
         /**
-         * Текущая версия формата. 1.2 добавляет таблицы схем, 1.4 — uuid схем, проектов и сессий.
+         * Текущая версия формата. 1.2 добавляет таблицы схем, 1.4 — uuid схем, проектов и сессий,
+         * 1.5 — карточки вещей.
          */
-        const val CURRENT_VERSION = "1.4"
+        const val CURRENT_VERSION = "1.5"
 
         /** Версии, привязка проекта к схеме в которых сохраняется при импорте. */
-        val VERSIONS_WITH_PATTERN_LINKS = setOf("1.3", CURRENT_VERSION)
+        val VERSIONS_WITH_PATTERN_LINKS = setOf("1.3", "1.4", CURRENT_VERSION)
     }
 }

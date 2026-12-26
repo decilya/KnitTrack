@@ -41,6 +41,9 @@ sealed interface ProjectsDestination {
     /** Статистика проекта. */
     data class Stats(val projectId: Long) : ProjectsDestination
 
+    /** Карточка вещи. */
+    data class Card(val projectId: Long) : ProjectsDestination
+
     /** Правка проекта. */
     data class EditProject(val projectId: Long) : ProjectsDestination
 

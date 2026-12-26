@@ -26,6 +26,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -74,6 +75,17 @@ class AddProjectViewModelTest : BaseTest() {
 
         coVerify(exactly = 1) { addProjectService(any()) }
         assertEquals(false, viewModel.state.value.isSaving)
+    }
+
+    /** «Сохранить и заполнить карточку» ведёт к карточке именно нового проекта. */
+    @Test
+    fun saveAndFillCard_opensCardOfNewProject() = runTest {
+        coEvery { addProjectService(any()) } returns Result.Success(ProjectId.create(9L))
+        fillValidForm()
+
+        viewModel.onIntent(AddProjectContract.Intent.SaveAndFillCard)
+
+        assertEquals(AddProjectContract.Effect.OpenCard(ProjectId.create(9L)), viewModel.effect.first())
     }
 
     /**

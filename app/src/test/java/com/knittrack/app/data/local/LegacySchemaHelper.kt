@@ -11,18 +11,18 @@ import android.database.sqlite.SQLiteDatabase
  * несовместимом состоянии. Этот helper изолирует тесты от текущей схемы.
  *
  * SQL здесь — снимок схемы на vN. Не рефакторить под текущий код: цель —
- * защита от регрессий миграций. При появлении v13 добавить ветку v12.
+ * защита от регрессий миграций. При появлении v14 добавить ветку v13.
  */
 object LegacySchemaHelper {
 
     /**
-     * Создаёт схему на версии [version] (5..11) в пустой [db].
+     * Создаёт схему на версии [version] (5..12) в пустой [db].
      *
      * @param db открытая SQLiteDatabase (raw, не Room).
-     * @param version от 5 до 11.
+     * @param version от 5 до 12.
      */
     fun createVersion(db: SQLiteDatabase, version: Int) {
-        require(version in 5..11) { "LegacySchemaHelper supports v5..v11, got $version" }
+        require(version in 5..12) { "LegacySchemaHelper supports v5..v12, got $version" }
         createBaseTables(db)
         if (version >= 6) createV6Triggers(db)
         if (version >= 7) createV7Symbols(db)
@@ -30,6 +30,7 @@ object LegacySchemaHelper {
         if (version >= 9) createV9Triggers(db)
         if (version >= 10) applyV10(db)
         if (version >= 11) applyV11(db)
+        if (version >= 12) db.execSQL(CHART_SYMBOLS_INSERT)
         db.version = version
     }
 

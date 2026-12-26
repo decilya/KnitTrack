@@ -1,5 +1,6 @@
 package com.knittrack.app.data.parser
 
+import com.knittrack.app.data.dto.CraftCardDto
 import com.knittrack.app.data.dto.SettingsDto
 import com.knittrack.app.data.dto.PatternDto
 import com.knittrack.app.data.dto.PatternOperationDto
@@ -33,6 +34,8 @@ interface BackupImportVisitor {
     suspend fun onPatternOperationsBatch(batch: List<PatternOperationDto>)
     /** Вызывается при чтении батча проектов. */
     suspend fun onProjectsBatch(batch: List<ProjectDto>)
+    /** Вызывается при чтении батча карточек вещей (формат 1.5). */
+    suspend fun onCraftCardsBatch(batch: List<CraftCardDto>)
     /** Вызывается при чтении батча сессий. */
     suspend fun onSessionsBatch(batch: List<SessionDto>)
 }

@@ -35,9 +35,9 @@ class DataExporterImplTest {
     private val timeProvider = FakeTimeProvider(wallClock = 123456789L)
     private val exporter = DataExporterImpl(backupRepository, GsonBackupParser(gson), timeProvider, noBackupPreferences(), UnconfinedTestDispatcher())
 
-    /** Экспорт пишет версию 1.4, проекты, сессии и таблицы схем. */
+    /** Экспорт пишет версию 1.5, проекты, сессии и таблицы схем. */
     @Test
-    fun exportToWritesJSONVersion14WithProjectsSessionsAndPatternTables() =
+    fun exportToWritesJSONVersion15WithProjectsSessionsAndPatternTables() =
         runTest(UnconfinedTestDispatcher()) {
         val project = Project(
             id = ProjectId.create(1L),
@@ -72,6 +72,7 @@ class DataExporterImplTest {
             val action = firstArg<suspend (Session) -> Unit>()
             action(session)
         }
+        coEvery { context.forEachCraftCard(any()) } returns Unit
         coEvery { context.forEachPattern(any()) } returns Unit
         coEvery { context.forEachPatternRow(any()) } returns Unit
         coEvery { context.forEachSymbol(any()) } returns Unit
@@ -87,7 +88,7 @@ class DataExporterImplTest {
 
         assertTrue(result is Result.Success)
         val json = outputStream.toString(Charsets.UTF_8.name())
-        assertTrue(json.contains("\"version\":\"1.4\""))
+        assertTrue(json.contains("\"version\":\"1.5\""))
         assertTrue(json.contains("\"exportDate\":123456789"))
         assertTrue(json.contains("\"name\":\"Project A\""))
         assertTrue(json.contains("\"rowCount\":10"))
@@ -103,6 +104,7 @@ class DataExporterImplTest {
             "\"patternRepeats\"",
             "\"patternOperations\"",
             "\"projects\"",
+            "\"craftCards\"",
             "\"sessions\""
         )
         val indexes = order.map { json.indexOf(it) }

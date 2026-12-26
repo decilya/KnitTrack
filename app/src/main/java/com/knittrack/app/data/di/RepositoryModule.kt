@@ -1,5 +1,7 @@
 package com.knittrack.app.data.di
 
+import com.knittrack.app.domain.repository.CraftCardRepository
+import com.knittrack.app.data.repository.CraftCardRepositoryImpl
 import com.knittrack.app.data.repository.DataExporterImpl
 import com.knittrack.app.data.repository.DataImporterImpl
 import com.knittrack.app.data.repository.PatternRepositoryImpl
@@ -43,6 +45,11 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindProjectRepository(impl: ProjectRepositoryImpl): ProjectRepository
+
+    /** Связывает [CraftCardRepository] с реализацией. */
+    @Binds
+    @Singleton
+    abstract fun bindCraftCardRepository(impl: CraftCardRepositoryImpl): CraftCardRepository
 
     /** Связывает [SessionRepository] с реализацией. */
     @Binds

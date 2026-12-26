@@ -41,6 +41,7 @@ internal val Category.labelRes: Int
     get() = when (this) {
         Category.KNITTING -> R.string.category_knitting
         Category.CROCHET -> R.string.category_crochet
+        Category.CROSS_STITCH -> R.string.category_cross_stitch
         Category.BEADING -> R.string.category_beading
         Category.MACRAME -> R.string.category_macrame
         Category.OTHER -> R.string.category_other

@@ -70,7 +70,7 @@ class Migration6To7Test {
 
     private fun openCurrent(): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_6_7, AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9, AppDatabaseMigrations.MIGRATION_9_10)
+            .addMigrations(MIGRATION_12_13, MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_6_7, AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9, AppDatabaseMigrations.MIGRATION_9_10)
             .addCallback(DatabaseCallback)
             .build()
             .also { it.openHelper.writableDatabase }

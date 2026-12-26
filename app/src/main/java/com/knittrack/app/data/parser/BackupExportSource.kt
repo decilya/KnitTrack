@@ -1,5 +1,6 @@
 package com.knittrack.app.data.parser
 
+import com.knittrack.app.data.dto.CraftCardDto
 import com.knittrack.app.data.dto.SettingsDto
 import com.knittrack.app.data.dto.PatternDto
 import com.knittrack.app.data.dto.PatternOperationDto
@@ -33,6 +34,8 @@ interface BackupExportSource {
     suspend fun forEachPatternOperation(action: suspend (PatternOperationDto) -> Unit)
     /** Итерирует по всем проектам. */
     suspend fun forEachProject(action: suspend (ProjectDto) -> Unit)
+    /** Итерирует по всем карточкам вещей. */
+    suspend fun forEachCraftCard(action: suspend (CraftCardDto) -> Unit)
     /** Итерирует по всем сессиям. */
     suspend fun forEachSession(action: suspend (SessionDto) -> Unit)
 }

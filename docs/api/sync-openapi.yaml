@@ -341,7 +341,7 @@ components:
           maxLength: 100
         category:
           type: string
-          enum: [KNITTING, CROCHET, BEADING, MACRAME, OTHER]
+          enum: [KNITTING, CROCHET, CROSS_STITCH, BEADING, MACRAME, OTHER]
         createdAt:
           $ref: '#/components/schemas/Timestamp'
         targetRowCount:
@@ -357,6 +357,43 @@ components:
         currentStitch:
           type: integer
           minimum: 0
+        card:
+          oneOf:
+            - $ref: '#/components/schemas/CraftCard'
+            - type: 'null'
+    CraftCard:
+      type: object
+      description: Карточка вещи. Любое поле может отсутствовать.
+      properties:
+        recipient: { type: [string, 'null'] }
+        size: { type: [string, 'null'] }
+        remarks: { type: [string, 'null'] }
+        material: { type: [string, 'null'] }
+        thickness: { type: [string, 'null'] }
+        colors: { type: [string, 'null'] }
+        tool: { type: [string, 'null'] }
+        swatchSide: { type: number, minimum: 0.1, maximum: 1000 }
+        beforeWash: { $ref: '#/components/schemas/Gauge' }
+        afterWash: { $ref: '#/components/schemas/Gauge' }
+        stretchPercent: { type: number, minimum: -50, maximum: 50 }
+        stitchMultiple: { type: integer, minimum: 1, maximum: 100 }
+        heel:
+          type: [string, 'null']
+          enum: [NARROW, MEDIUM, WIDE, null]
+        measurements:
+          type: array
+          items:
+            type: object
+            required: [name, axis]
+            properties:
+              name: { type: string }
+              axis: { type: string, enum: [WIDTH, LENGTH] }
+              centimeters: { type: [number, 'null'], minimum: 0.1, maximum: 1000 }
+    Gauge:
+      type: object
+      properties:
+        stitches: { type: [number, 'null'], minimum: 0.1, maximum: 1000 }
+        rows: { type: [number, 'null'], minimum: 0.1, maximum: 1000 }
     Session:
       type: object
       description: Сессия вязания. Нужны время, ряды или и то и другое.

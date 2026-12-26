@@ -63,7 +63,7 @@ class Migration4To5Test {
 
         // 2. Открываем базу через Room с миграцией v5
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(EMPTY_MIGRATION_11_12, MIGRATION_10_11, 
+            .addMigrations(MIGRATION_12_13, EMPTY_MIGRATION_11_12, MIGRATION_10_11, 
                 AppDatabaseMigrations.MIGRATION_4_5,
                 AppDatabaseMigrations.MIGRATION_5_6,
                 AppDatabaseMigrations.MIGRATION_6_7,

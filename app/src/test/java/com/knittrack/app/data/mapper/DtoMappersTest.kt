@@ -230,7 +230,7 @@ class DtoMappersTest {
      */
     @Test
     fun currentVersion_isOneFour() {
-        assertEquals("1.4", ExportDataDto.CURRENT_VERSION)
+        assertEquals("1.5", ExportDataDto.CURRENT_VERSION)
     }
 
     /**

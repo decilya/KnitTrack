@@ -54,7 +54,7 @@ class Migration9To10Test {
 
     private fun runMigration(): AppDatabase {
         val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(EMPTY_MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_9_10)
+            .addMigrations(MIGRATION_12_13, EMPTY_MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_9_10)
             .build()
         room.openHelper.writableDatabase // forces migration
         return room

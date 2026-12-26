@@ -1,5 +1,7 @@
 package com.knittrack.app.data.local
 
+import org.junit.Assert.assertThrows
+import android.database.sqlite.SQLiteConstraintException
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
@@ -35,31 +37,31 @@ class MigrationFullPathTest {
         context.deleteDatabase(dbName)
     }
 
-    /** v5 → v12. */
+    /** v5 → v13. */
     @Test
     fun migratesFromV5() = assertDataSurvivesMigration(fromVersion = 5)
 
-    /** v6 → v12. */
+    /** v6 → v13. */
     @Test
     fun migratesFromV6() = assertDataSurvivesMigration(fromVersion = 6)
 
-    /** v7 → v12. */
+    /** v7 → v13. */
     @Test
     fun migratesFromV7() = assertDataSurvivesMigration(fromVersion = 7)
 
-    /** v8 → v12. */
+    /** v8 → v13. */
     @Test
     fun migratesFromV8() = assertDataSurvivesMigration(fromVersion = 8)
 
-    /** v9 → v12. */
+    /** v9 → v13. */
     @Test
     fun migratesFromV9() = assertDataSurvivesMigration(fromVersion = 9)
 
-    /** v10 → v12. */
+    /** v10 → v13. */
     @Test
     fun migratesFromV10() = assertDataSurvivesMigration(fromVersion = 10)
 
-    /** v11 → v12. */
+    /** v11 → v13. */
     @Test
     fun migratesFromV11() = assertDataSurvivesMigration(fromVersion = 11)
 
@@ -83,6 +85,10 @@ class MigrationFullPathTest {
             assertEquals(3, cursor.getInt(2))
             assertEquals(2, cursor.getInt(3))
             assertEquals(12, cursor.getInt(4))
+        }
+        db.execSQL("INSERT INTO craft_cards (project_id, swatch_side, stretch_percent, stitch_multiple) VALUES (1, 10, 7, 4)")
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL("UPDATE craft_cards SET stitch_multiple = 0")
         }
         db.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
         room.close()
@@ -126,12 +132,13 @@ class MigrationFullPathTest {
                 AppDatabaseMigrations.MIGRATION_8_9,
                 AppDatabaseMigrations.MIGRATION_9_10,
                 MIGRATION_10_11,
-                MIGRATION_11_12
+                MIGRATION_11_12,
+                MIGRATION_12_13
             )
             .allowMainThreadQueries()
             .build()
 
     private companion object {
-        const val CURRENT_VERSION = 12
+        const val CURRENT_VERSION = 13
     }
 }

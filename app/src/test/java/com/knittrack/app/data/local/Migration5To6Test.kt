@@ -76,7 +76,7 @@ class Migration5To6Test {
     /** Открывает через Room с MIGRATION_5_6 — триггер создаётся, санитизация. */
     private fun runMigration(): AppDatabase {
         val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(EMPTY_MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_5_6, AppDatabaseMigrations.MIGRATION_6_7, AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9, AppDatabaseMigrations.MIGRATION_9_10)
+            .addMigrations(MIGRATION_12_13, EMPTY_MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_5_6, AppDatabaseMigrations.MIGRATION_6_7, AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9, AppDatabaseMigrations.MIGRATION_9_10)
             .build()
         room.openHelper.writableDatabase  // forces migration
         return room
@@ -256,7 +256,7 @@ class Migration5To6Test {
     fun freshInstall_createsTrigger() {
         context.deleteDatabase(dbName)
         val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(EMPTY_MIGRATION_11_12, MIGRATION_10_11, 
+            .addMigrations(MIGRATION_12_13, EMPTY_MIGRATION_11_12, MIGRATION_10_11, 
                 AppDatabaseMigrations.MIGRATION_1_2, AppDatabaseMigrations.MIGRATION_2_3,
                 AppDatabaseMigrations.MIGRATION_3_4, AppDatabaseMigrations.MIGRATION_4_5,
                 AppDatabaseMigrations.MIGRATION_5_6

@@ -1,5 +1,8 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
 import com.knittrack.app.presentation.common.PatternPickerDialog
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
@@ -27,7 +30,8 @@ import kotlinx.coroutines.flow.collectLatest
 fun AddProjectScreen(
     viewModel: AddProjectViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onProjectSaved: () -> Unit
+    onProjectSaved: () -> Unit,
+    onFillCard: (Long) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     
@@ -36,6 +40,7 @@ fun AddProjectScreen(
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 is AddProjectContract.Effect.ProjectSaved -> onProjectSaved()
+                is AddProjectContract.Effect.OpenCard -> onFillCard(effect.projectId.value)
                 is AddProjectContract.Effect.ShowError ->
                     Toast.makeText(context, context.getString(effect.messageResId), Toast.LENGTH_SHORT).show()
             }
@@ -62,6 +67,8 @@ fun AddProjectScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            CraftPicker(state, viewModel::onIntent)
+
             OutlinedTextField(
                 value = state.projectName,
                 onValueChange = { viewModel.onIntent(AddProjectContract.Intent.UpdateName(it)) },
@@ -70,41 +77,7 @@ fun AddProjectScreen(
                 isError = state.nameError != null,
                 supportingText = state.nameError?.let { { Text(stringResource(it)) } }
             )
-            
-            // Выбор категории
-            var expanded by remember { mutableStateOf(false) }
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = !expanded }
-            ) {
-                OutlinedTextField(
-                    value = state.selectedCategory?.let { stringResource(it.labelRes) }.orEmpty(),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.category)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                    isError = state.categoryError != null,
-                    supportingText = state.categoryError?.let { { Text(stringResource(it)) } }
-                )
-                ExposedDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    state.categories.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(category.labelRes)) },
-                            onClick = {
-                                viewModel.onIntent(AddProjectContract.Intent.SelectCategory(category))
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-            }
-            
+
             OutlinedTextField(
                 value = state.targetRowCount?.toString().orEmpty(),
                 onValueChange = { input ->
@@ -127,15 +100,46 @@ fun AddProjectScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
             
-            Button(
-                onClick = { viewModel.onIntent(AddProjectContract.Intent.SaveProject) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.isSaving && state.projectName.isNotBlank() && state.selectedCategory != null && state.targetRowCountError == null
-            ) {
-                Text(stringResource(R.string.save))
-            }
+            SaveButtons(state, viewModel::onIntent)
         }
     }
+}
+
+/** Первый вопрос проекта: от вида работы зависит, что спросит карточка вещи. */
+@Composable
+private fun CraftPicker(state: AddProjectContract.State, onIntent: (AddProjectContract.Intent) -> Unit) {
+    Column {
+        Text(stringResource(R.string.project_craft), style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.categories.forEach { category ->
+                FilterChip(
+                    selected = category == state.selectedCategory,
+                    onClick = { onIntent(AddProjectContract.Intent.SelectCategory(category)) },
+                    label = { Text(stringResource(category.labelRes)) }
+                )
+            }
+        }
+        state.categoryError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** Сохранить, а новый проект — ещё и сразу перейти к карточке вещи. */
+@Composable
+private fun SaveButtons(state: AddProjectContract.State, onIntent: (AddProjectContract.Intent) -> Unit) {
+    val isReady = !state.isSaving && state.projectName.isNotBlank() &&
+        state.selectedCategory != null && state.targetRowCountError == null
+    if (!state.isEditing) {
+        Button(
+            onClick = { onIntent(AddProjectContract.Intent.SaveAndFillCard) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = isReady
+        ) { Text(stringResource(R.string.project_save_and_card)) }
+    }
+    OutlinedButton(
+        onClick = { onIntent(AddProjectContract.Intent.SaveProject) },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = isReady
+    ) { Text(stringResource(R.string.save)) }
 }
 
 /** Кнопка со схемой проекта; по нажатию открывает выбор. */

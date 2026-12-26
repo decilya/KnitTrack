@@ -71,6 +71,7 @@ internal fun ProjectCard(
                     expanded = menuExpanded,
                     onDismiss = { menuExpanded = false },
                     items = listOfNotNull(
+                        R.string.card_title to { onNavigate(ProjectsDestination.Card(project.id)) },
                         R.string.project_edit to { onNavigate(ProjectsDestination.EditProject(project.id)) },
                         R.string.pattern_choose to { choosingPattern = true },
                         project.patternId?.let { id ->

@@ -1,5 +1,7 @@
 package com.knittrack.app.data.local
 
+import com.knittrack.app.data.local.entity.CardMeasurementEntity
+import com.knittrack.app.data.local.entity.CraftCardEntity
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.knittrack.app.data.local.entity.ProjectEntity
@@ -15,7 +17,7 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
  *
  * ВАЖНО:
  * 1. Все классы, аннотированные @Entity, перечислены в `entities`.
- * 2. Текущая версия схемы: 12 (см. `version = 12`).
+ * 2. Текущая версия схемы: 13 (см. `version = 13`).
  * 3. Каждая миграция должна вручную переносить CHECK constraints
  *    в новую CREATE TABLE — Room их не видит и не сохраняет.
  *    См. docs/architecture/vo-pattern.md.
@@ -28,9 +30,11 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
         PatternRowEntity::class,
         SymbolEntity::class,
         PatternOperationEntity::class,
-        PatternRepeatEntity::class
+        PatternRepeatEntity::class,
+        CraftCardEntity::class,
+        CardMeasurementEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -45,4 +49,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun symbolDao(): SymbolDao
     /** Доступ к раппортам. */
     abstract fun patternRepeatDao(): PatternRepeatDao
+    /** Доступ к карточкам вещей. */
+    abstract fun craftCardDao(): CraftCardDao
 }

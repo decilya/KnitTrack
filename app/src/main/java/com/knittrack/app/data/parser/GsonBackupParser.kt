@@ -1,5 +1,6 @@
 package com.knittrack.app.data.parser
 
+import com.knittrack.app.data.dto.CraftCardDto
 import com.knittrack.app.data.dto.SettingsDto
 import com.google.gson.Gson
 import com.google.gson.Strictness
@@ -46,6 +47,7 @@ class GsonBackupParser @Inject constructor(
                 "patternRepeats" -> readBatch(reader, PatternRepeatDto::class.java) { visitor.onPatternRepeatsBatch(it) }
                 "patternOperations" -> readBatch(reader, PatternOperationDto::class.java) { visitor.onPatternOperationsBatch(it) }
                 "projects" -> readBatch(reader, ProjectDto::class.java) { visitor.onProjectsBatch(it) }
+                "craftCards" -> readBatch(reader, CraftCardDto::class.java) { visitor.onCraftCardsBatch(it) }
                 "sessions" -> readBatch(reader, SessionDto::class.java) { visitor.onSessionsBatch(it) }
                 else -> reader.skipValue()
             }
@@ -67,6 +69,7 @@ class GsonBackupParser @Inject constructor(
         writer.writeItems("patternRepeats") { source.forEachPatternRepeat { gson.toJson(it, PatternRepeatDto::class.java, this) } }
         writer.writeItems("patternOperations") { source.forEachPatternOperation { gson.toJson(it, PatternOperationDto::class.java, this) } }
         writer.writeItems("projects") { source.forEachProject { gson.toJson(it, ProjectDto::class.java, this) } }
+        writer.writeItems("craftCards") { source.forEachCraftCard { gson.toJson(it, CraftCardDto::class.java, this) } }
         writer.writeItems("sessions") { source.forEachSession { gson.toJson(it, SessionDto::class.java, this) } }
         writer.endObject()
         writer.flush()

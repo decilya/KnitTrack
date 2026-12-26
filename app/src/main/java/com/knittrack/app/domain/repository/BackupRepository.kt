@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.repository
 
+import com.knittrack.app.domain.model.CraftCardWithProject
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternOperation
@@ -52,6 +53,8 @@ interface BackupRepository {
      * @return Карта «id в бэкапе → локальный id» для каждого проекта.
      */
     suspend fun saveProjectsBatch(batch: List<Project>): Map<Long, Long>
+    /** Сохраняет пачку карточек вместо прежних; `projectId` уже должен быть локальным. */
+    suspend fun saveCraftCardsBatch(batch: List<CraftCardWithProject>)
     /** Сохраняет пачку сессий по тем же правилам; `projectId` уже должен быть локальным. */
     suspend fun saveSessionsBatch(batch: List<Session>)
 
@@ -93,6 +96,8 @@ interface BackupRepository {
         suspend fun forEachPatternOperation(action: suspend (PatternOperation) -> Unit)
         /** Обходит все проекты. */
         suspend fun forEachProject(action: suspend (Project) -> Unit)
+        /** Обходит все карточки вещей. */
+        suspend fun forEachCraftCard(action: suspend (CraftCardWithProject) -> Unit)
         /** Обходит все сессии. */
         suspend fun forEachSession(action: suspend (Session) -> Unit)
     }

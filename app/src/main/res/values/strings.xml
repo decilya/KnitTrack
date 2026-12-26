@@ -242,4 +242,111 @@
     <string name="action_delete">Delete</string>
     <string name="chart_expand">Chart in full screen</string>
     <string name="chart_collapse">Back to the counter</string>
+    <string name="category_cross_stitch">Cross-stitch</string>
+    <string name="project_craft">What are you making?</string>
+    <string name="project_save_and_card">Save and fill in the card</string>
+    <string name="card_title">Item card</string>
+    <string name="card_recipient">Made for</string>
+    <string name="card_size">Size</string>
+    <string name="card_remarks">Notes</string>
+    <string name="card_colors">Colours, codes, dye lot</string>
+    <string name="card_yarn">Yarn</string>
+    <string name="card_yarn_thickness">Yarn weight</string>
+    <string name="card_needles">Needles: body, ribbing</string>
+    <string name="card_hook">Hook</string>
+    <string name="card_threads">Threads</string>
+    <string name="card_canvas">Fabric and count</string>
+    <string name="card_needle">Needle</string>
+    <string name="card_beads">Beads</string>
+    <string name="card_bead_size">Bead size</string>
+    <string name="card_beading_tool">Thread and needle</string>
+    <string name="card_cord">Cord</string>
+    <string name="card_cord_thickness">Cord thickness</string>
+    <string name="card_material">Material</string>
+    <string name="card_thickness">Thickness</string>
+    <string name="card_tool">Tools</string>
+    <string name="card_swatch">Swatch</string>
+    <string name="card_swatch_hint">Make a swatch and count what fits in it.</string>
+    <string name="card_swatch_hint_wash">Count stitches and rows in a square, wash and dry the swatch, then count again. The washed gauge is used for the numbers below.</string>
+    <string name="card_swatch_side">Square side, cm</string>
+    <string name="card_before_wash">Before washing</string>
+    <string name="card_after_wash">After washing</string>
+    <string name="card_stitches">Stitches</string>
+    <string name="card_crosses">Crosses</string>
+    <string name="card_beads_count">Beads</string>
+    <string name="card_knots">Knots</string>
+    <string name="card_rows">Rows</string>
+    <string name="card_width_per_cm">Per 1 cm across: %1$.1f</string>
+    <string name="card_height_per_cm">Per 1 cm down: %1$.1f</string>
+    <string name="card_stretch">Stretch</string>
+    <string name="card_stretch_hint">How much narrower than the body the item is, so it fits. Use a minus for a loose item.</string>
+    <string name="card_stretch_none">None</string>
+    <string name="card_stretch_loose" formatted="false">Loose 3%</string>
+    <string name="card_stretch_medium" formatted="false">Medium 7%</string>
+    <string name="card_stretch_tight" formatted="false">Tight 15%</string>
+    <string name="card_stretch_percent" formatted="false">Stretch, %</string>
+    <string name="card_multiple">Multiple</string>
+    <string name="card_multiple_hint">The count across is rounded so that the pattern repeats in full.</string>
+    <string name="card_multiple_any">Any</string>
+    <string name="card_multiple_rib1">Rib 1×1</string>
+    <string name="card_multiple_rib2">Rib 2×2</string>
+    <string name="card_multiple_number">Multiple of</string>
+    <string name="card_measurements">Measurements</string>
+    <string name="card_measurements_hint">Widths give the count across, lengths give rows.</string>
+    <string name="card_before_wash_length">%1$.1f cm before washing</string>
+    <string name="card_cord_length">at least %1$.0f cm of cord per strand, %2$.0f cm folded in half</string>
+    <string name="card_heel">Sock heel</string>
+    <string name="card_heel_hint">Counted from the first width measurement.</string>
+    <string name="card_heel_none">Not a sock</string>
+    <string name="card_heel_narrow">Narrow</string>
+    <string name="card_heel_medium">Medium</string>
+    <string name="card_heel_wide">Wide</string>
+    <string name="card_heel_plan">Heel stitches: %1$d, flap rows: %2$d</string>
+    <string name="measure_name">Measurement</string>
+    <string name="measure_cm">cm</string>
+    <string name="measure_custom">custom</string>
+    <string name="measure_delete">Delete measurement “%1$s”</string>
+    <string name="measure_to_width">Across</string>
+    <string name="measure_to_rows">Down</string>
+    <string name="measure_leg">Leg circumference</string>
+    <string name="measure_heel_diagonal">Around heel and instep</string>
+    <string name="measure_sock_height">Sock height</string>
+    <string name="measure_foot_length">Foot length</string>
+    <string name="measure_head">Head circumference</string>
+    <string name="measure_chest">Chest</string>
+    <string name="measure_garment_length">Item length</string>
+    <string name="measure_sleeve_length">Sleeve length</string>
+    <string name="measure_width">Width</string>
+    <string name="measure_length">Length</string>
+    <string name="measure_wrist">Wrist</string>
+    <string name="measure_neck">Neck</string>
+    <string name="card_unsaved_title">Save the card?</string>
+    <string name="card_discard">Discard</string>
+    <string name="error_card_load">Could not open the card</string>
+    <string name="error_card_save">Could not save the card</string>
+    <string name="error_card_numbers">Check the highlighted numbers</string>
+    <plurals name="card_result_stitches">
+        <item quantity="one">%1$d stitch</item>
+        <item quantity="other">%1$d stitches</item>
+    </plurals>
+    <plurals name="card_result_crosses">
+        <item quantity="one">%1$d cross</item>
+        <item quantity="other">%1$d crosses</item>
+    </plurals>
+    <plurals name="card_result_beads">
+        <item quantity="one">%1$d bead</item>
+        <item quantity="other">%1$d beads</item>
+    </plurals>
+    <plurals name="card_result_knots">
+        <item quantity="one">%1$d knot</item>
+        <item quantity="other">%1$d knots</item>
+    </plurals>
+    <plurals name="card_result_rows">
+        <item quantity="one">%1$d row</item>
+        <item quantity="other">%1$d rows</item>
+    </plurals>
+    <string name="card_fabric_length">fabric with margins: %1$.1f cm</string>
+    <string name="card_measurements_hint_clasp">Subtract the clasp from the wrist or neck size, usually 2–2.5 cm. Length gives rows, width gives beads.</string>
+    <string name="card_measurements_hint_cord">Length gives rows and cord. Thick cord and dense knots need extra.</string>
+    <string name="card_measurements_hint_canvas">Width and height of the design give crosses and fabric size.</string>
 </resources>

@@ -139,7 +139,7 @@ class StarterPatternSeederTest {
     }
 
     private fun openMigrated(): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, dbName).addMigrations(MIGRATION_11_12).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, dbName).addMigrations(MIGRATION_11_12, MIGRATION_12_13).build()
 
     private suspend fun loadPatterns(db: AppDatabase): List<Pattern> {
         val repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())

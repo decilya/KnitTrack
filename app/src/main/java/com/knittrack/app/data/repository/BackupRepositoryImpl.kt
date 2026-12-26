@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.model.CraftCardWithProject
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import com.knittrack.app.core.common.AppError
@@ -89,6 +91,9 @@ class BackupRepositoryImpl @Inject constructor(
         return projectDao.findByUuid(uuid.value)
     }
 
+    override suspend fun saveCraftCardsBatch(batch: List<CraftCardWithProject>) =
+        batch.forEach { database.craftCardDao().replaceCard(it.card.toEntity(it.projectId.value)) }
+
     override suspend fun saveSessionsBatch(batch: List<Session>) = batch.forEach { saveSession(it) }
 
     private suspend fun saveSession(session: Session) {
@@ -156,6 +161,12 @@ class BackupRepositoryImpl @Inject constructor(
         override suspend fun forEachProject(action: suspend (Project) -> Unit) {
             for (entity in projectDao.getAllProjects()) {
                 action(entity.toDomain())
+            }
+        }
+
+        override suspend fun forEachCraftCard(action: suspend (CraftCardWithProject) -> Unit) {
+            for (entity in database.craftCardDao().getAllCards()) {
+                action(CraftCardWithProject(ProjectId.create(entity.card.projectId), entity.toDomain()))
             }
         }
 

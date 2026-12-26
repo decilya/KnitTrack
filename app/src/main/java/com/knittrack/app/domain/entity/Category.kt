@@ -24,6 +24,9 @@ enum class Category {
     /** Вязание крючком. */
     CROCHET,
 
+    /** Вышивка крестиком. */
+    CROSS_STITCH,
+
     /** Бисероплетение. */
     BEADING,
 
@@ -32,6 +35,9 @@ enum class Category {
 
     /** Другие виды рукоделия. */
     OTHER;
+
+    /** Полотно тянется и меняется после стирки: так ведёт себя только вязаное. */
+    val isElastic: Boolean get() = this == KNITTING || this == CROCHET
 
     /** Фабричные функции и константы [Category]. */
     companion object {

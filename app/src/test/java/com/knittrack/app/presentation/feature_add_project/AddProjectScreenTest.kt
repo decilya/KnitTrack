@@ -30,7 +30,7 @@ class AddProjectScreenTest : ComposeUiTestBase() {
         composeRule.setContent {
             saveError = stringResource(R.string.error_project_save)
             nameError = stringResource(R.string.error_project_name_empty)
-            AddProjectScreen(viewModel = viewModel, onNavigateBack = {}, onProjectSaved = {})
+            AddProjectScreen(viewModel = viewModel, onNavigateBack = {}, onProjectSaved = {}, onFillCard = {})
         }
         composeRule.waitForIdle()
 

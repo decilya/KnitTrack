@@ -58,12 +58,16 @@ object AddProjectContract {
         data class SelectPattern(val patternId: PatternId?) : Intent()
         /** Нажато «Сохранить». */
         object SaveProject : Intent()
+        /** Нажато «Сохранить и заполнить карточку». */
+        object SaveAndFillCard : Intent()
     }
     
     /** Одноразовые события экрана. */
     sealed class Effect {
         /** Проект сохранён. */
         object ProjectSaved : Effect()
+        /** Новый проект сохранён, пора заполнять его карточку. */
+        data class OpenCard(val projectId: ProjectId) : Effect()
         /** Показать сообщение об ошибке. */
         data class ShowError(@StringRes val messageResId: Int) : Effect()
     }
@@ -141,35 +145,35 @@ class AddProjectViewModel @Inject constructor(
             is AddProjectContract.Intent.SelectPattern -> {
                 _state.update { it.copy(patternId = intent.patternId) }
             }
-            is AddProjectContract.Intent.SaveProject -> {
-                saveProject()
-            }
+            is AddProjectContract.Intent.SaveProject -> submit { AddProjectContract.Effect.ProjectSaved }
+            is AddProjectContract.Intent.SaveAndFillCard -> submit(AddProjectContract.Effect::OpenCard)
         }
     }
     
-    private fun saveProject() {
+    /** Сохраняет проект; что показать после, решает [onSaved]. */
+    private fun submit(onSaved: (ProjectId) -> AddProjectContract.Effect) {
         if (_state.value.isSaving) return
         val params = resolveInput() ?: return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             try {
-                val result = save(params)
-                if (result is Result.Success) {
-                    _effect.send(AddProjectContract.Effect.ProjectSaved)
-                } else {
-                    _effect.send(AddProjectContract.Effect.ShowError(R.string.error_project_save))
+                val effect = when (val result = save(params)) {
+                    is Result.Success -> onSaved(result.data)
+                    is Result.Error -> AddProjectContract.Effect.ShowError(R.string.error_project_save)
                 }
+                _effect.send(effect)
             } finally {
                 _state.update { it.copy(isSaving = false) }
             }
         }
     }
 
-    private suspend fun save(params: AddProjectParams): Result<*> =
+    private suspend fun save(params: AddProjectParams): Result<ProjectId> =
         if (editedId == null) {
             addProjectService(params)
         } else {
             updateProjectService(UpdateProjectParams(editedId, params.name, params.category, params.targetRowCount))
+                .map { editedId }
         }
 
     /**

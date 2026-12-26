@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,7 +58,8 @@ fun TimerScreen(
     viewModel: TimerViewModel = hiltViewModel(),
     permissionViewModel: PermissionViewModel = hiltViewModel(),
     onNavigateToProjects: () -> Unit = {},
-    onNavigateToPatternEditor: (Long) -> Unit = {}
+    onNavigateToPatternEditor: (Long) -> Unit = {},
+    onNavigateToCard: (Long) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Системный диалог запроса POST_NOTIFICATIONS (Android 13+). Таймер идёт после любого ответа:
@@ -87,6 +89,7 @@ fun TimerScreen(
                 state = state,
                 onNavigateBack = onNavigateToProjects,
                 onNavigateToPatternEditor = onNavigateToPatternEditor,
+                onNavigateToCard = onNavigateToCard,
                 onExpandChart = if (chart != null) ({ isChartExpanded = true }) else null
             )
         }
@@ -140,6 +143,7 @@ private fun TimerTopBar(
     state: TimerContract.State,
     onNavigateBack: () -> Unit,
     onNavigateToPatternEditor: (Long) -> Unit,
+    onNavigateToCard: (Long) -> Unit,
     onExpandChart: (() -> Unit)?
 ) {
     TopAppBar(
@@ -159,6 +163,11 @@ private fun TimerTopBar(
             if (onExpandChart != null) {
                 IconButton(onClick = onExpandChart) {
                     Icon(Icons.Default.Fullscreen, stringResource(R.string.chart_expand))
+                }
+            }
+            state.project?.let { project ->
+                IconButton(onClick = { onNavigateToCard(project.id.value) }) {
+                    Icon(Icons.Default.Straighten, stringResource(R.string.card_title))
                 }
             }
             state.project?.progress?.patternId?.let { patternId ->

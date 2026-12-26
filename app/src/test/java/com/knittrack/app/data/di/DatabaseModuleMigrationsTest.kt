@@ -46,7 +46,7 @@ class DatabaseModuleMigrationsTest {
          * обновить константу — тест попробует миграцию от `N-1`, и если
          * её нет — упадёт. Это сигнал.
          */
-        private const val CURRENT_DB_VERSION = 12
+        private const val CURRENT_DB_VERSION = 13
         private const val PREVIOUS_DB_VERSION = CURRENT_DB_VERSION - 1
         private const val DB_NAME = "knittrack_database"
     }
@@ -104,7 +104,7 @@ class DatabaseModuleMigrationsTest {
         }
 
         try {
-            // Открытие триггерит onUpgrade -> применяется MIGRATION_8_9.
+            // Открытие триггерит onUpgrade -> применяется последняя миграция.
             val version = db.openHelper.readableDatabase.version
             assertEquals(
                 "Ожидалась версия $CURRENT_DB_VERSION после миграции",

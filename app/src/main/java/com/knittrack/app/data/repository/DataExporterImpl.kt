@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.data.dto.CraftCardDto
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.TimeProvider
@@ -71,6 +72,10 @@ class DataExporterImpl @Inject constructor(
 
                         override suspend fun forEachProject(action: suspend (ProjectDto) -> Unit) {
                             context.forEachProject { action(it.toDto()) }
+                        }
+
+                        override suspend fun forEachCraftCard(action: suspend (CraftCardDto) -> Unit) {
+                            context.forEachCraftCard { action(it.card.toDto(it.projectId.value)) }
                         }
 
                         override suspend fun forEachSession(action: suspend (SessionDto) -> Unit) {

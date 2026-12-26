@@ -8,6 +8,8 @@ sealed class Screen(val route: String) {
     object AddProject : Screen("add_project")
     /** Правка проекта. */
     object EditProject : Screen("edit_project")
+    /** Карточка вещи. */
+    object CraftCard : Screen("craft_card")
     /** Таймер вязания. */
     object Timer : Screen("timer")
     /** Статистика. */
