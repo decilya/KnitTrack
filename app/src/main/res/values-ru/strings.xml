@@ -85,13 +85,13 @@
     <string name="no_projects_description">Добавьте первый проект, чтобы начать отслеживать время вязания.</string>
     <string name="no_stats_title">Пока нет статистики</string>
     <string name="no_stats_description">Завершите несколько сессий, чтобы увидеть прогресс и графики.</string>
-    <string name="chart_time_by_day">Время вязания по дням (минуты)</string>
+    <string name="stats_day_summary">%1$d ч %2$d мин · рядов: %3$d</string>
 
     <!-- Errors -->
     <string name="error_load_projects">Не удалось загрузить проекты</string>
     <string name="error_load_stats">Не удалось загрузить статистику</string>
-    <string name="error_load_projects_description">Проверьте подключение и попробуйте снова</string>
-    <string name="error_load_stats_description">Проверьте подключение и попробуйте снова</string>
+    <string name="error_load_projects_description">Попробуйте ещё раз</string>
+    <string name="error_load_stats_description">Попробуйте ещё раз</string>
     <string name="error_retry">Повторить</string>
     <string name="pattern_editor_load_error">Не удалось загрузить схему</string>
     <string name="pattern_editor_add_error">Не удалось добавить операцию</string>

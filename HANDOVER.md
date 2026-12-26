@@ -31,7 +31,7 @@
 **GitHub:** https://github.com/decilya/KnitTrack (origin, SSH). **Ветка:** только main, feature-веток нет.
 **Пакет и applicationId:** `com.knittrack.app` (переименован из `com.knittrac.app` 15.11.2026).
 
-**Стек (по `build.gradle.kts` / `app/build.gradle.kts`):** Kotlin 1.9.22, Compose BOM 2024.02.00 (Material 3), Room 2.6.1, DataStore Preferences 1.1.0, Hilt 2.50, KSP 1.9.22-1.0.17, Gson 2.10.1, Timber 5.0.1, ycharts 2.1.0, reorderable 3.1.0, Firebase BoM 33.7.0 (Crashlytics), Detekt 1.23.7. Тесты: JUnit 4.13.2, MockK 1.13.9, coroutines-test 1.7.3, Robolectric 4.11.1, room-testing.
+**Стек (по `build.gradle.kts` / `app/build.gradle.kts`):** Kotlin 1.9.22, Compose BOM 2024.02.00 (Material 3), Room 2.6.1, DataStore Preferences 1.1.0, Hilt 2.50, KSP 1.9.22-1.0.17, Gson 2.10.1, Timber 5.0.1, reorderable 3.1.0, Firebase BoM 33.7.0 (Crashlytics), Detekt 1.23.7. Тесты: JUnit 4.13.2, MockK 1.13.9, coroutines-test 1.7.3, Robolectric 4.11.1, room-testing.
 **Сборка:** AGP 8.13.2, Gradle 8.13, daemon JVM toolchain 17. compileSdk 35, targetSdk 35, minSdk 26. `gradle/libs.versions.toml` нет — версии инлайн.
 
 **Окружение:** Windows 10 + PowerShell/WSL2, JDK 17. Pre-commit хук (`.githooks/pre-commit`) использует `wslpath`, поэтому коммитить нужно из WSL, например `wsl.exe -e bash -lc 'cd /mnt/c/Users/decilya/projects/KnitTrac && git commit -F <файл>'`. Если в окружении выставлено `NoDefaultCurrentDirectoryInExePath=1`, `cmd.exe` не ищет `gradlew.bat` в текущей папке — поэтому в хуке и в `AGENTS.md` стоит `.\gradlew.bat`. Полная сборка с тестами занимает 1–5 минут (первая после чистки — до 20).

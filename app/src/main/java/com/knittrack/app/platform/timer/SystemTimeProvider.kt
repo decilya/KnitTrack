@@ -2,6 +2,7 @@ package com.knittrack.app.platform.timer
 
 import android.os.SystemClock
 import com.knittrack.app.core.common.TimeProvider
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,4 +21,6 @@ class SystemTimeProvider @Inject constructor() : TimeProvider {
     override fun currentTimeMillis(): Long = System.currentTimeMillis()
 
     override fun elapsedRealtime(): Long = SystemClock.elapsedRealtime()
+
+    override fun zone(): ZoneId = ZoneId.systemDefault()
 }

@@ -1,5 +1,8 @@
 package com.knittrack.app.core.common
 
+import java.time.ZoneId
+import java.time.ZoneOffset
+
 /**
  * Фейковый провайдер времени для тестов.
  * Позволяет независимо управлять wall clock и monotonic временем.
@@ -9,8 +12,10 @@ package com.knittrack.app.core.common
  */
 class FakeTimeProvider(
     @Volatile var wallClock: Long = 1_000L,
-    @Volatile var monotonic: Long = 0L
+    @Volatile var monotonic: Long = 0L,
+    private val zone: ZoneId = ZoneOffset.UTC
 ) : TimeProvider {
     override fun currentTimeMillis(): Long = wallClock
     override fun elapsedRealtime(): Long = monotonic
+    override fun zone(): ZoneId = zone
 }

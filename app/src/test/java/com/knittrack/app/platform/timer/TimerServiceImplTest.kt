@@ -14,6 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZoneOffset
 import timber.log.Timber
 
 /**
@@ -549,6 +551,8 @@ private class FakeTimeProvider : TimeProvider {
     override fun currentTimeMillis(): Long = wallMillis
 
     override fun elapsedRealtime(): Long = elapsedMillis
+
+    override fun zone(): ZoneId = ZoneOffset.UTC
 
     companion object {
         /** 2001-09-09T01:46:40Z — просто для отличия от 0. */

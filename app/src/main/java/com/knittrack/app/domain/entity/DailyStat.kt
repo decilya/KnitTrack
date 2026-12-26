@@ -1,7 +1,10 @@
 package com.knittrack.app.domain.entity
 
-/** Суммарное время вязания за день. */
+import java.time.LocalDate
+
+/** Сколько связано за один день по часам пользователя. */
 data class DailyStat(
-    val dayTimestamp: Long,
-    val totalSeconds: Long
+    val day: LocalDate,
+    val time: Duration,
+    val rows: RowCount
 )

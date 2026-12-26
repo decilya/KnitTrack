@@ -10,7 +10,6 @@ import com.knittrack.app.data.local.SessionDao
 import com.knittrack.app.data.local.exceptions.ProjectNotFoundException
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.data.mapper.toEntity
-import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.SessionId
@@ -196,20 +195,6 @@ class SessionRepositoryImpl @Inject constructor(
         Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND, "id=${sessionId.value}"))
     } catch (e: Exception) {
         Timber.e(e, "deleteSessionAndDecrementProjectTotals id=%d failed", sessionId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
-    /**
-     * Агрегация статистики по дням для проекта.
-     *
-     * @return [Result.Success] со списком [DailyStat] или [Result.Error].
-     */
-    override suspend fun getDailyStats(projectId: ProjectId): Result<List<DailyStat>> = try {
-        Result.Success(sessionDao.getDailyStats(projectId.value))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getDailyStats projectId=%d failed", projectId.value)
         Result.Error(AppError.DatabaseError(e))
     }
 }

@@ -1,5 +1,7 @@
 package com.knittrack.app.core.common
 
+import java.time.ZoneId
+
 /**
  * Абстракция для получения текущего времени.
  *
@@ -7,7 +9,7 @@ package com.knittrack.app.core.common
  * и [android.os.SystemClock.elapsedRealtime] позволяет легко тестировать
  * компоненты, зависящие от времени, подменяя реализацию (DIP + testability).
  *
- * Разделение двух методов:
+ * Время и часовой пояс:
  * - [currentTimeMillis] — wall clock (Unix epoch). Для сохранения в БД
  *   (startTimestamp, updatedAt). Может идти назад при NTP-синхронизации.
  * - [elapsedRealtime] — монотонное время (мс с загрузки устройства).
@@ -19,4 +21,7 @@ interface TimeProvider {
 
     /** Monotonic: миллисекунды с момента загрузки устройства, включая сон. */
     fun elapsedRealtime(): Long
+
+    /** Часовой пояс пользователя: по нему считаются дни. */
+    fun zone(): ZoneId
 }

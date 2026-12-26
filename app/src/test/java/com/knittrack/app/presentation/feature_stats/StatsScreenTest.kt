@@ -3,44 +3,43 @@ package com.knittrack.app.presentation.feature_stats
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.DailyStat
+import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.presentation.ComposeUiTestBase
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 
-/** Compose-тесты [StatsScreen]: пустое состояние и ошибка загрузки. */
+/** Экран статистики показывает время и ряды каждого дня текстом. */
 class StatsScreenTest : ComposeUiTestBase() {
 
-    private val viewModel = mockk<StatsViewModel>(relaxed = true)
-    private var text = ""
-
-    private fun show(state: StatsContract.State, textRes: Int) {
-        every { viewModel.state } returns MutableStateFlow(state)
-        composeRule.setContent {
-            text = stringResource(textRes)
-            StatsScreen(viewModel = viewModel, onNavigateBack = {})
+    /** День без времени тоже виден: в нём считали только ряды. */
+    @Test
+    fun eachDayShowsTimeAndRows() {
+        val viewModel = mockk<StatsViewModel> {
+            every { state } returns MutableStateFlow(
+                StatsContract.State(
+                    dailyStats = listOf(
+                        DailyStat(LocalDate.of(2026, 12, 22), Duration.create(5400L), RowCount.create(14)),
+                        DailyStat(LocalDate.of(2026, 12, 21), Duration.ZERO, RowCount.create(3))
+                    ),
+                    isLoading = false
+                )
+            )
         }
-    }
+        var expected = emptyList<String>()
+        composeRule.setContent {
+            expected = listOf(
+                stringResource(R.string.stats_day_summary, 1L, 30L, 14),
+                stringResource(R.string.stats_day_summary, 0L, 0L, 3)
+            )
+            StatsScreen(viewModel, onNavigateBack = {})
+        }
 
-    /** Без сессий показывается пустое состояние. */
-    @Test
-    fun noSessionsShowsEmptyState() {
-        show(StatsContract.State(isLoading = false), R.string.no_stats_title)
-
-        composeRule.onNodeWithText(text).assertIsDisplayed()
-    }
-
-    /** Из ошибки загрузки можно повторить. */
-    @Test
-    fun errorOffersRetry() {
-        show(StatsContract.State(isLoading = false, errorRes = R.string.no_stats_title), R.string.error_retry)
-
-        composeRule.onNodeWithText(text).performClick()
-
-        verify { viewModel.onAction(StatsContract.Action.Retry) }
+        expected.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
     }
 }

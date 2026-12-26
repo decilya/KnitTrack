@@ -4,15 +4,12 @@ import androidx.room.*
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.data.local.entity.SessionEntity
 import com.knittrack.app.data.local.exceptions.ProjectNotFoundException
-import com.knittrack.app.domain.entity.DailyStat
 import kotlinx.coroutines.flow.Flow
-
-private const val MILLIS_IN_A_DAY = 24 * 60 * 60 * 1000L
 
 /**
  * Интерфейс доступа к данным (DAO) для сущности Session.
  *
- * Содержит типобезопасные SQL-запросы для CRUD-операций и агрегации статистики.
+ * Содержит типобезопасные SQL-запросы для CRUD-операций.
  * Все имена колонок в @Query строго соответствуют @ColumnInfo в SessionEntity
  * (snake_case).
  *
@@ -93,18 +90,6 @@ interface SessionDao {
      */
     @Query("UPDATE sessions SET sync_status = :status WHERE id = :sessionId")
     suspend fun updateSyncStatus(sessionId: Long, status: String): Int
-
-    /** Агрегация статистики по дням для проекта. */
-    @Query("""
-        SELECT
-            (start_time / $MILLIS_IN_A_DAY) * $MILLIS_IN_A_DAY AS dayTimestamp,
-            SUM(duration_seconds) AS totalSeconds
-        FROM sessions
-        WHERE project_id = :projectId
-        GROUP BY dayTimestamp
-        ORDER BY dayTimestamp DESC
-    """)
-    suspend fun getDailyStats(projectId: Long): List<DailyStat>
 
     /**
      * Внутренний метод для обновления общего времени проекта.

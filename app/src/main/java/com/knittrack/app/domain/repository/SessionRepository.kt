@@ -2,7 +2,6 @@ package com.knittrack.app.domain.repository
 
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
-import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
@@ -44,7 +43,4 @@ interface SessionRepository {
     
     /** Атомарно удаляет сессию и вычитает её из итогов проекта. */
     suspend fun deleteSessionAndDecrementProjectTotals(sessionId: SessionId): Result<Unit>
-    
-    /** Время вязания по дням. */
-    suspend fun getDailyStats(projectId: ProjectId): Result<List<DailyStat>>
 }

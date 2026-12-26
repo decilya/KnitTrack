@@ -1,6 +1,8 @@
 package com.knittrack.app.presentation.feature_stats
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
@@ -10,24 +12,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
-import co.yml.charts.axis.AxisData
-import co.yml.charts.common.model.Point
-import co.yml.charts.ui.linechart.LineChart
-import co.yml.charts.ui.linechart.model.GridLines
-import co.yml.charts.ui.linechart.model.IntersectionPoint
-import co.yml.charts.ui.linechart.model.Line
-import co.yml.charts.ui.linechart.model.LineChartData
-import co.yml.charts.ui.linechart.model.LinePlotData
-import co.yml.charts.ui.linechart.model.LineStyle
-import co.yml.charts.ui.linechart.model.SelectionHighlightPoint
-import co.yml.charts.ui.linechart.model.ShadowUnderLine
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
  * Экран статистики проекта.
@@ -36,7 +30,7 @@ import co.yml.charts.ui.linechart.model.ShadowUnderLine
  * 1. isLoading → CircularProgressIndicator.
  * 2. error != null → сообщение об ошибке.
  * 3. dailyStats.isEmpty() → EmptyStateView (нет данных).
- * 4. else → LineChart с графиком.
+ * 4. else → список дней со временем и рядами.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,61 +88,42 @@ fun StatsScreen(
                         .padding(padding)
                 )
             }
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(16.dp)
-                ) {
-                    val points = state.dailyStats.reversed().mapIndexed { index, stat ->
-                        Point(index.toFloat(), (stat.totalSeconds / 60f))
-                    }
+            else -> DailyStatsList(state.dailyStats, Modifier.padding(padding))
+        }
+    }
+}
 
-                    if (points.isNotEmpty()) {
-                        val lineChartData = LineChartData(
-                            linePlotData = LinePlotData(
-                                lines = listOf(
-                                    Line(
-                                        dataPoints = points,
-                                        lineStyle = LineStyle(color = MaterialTheme.colorScheme.primary),
-                                        intersectionPoint = IntersectionPoint(),
-                                        selectionHighlightPoint = SelectionHighlightPoint(),
-                                        shadowUnderLine = ShadowUnderLine()
-                                    )
-                                )
-                            ),
-                            xAxisData = AxisData.Builder()
-                                .axisStepSize(40.dp)
-                                .bottomPadding(40.dp)
-                                .axisLabelColor(Color.Gray)
-                                .axisLineColor(Color.LightGray)
-                                .build(),
-                            yAxisData = AxisData.Builder()
-                                .axisStepSize(40.dp)
-                                .axisLabelColor(Color.Gray)
-                                .axisLineColor(Color.LightGray)
-                                .build(),
-                            gridLines = GridLines()
-                        )
-
-                        LineChart(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(300.dp),
-                            lineChartData = lineChartData
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = stringResource(R.string.chart_time_by_day),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+/** Дни вязания, сначала новые. Полоса сравнивает время дня с самым долгим днём. */
+@Composable
+private fun DailyStatsList(dailyStats: List<DailyStat>, modifier: Modifier = Modifier) {
+    val longest = remember(dailyStats) { dailyStats.maxOf { it.time.seconds }.coerceAtLeast(1L) }
+    val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        items(dailyStats, key = { it.day.toEpochDay() }) { stat ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stat.day.format(dateFormat), style = MaterialTheme.typography.titleSmall)
+                LinearProgressIndicator(
+                    progress = { stat.time.seconds.toFloat() / longest },
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
+                )
+                Text(
+                    text = stringResource(
+                        R.string.stats_day_summary,
+                        stat.time.seconds / SECONDS_IN_HOUR,
+                        stat.time.seconds % SECONDS_IN_HOUR / SECONDS_IN_MINUTE,
+                        stat.rows.value
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 }
+
+private const val SECONDS_IN_HOUR = 3600L
+private const val SECONDS_IN_MINUTE = 60L

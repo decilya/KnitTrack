@@ -89,7 +89,6 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.0")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("com.jakewharton.timber:timber:5.0.1")
-    implementation("co.yml:ycharts:2.1.0")
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     testImplementation("junit:junit:4.13.2")

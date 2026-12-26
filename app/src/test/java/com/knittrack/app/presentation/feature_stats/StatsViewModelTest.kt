@@ -6,6 +6,8 @@ import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.DailyStat
+import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.service.GetProjectStatisticsService
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -22,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * Юнит-тесты для [StatsViewModel].
@@ -39,6 +42,9 @@ class StatsViewModelTest {
     private lateinit var getProjectStatisticsService: GetProjectStatisticsService
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: StatsViewModel
+
+    private fun dailyStat(day: Int) =
+        DailyStat(LocalDate.of(2026, 12, day), Duration.create(3600L), RowCount.create(5))
 
     /** Подменяет диспетчер и готовит моки. */
     @Before
@@ -68,7 +74,7 @@ class StatsViewModelTest {
     fun loadStatsShouldUpdateStateWithDailyStatsOnSuccess() = runTest {
         // --- Arrange ---
         val mockStats = listOf(
-            DailyStat(dayTimestamp = 1000L, totalSeconds = 3600L)
+            dailyStat(day = 1)
         )
         coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returns Result.Success(mockStats)
 
@@ -133,8 +139,8 @@ class StatsViewModelTest {
      */
     @Test
     fun retry_twice_cancelsPrevious() = runTest {
-        val first = listOf(DailyStat(dayTimestamp = 1L, totalSeconds = 1L))
-        val second = listOf(DailyStat(dayTimestamp = 2L, totalSeconds = 2L))
+        val first = listOf(dailyStat(day = 1))
+        val second = listOf(dailyStat(day = 2))
         var calls = 0
         coEvery { getProjectStatisticsService(ProjectId.create(1L)) } coAnswers {
             calls += 1

@@ -43,7 +43,6 @@ Screenshots will be added before the public release.
 | DI | Hilt 2.50 | Single container; compile-time checked via KSP. |
 | JSON | Gson 2.10.1 | Mature; DTOs are versioned with @SerializedName. |
 | Logging | Timber 5.0.1 | Tree-based; swap trees per build type. |
-| Charts | ycharts 2.1.0 | Compose-native charts for daily stats. |
 | Lint | Detekt 1.23.7 | AST-based rules; regex-only checks were not enough. |
 | Build | AGP 8.13.2, Gradle 8.13, JDK 17 | Pinned deliberately; the daemon toolchain is JDK 17. |
 
