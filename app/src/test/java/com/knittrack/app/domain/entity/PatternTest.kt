@@ -1,315 +1,68 @@
 package com.knittrack.app.domain.entity
 
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * Тесты для [Pattern].
- */
+/** Инварианты содержимого и фона схемы. */
 class PatternTest {
 
-    private fun basePattern(
-        rows: List<PatternRow> = emptyList(),
-        repeats: List<PatternRepeat> = emptyList()
-    ) = Pattern(
-        id = PatternId.create(1L),
-        name = PatternName.create("Тест"),
-        reading = PatternReading(
-            technique = Technique.KNITTING,
-            direction = PatternDirection.LTR,
-            isReversible = false
-        ),
-        content = PatternContent(
-            rows = rows,
-            repeats = repeats
-        )
-    )
+    private fun row(id: Long, number: Int) = PatternRow(PatternRowId.create(id), RowNumber.create(number))
 
-    /** Схема без рядов допустима. */
+    /** Порядок задают номера рядов, а не id. */
     @Test
-    fun create_withEmptyRows_ok() {
-        val pattern = basePattern()
-        assertEquals(0, pattern.content.rows.size)
+    fun rowsAreOrderedByNumber() {
+        val content = PatternContent(rows = listOf(row(100L, 1), row(50L, 2)))
+
+        assertEquals(row(50L, 2), content.findRowById(PatternRowId.create(50L)))
+        assertNull(content.findRowById(PatternRowId.create(99L)))
     }
 
-    /** Упорядоченные ряды принимаются. */
+    /** Ряды не по порядку, повтор номера и повтор id отвергаются. */
     @Test
-    fun create_withOrderedRows_ok() {
-        val pattern = basePattern(
-            rows = listOf(
-                PatternRow(PatternRowId.create(1L), RowNumber.create(1)),
-                PatternRow(PatternRowId.create(2L), RowNumber.create(2))
-            )
+    fun brokenRowOrderIsRejected() {
+        val broken = mapOf(
+            "не по порядку" to listOf(row(1L, 2), row(2L, 1)),
+            "повтор номера" to listOf(row(1L, 1), row(2L, 1)),
+            "повтор id" to listOf(row(1L, 1), row(1L, 2))
         )
-        assertEquals(2, pattern.content.rows.size)
+
+        broken.forEach { (case, rows) ->
+            assertThrows(case, IllegalArgumentException::class.java) { PatternContent(rows = rows) }
+        }
     }
 
-    /** Порядок задаётся номерами рядов, а не идентификаторами. */
+    /** Код раппорта в схеме один. */
     @Test
-    fun create_withIndependentIdsAndOrderedRowNumbers_ok() {
-        // Порядок проверяется по rowNumber, не по id.
-        val pattern = basePattern(
-            rows = listOf(
-                PatternRow(id = PatternRowId.create(100L), rowNumber = RowNumber.create(1)),
-                PatternRow(id = PatternRowId.create(50L), rowNumber = RowNumber.create(2))
-            )
-        )
-        assertEquals(2, pattern.content.rows.size)
+    fun duplicateRepeatCodeIsRejected() {
+        val repeats = List(2) { PatternRepeat("A", StitchCount.create(10), RowCount.create(1)) }
+
+        assertThrows(IllegalArgumentException::class.java) { PatternContent(repeats = repeats) }
     }
 
-    /** Ряды не по порядку отклоняются. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withUnorderedRows_throws() {
-        basePattern(
-            rows = listOf(
-                PatternRow(PatternRowId.create(1L), RowNumber.create(2)),
-                PatternRow(PatternRowId.create(2L), RowNumber.create(1))
-            )
-        )
-    }
-
-    /** Два ряда с одним номером отклоняются. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withDuplicateRows_throws() {
-        basePattern(
-            rows = listOf(
-                PatternRow(PatternRowId.create(1L), RowNumber.create(1)),
-                PatternRow(PatternRowId.create(2L), RowNumber.create(1))
-            )
-        )
-    }
-
-    /** Нулевой масштаб отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withZeroScale_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                scale = 0f
-            )
-        )
-    }
-
-    /** Масштаб NaN отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withNaNScale_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                scale = Float.NaN
-            )
-        )
-    }
-
-    /** Бесконечный масштаб отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withInfiniteScale_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                scale = Float.POSITIVE_INFINITY
-            )
-        )
-    }
-
-    /** Бесконечное смещение по X отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withInfiniteOffsetX_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                offsetX = Float.NEGATIVE_INFINITY
-            )
-        )
-    }
-
-    /** Смещение Y, равное NaN, отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withNaNOffsetY_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                offsetY = Float.NaN
-            )
-        )
-    }
-
-    /** Смещение X, равное NaN, отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withNaNOffsetX_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                offsetX = Float.NaN
-            )
-        )
-    }
-
-    /** Положительная бесконечность по X отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withPositiveInfiniteOffsetX_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                offsetX = Float.POSITIVE_INFINITY
-            )
-        )
-    }
-
-    /** Бесконечное смещение по Y отклоняется. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withInfiniteOffsetYPositive_throws() {
-        Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Тест"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            background = PatternBackground(
-                offsetY = Float.POSITIVE_INFINITY
-            )
-        )
-    }
-
-    /** Два ряда с одним id отклоняются. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withDuplicateRowId_throws() {
-        basePattern(
-            rows = listOf(
-                PatternRow(PatternRowId.create(1L), RowNumber.create(1)),
-                PatternRow(PatternRowId.create(1L), RowNumber.create(2))
-            )
-        )
-    }
-
-    /** Два раппорта с одним кодом отклоняются. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withDuplicateRepeatCode_throws() {
-        basePattern(
-            repeats = listOf(
-                PatternRepeat("A", StitchCount.create(10), RowCount.create(1)),
-                PatternRepeat("A", StitchCount.create(20), RowCount.create(2))
-            )
-        )
-    }
-
-    /** Ряд находится по id. */
+    /** Фон: масштаб положителен, числа конечны. */
     @Test
-    fun findRowById_returnsRow_whenPresent() {
-        val row1 = PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(1))
-        val row2 = PatternRow(id = PatternRowId.create(11L), rowNumber = RowNumber.create(2))
-        val pattern = Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Схема"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            content = PatternContent(
-                rows = listOf(row1, row2)
-            )
-        )
-        assertEquals(row2, pattern.content.findRowById(PatternRowId.create(11L)))
+    fun brokenBackgroundIsRejected() {
+        listOf(0f, Float.NaN, Float.POSITIVE_INFINITY).forEach {
+            assertThrows("scale=$it", IllegalArgumentException::class.java) { PatternBackground(scale = it) }
+        }
+        listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY).forEach {
+            assertThrows("offsetX=$it", IllegalArgumentException::class.java) { PatternBackground(offsetX = it) }
+            assertThrows("offsetY=$it", IllegalArgumentException::class.java) { PatternBackground(offsetY = it) }
+        }
     }
 
-    /** Для неизвестного id ряда возвращается null. */
+    /** Символ легенды ищется по коду. */
     @Test
-    fun findRowById_returnsNull_whenAbsent() {
-        val pattern = Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Схема"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            )
-        )
-        assertNull(pattern.content.findRowById(PatternRowId.create(99L)))
-    }
-
-    /** Символ находится по коду. */
-    @Test
-    fun findSymbolByCode_returnsSymbol_whenPresent() {
+    fun symbolIsFoundByCode() {
         val symbol = Symbol(
-            code = "K",
-            displayName = "Лицевая",
-            textGlyph = "V",
-            category = SymbolCategory.STANDARD,
-            defaultColumnSpan = Span.ONE
+            code = "K", displayName = "Лицевая", textGlyph = "V",
+            category = SymbolCategory.STANDARD, defaultColumnSpan = Span.ONE
         )
-        val pattern = Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Схема"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            ),
-            content = PatternContent(
-                legend = setOf(symbol)
-            )
-        )
-        assertEquals(symbol, pattern.content.findSymbolByCode("K"))
-    }
+        val content = PatternContent(legend = setOf(symbol))
 
-    /** Для неизвестного кода символа возвращается null. */
-    @Test
-    fun findSymbolByCode_returnsNull_whenAbsent() {
-        val pattern = Pattern(
-            id = PatternId.create(1L),
-            name = PatternName.create("Схема"),
-            reading = PatternReading(
-                technique = Technique.KNITTING,
-                direction = PatternDirection.LTR,
-                isReversible = false
-            )
-        )
-        assertNull(pattern.content.findSymbolByCode("X"))
+        assertEquals(symbol, content.findSymbolByCode("K"))
+        assertNull(content.findSymbolByCode("X"))
     }
 }

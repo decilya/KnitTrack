@@ -2,46 +2,18 @@ package com.knittrack.app.domain.entity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * Тесты для [RowNumber] (1-based).
- */
+/** Правила [RowNumber]: ряды считаются с единицы. */
 class RowNumberTest {
 
-    /** Номер 1 допустим. */
+    /** Ноль и отрицательные номера недопустимы. */
     @Test
-    fun create_withOne_returnsOne() {
+    fun numberStartsFromOne() {
         assertEquals(1, RowNumber.create(1).value)
-    }
-
-    /** Положительное значение сохраняется. */
-    @Test
-    fun create_withPositive_returnsValue() {
-        assertEquals(10, RowNumber.create(10).value)
-    }
-
-    /** Ноль бросает исключение. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withZero_throws() {
-        RowNumber.create(0)
-    }
-
-    /** Отрицательный номер бросает исключение. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withNegative_throws() {
-        RowNumber.create(-1)
-    }
-
-    /** Для нуля возвращается null. */
-    @Test
-    fun createOrNull_withZero_returnsNull() {
+        listOf(0, -1).forEach { assertThrows(IllegalArgumentException::class.java) { RowNumber.create(it) } }
         assertNull(RowNumber.createOrNull(0))
-    }
-
-    /** Нулевой номер ряда заменяется единицей. */
-    @Test
-    fun createOrDefault_withZero_returnsOne() {
         assertEquals(RowNumber.ONE, RowNumber.createOrDefault(0))
     }
 }

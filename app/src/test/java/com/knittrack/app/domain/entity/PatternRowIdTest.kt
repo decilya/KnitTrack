@@ -2,52 +2,25 @@ package com.knittrack.app.domain.entity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * Тесты для [PatternRowId].
- */
+/** Правила [PatternRowId]: ноль — маркер ещё не сохранённой записи. */
 class PatternRowIdTest {
 
-    /** Положительное значение сохраняется. */
+    /** Идентификатор сохранённой записи положителен. */
     @Test
-    fun create_withPositive_returnsValue() {
+    fun createRequiresPositiveValue() {
         assertEquals(42L, PatternRowId.create(42L).value)
+        listOf(0L, -1L).forEach { assertThrows(IllegalArgumentException::class.java) { PatternRowId.create(it) } }
     }
 
-    /** Ноль бросает исключение. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withZero_throws() {
-        PatternRowId.create(0L)
-    }
-
-    /** Отрицательный идентификатор бросает исключение. */
-    @Test(expected = IllegalArgumentException::class)
-    fun create_withNegative_throws() {
-        PatternRowId.create(-1L)
-    }
-
-    /** Константа ZERO хранит ноль. */
+    /** Разбор хранимого значения: ноль допустим, отрицательное — повреждённые данные. */
     @Test
-    fun zero_isValidZero() {
-        assertEquals(0L, PatternRowId.ZERO.value)
-    }
-
-    /** Ноль допустим: так обозначен ещё не сохранённый объект. */
-    @Test
-    fun createOrNull_withZero_returnsZero() {
+    fun storedValueIsParsedSafely() {
         assertEquals(PatternRowId.ZERO, PatternRowId.createOrNull(0L))
-    }
-
-    /** Для отрицательного идентификатора возвращается null. */
-    @Test
-    fun createOrNull_withNegative_returnsNull() {
+        assertEquals(7L, PatternRowId.createOrNull(7L)?.value)
         assertNull(PatternRowId.createOrNull(-1L))
-    }
-
-    /** Отрицательный идентификатор заменяется нулевым. */
-    @Test
-    fun createOrDefault_withNegative_returnsZero() {
         assertEquals(PatternRowId.ZERO, PatternRowId.createOrDefault(-1L))
     }
 }
