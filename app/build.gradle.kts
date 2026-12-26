@@ -48,6 +48,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // Классы тестов независимы: у каждого своя база и свой TimeProvider.
+            all { it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1) }
         }
     }
 }
