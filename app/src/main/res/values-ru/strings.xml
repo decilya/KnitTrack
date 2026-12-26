@@ -169,7 +169,9 @@
     <string name="export_success">Файл сохранён</string>
     <string name="export_failed">Ошибка экспорта</string>
     <string name="export_open_failed">Не удалось открыть файл</string>
-    <string name="reorder_action">Переместить</string>
+    <string name="pattern_editor_move_row">Перенести ряд %1$d</string>
+    <string name="pattern_editor_move_row_up">Выше</string>
+    <string name="pattern_editor_move_row_down">Ниже</string>
     <string name="decrease_stitch">Убавить петлю</string>
     <string name="increase_stitch">Добавить петлю</string>
     <string name="technique_knitting">Вязание спицами</string>

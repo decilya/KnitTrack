@@ -13,7 +13,6 @@ import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.service.CreatePatternParams
 import com.knittrack.app.domain.service.DeleteOperationParams
 import com.knittrack.app.domain.service.DeletePatternRowParams
-import com.knittrack.app.domain.service.UpdatePatternRowNumberParams
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -69,7 +68,7 @@ class PatternEditorViewModel @Inject constructor(
     private val _effect = Channel<PatternEditorContract.Effect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
-    private val historyEditor = OperationHistoryEditor(operationUseCases)
+    private val historyCommands = EditHistoryCommands(operationUseCases, rowUseCases)
 
     /** Job активной загрузки — отменяется при повторном loadPattern. */
     private var loadJob: Job? = null
@@ -165,7 +164,7 @@ class PatternEditorViewModel @Inject constructor(
      * Вынесено из [onIntent] ради detekt LongMethod (30/30 = предел).
      */
     private fun selectPattern(patternId: PatternId) {
-        _state.update { it.copy(data = it.data.copy(history = OperationHistory())) }
+        _state.update { it.copy(data = it.data.copy(history = EditHistory())) }
         loadPattern(patternId)
     }
 
@@ -253,7 +252,7 @@ class PatternEditorViewModel @Inject constructor(
 
     private fun createPattern(params: CreatePatternParams) {
         executeWithSaving("Failed to create pattern", { patternUseCases.createPattern(params) }) { id ->
-            _state.update { it.copy(data = it.data.copy(history = OperationHistory())) }
+            _state.update { it.copy(data = it.data.copy(history = EditHistory())) }
             loadPattern(id)
         }
     }
@@ -271,15 +270,15 @@ class PatternEditorViewModel @Inject constructor(
     private fun addOperation(intent: PatternEditorContract.Intent.AddOperation) {
         val context = resolveAddContext(_state.value, intent)
             ?: return showError(R.string.pattern_editor_add_error)
-        runHistory(historyEditor.add(context))
+        runHistory(historyCommands.add(context))
     }
 
     private fun changeHistory(intent: PatternEditorContract.Intent) {
         val data = _state.value.data
         val action = if (intent == PatternEditorContract.Intent.RedoOperation) {
-            historyEditor.redo(data)
+            historyCommands.redo(data)
         } else {
-            historyEditor.undo(data)
+            historyCommands.undo(data)
         }
         action?.let(::runHistory)
     }
@@ -292,7 +291,7 @@ class PatternEditorViewModel @Inject constructor(
         }
     }
 
-    private fun updateHistory(change: (OperationHistory) -> OperationHistory) {
+    private fun updateHistory(change: (EditHistory) -> EditHistory) {
         _state.update { it.copy(data = it.data.copy(history = change(it.data.history))) }
     }
 
@@ -317,11 +316,12 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private fun updateRowNumber(intent: PatternEditorContract.Intent.UpdateRowNumber) {
-        val patternId = _state.value.data.currentPatternId ?: return
-        val params = UpdatePatternRowNumberParams(patternId, intent.rowId, intent.newRowNumber)
-        executeWithSaving("Failed to update row number", { rowUseCases.updatePatternRowNumber(params) }) {
-            _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
-            loadPattern(patternId)
+        val pattern = _state.value.data.pattern
+        val from = pattern?.content?.findRowById(intent.rowId)?.rowNumber
+        _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
+        if (pattern != null && from != null && from != intent.newRowNumber) {
+            val move = EditorChange.RowMoved(intent.rowId, from, intent.newRowNumber)
+            runHistory(historyCommands.move(pattern.id, move))
         }
     }
 

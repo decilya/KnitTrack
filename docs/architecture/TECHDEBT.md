@@ -400,7 +400,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 - [x] **P2 (CTO):** Нет Crashlytics / remote-сбора крэшей. **(Закрыто 15.11.2026: подключен Firebase Crashlytics, BoM 33.7.0)**
 - [ ] **P2 (CTO):** Нет benchmark-тестов (производительность JOIN на Canvas не измерена).
 - [ ] **P2 (SMM):** Нет скриншотов и описания для Google Play.
-- [ ] **P2 (PM):** Нет Acceptance Criteria для D&D-reorder рядов.
+- [x] **P2 (PM):** Нет Acceptance Criteria для D&D-reorder рядов. **Закрыто 26.12.2026:** критерии в HANDOVER §3.1, перенос отменяется и доступен из TalkBack.
 - [ ] **P3 (PM):** Нет метрик успеха (DAU/MAU, Retention).
 
 ### QA

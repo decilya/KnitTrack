@@ -109,7 +109,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         ))
         advanceUntilIdle()
 
-        assertEquals(listOf(operation(0)), vm.state.value.data.history.done)
+        assertEquals(listOf(EditorChange.OperationAdded(operation(0))), vm.state.value.data.history.done)
     }
 
     /**
@@ -134,7 +134,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
             advanceUntilIdle()
         }
 
-        val stack = vm.state.value.data.history.done
+        val stack = vm.state.value.data.history.done.filterIsInstance<EditorChange.OperationAdded>().map { it.operation }
         assertEquals(25, stack.size)
         assertEquals(1, stack.first().columnStart.value)
         assertEquals(25, stack.last().columnStart.value)
@@ -189,7 +189,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
 
         val effect = effectDeferred.await()
-        assertEquals(listOf(operation(0)), vm.state.value.data.history.done)
+        assertEquals(listOf(EditorChange.OperationAdded(operation(0))), vm.state.value.data.history.done)
         assertTrue(effect is PatternEditorContract.Effect.ShowError)
         assertEquals(
             ErrorMapper.map(ErrorCode.PROJECT_NOT_FOUND),
@@ -321,6 +321,10 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
 
         assertNull(vm.state.value.ui.editingRow)
+        assertEquals(
+            listOf(EditorChange.RowMoved(PatternRowId.create(10L), from = RowNumber.create(1), to = RowNumber.create(2))),
+            vm.state.value.data.history.done
+        )
     }
 
     /**

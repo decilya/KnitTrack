@@ -31,7 +31,7 @@ class PatternEditorViewModelRedoTest : PatternEditorViewModelTestBase() {
         vm.onIntent(PatternEditorContract.Intent.RedoOperation)
         advanceUntilIdle()
 
-        assertEquals(OperationHistory(done = listOf(operation(0))), vm.state.value.data.history)
+        assertEquals(EditHistory(done = listOf(EditorChange.OperationAdded(operation(0)))), vm.state.value.data.history)
         coVerify(exactly = 2) { addPatternOperationUseCase(any()) }
     }
 }

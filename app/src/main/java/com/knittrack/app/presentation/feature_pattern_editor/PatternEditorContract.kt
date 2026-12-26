@@ -51,7 +51,7 @@ object PatternEditorContract {
         val isLoading: Boolean = false,
         val isSaving: Boolean = false,
         @StringRes val errorRes: Int? = null,
-        val history: OperationHistory = OperationHistory()
+        val history: EditHistory = EditHistory()
     )
 
     /**
