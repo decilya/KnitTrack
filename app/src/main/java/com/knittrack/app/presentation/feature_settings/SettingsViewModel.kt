@@ -62,13 +62,16 @@ class SettingsViewModel @Inject constructor(
                 settingsRepository.themeModeFlow,
                 settingsRepository.hapticsEnabledFlow,
                 localeService.getCurrentLanguageFlow(),
-                settingsRepository.legendAddButtonVisibleFlow
-            ) { theme, haptics, language, legendAdd -> SettingsSnapshot(theme, haptics, language, legendAdd) }
+                settingsRepository.legendAddButtonVisibleFlow,
+                settingsRepository.keepScreenOnFlow,
+                ::SettingsSnapshot
+            )
                 .collect { snapshot ->
                     _state.update {
                         it.copy(
                             themeMode = snapshot.theme,
                             hapticsEnabled = snapshot.hapticsEnabled,
+                            keepScreenOn = snapshot.keepScreenOn,
                             currentLanguage = snapshot.language,
                             legendAddButtonVisible = snapshot.legendAddButtonVisible,
                             isLoading = false
@@ -86,6 +89,9 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsContract.Action.ToggleHaptics ->
                 persist("haptics") { settingsRepository.setHapticsEnabled(action.enabled) }
+
+            is SettingsContract.Action.ToggleKeepScreenOn ->
+                persist("keep screen on") { settingsRepository.setKeepScreenOn(action.enabled) }
 
             is SettingsContract.Action.ToggleLegendAddButton ->
                 persist("legend add button") { settingsRepository.setLegendAddButtonVisible(action.enabled) }
@@ -181,6 +187,7 @@ class SettingsViewModel @Inject constructor(
         val theme: ThemeMode,
         val hapticsEnabled: Boolean,
         val language: String,
-        val legendAddButtonVisible: Boolean
+        val legendAddButtonVisible: Boolean,
+        val keepScreenOn: Boolean
     )
 }

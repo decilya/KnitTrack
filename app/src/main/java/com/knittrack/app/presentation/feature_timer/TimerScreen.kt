@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,8 +28,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,8 +73,23 @@ fun TimerScreen(
         onPauseOrDispose { }
     }
 
+    val chart = state.chart?.takeIf { it.content.rows.isNotEmpty() }
+    var isChartExpanded by rememberSaveable { mutableStateOf(false) }
+    val screen = if (state.keepScreenOn) Modifier.keepScreenOn() else Modifier
+    if (chart != null && isChartExpanded) {
+        Box(screen) { ExpandedChart(chart, state, viewModel::onIntent, onCollapse = { isChartExpanded = false }) }
+        return
+    }
     Scaffold(
-        topBar = { TimerTopBar(state, onNavigateToProjects, onNavigateToPatternEditor) }
+        modifier = screen,
+        topBar = {
+            TimerTopBar(
+                state = state,
+                onNavigateBack = onNavigateToProjects,
+                onNavigateToPatternEditor = onNavigateToPatternEditor,
+                onExpandChart = if (chart != null) ({ isChartExpanded = true }) else null
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
@@ -77,7 +98,7 @@ fun TimerScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.projects.isEmpty()) NoProjects(onNavigateToProjects)
-            state.chart?.takeIf { it.content.rows.isNotEmpty() }?.let { ProjectChart(it, state.currentRow) }
+            chart?.let { ProjectChart(it, state.currentRow) }
             RowCounter(state, viewModel::onIntent)
             Text(text = formatElapsedTime(state.elapsedTime), style = MaterialTheme.typography.displaySmall)
             SessionControls(
@@ -112,13 +133,14 @@ private fun TimerEffects(effects: Flow<TimerContract.Effect>, onNavigateToProjec
     }
 }
 
-/** Название проекта, «назад» и переход к правке схемы. */
+/** Название проекта, «назад», схема на весь экран и её правка. [onExpandChart] равен null, если схемы нет. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimerTopBar(
     state: TimerContract.State,
     onNavigateBack: () -> Unit,
-    onNavigateToPatternEditor: (Long) -> Unit
+    onNavigateToPatternEditor: (Long) -> Unit,
+    onExpandChart: (() -> Unit)?
 ) {
     TopAppBar(
         title = {
@@ -134,6 +156,11 @@ private fun TimerTopBar(
             }
         },
         actions = {
+            if (onExpandChart != null) {
+                IconButton(onClick = onExpandChart) {
+                    Icon(Icons.Default.Fullscreen, stringResource(R.string.chart_expand))
+                }
+            }
             state.project?.progress?.patternId?.let { patternId ->
                 IconButton(onClick = { onNavigateToPatternEditor(patternId.value) }) {
                     Icon(Icons.Default.Edit, stringResource(R.string.pattern_editor_open))

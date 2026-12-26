@@ -31,11 +31,7 @@ import com.knittrack.app.R
  */
 @Composable
 internal fun RowCounter(state: TimerContract.State, onIntent: (TimerContract.Intent) -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val count = { intent: TimerContract.Intent ->
-        if (state.hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        onIntent(intent)
-    }
+    val count = countAction(state.hapticsEnabled, onIntent)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -64,6 +60,19 @@ internal fun RowCounter(state: TimerContract.State, onIntent: (TimerContract.Int
                 onIncrement = { count(TimerContract.Intent.IncrementStitch) }
             )
         }
+    }
+}
+
+/** Действие прибавки: с коротким откликом, если он включён. */
+@Composable
+internal fun countAction(
+    hapticsEnabled: Boolean,
+    onIntent: (TimerContract.Intent) -> Unit
+): (TimerContract.Intent) -> Unit {
+    val haptic = LocalHapticFeedback.current
+    return { intent ->
+        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onIntent(intent)
     }
 }
 

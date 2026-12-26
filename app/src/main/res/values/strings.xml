@@ -73,6 +73,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_counter">Counter</string>
     <string name="settings_haptics">Vibrate on each count</string>
+    <string name="settings_keep_screen_on">Keep the screen on while counting</string>
     <string name="settings_data">Data</string>
     <string name="settings_export_data">Export data</string>
     <string name="settings_import_data">Import data</string>
@@ -239,4 +240,6 @@
     <string name="pattern_delete_title">Delete pattern “%1$s”?</string>
     <string name="pattern_delete_text">Projects that use it stay, and their rows do not change. This cannot be undone.</string>
     <string name="action_delete">Delete</string>
+    <string name="chart_expand">Chart in full screen</string>
+    <string name="chart_collapse">Back to the counter</string>
 </resources>

@@ -45,6 +45,12 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setThemeMode(mode: ThemeMode): Result<Unit> =
         dataStore.editSafely("setThemeMode") { it[SettingsKeys.THEME_MODE] = mode.name }
 
+    override val keepScreenOnFlow: Flow<Boolean> = dataStore.safeData
+        .map { it[SettingsKeys.KEEP_SCREEN_ON] ?: true }
+
+    override suspend fun setKeepScreenOn(enabled: Boolean): Result<Unit> =
+        dataStore.editSafely("setKeepScreenOn") { it[SettingsKeys.KEEP_SCREEN_ON] = enabled }
+
     override suspend fun setHapticsEnabled(enabled: Boolean): Result<Unit> =
         dataStore.editSafely("setHapticsEnabled") { it[SettingsKeys.HAPTICS_ENABLED] = enabled }
 

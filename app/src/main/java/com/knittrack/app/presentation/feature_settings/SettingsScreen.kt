@@ -166,16 +166,11 @@ fun SettingsScreen(
 
                 // --- Секция: Счётчик ---
                 SettingsSection(title = stringResource(R.string.settings_counter)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(stringResource(R.string.settings_haptics), Modifier.weight(1f).padding(end = 16.dp))
-                        Switch(
-                            checked = state.hapticsEnabled,
-                            onCheckedChange = { viewModel.onAction(SettingsContract.Action.ToggleHaptics(it)) }
-                        )
+                    SwitchRow(R.string.settings_haptics, state.hapticsEnabled) {
+                        viewModel.onAction(SettingsContract.Action.ToggleHaptics(it))
+                    }
+                    SwitchRow(R.string.settings_keep_screen_on, state.keepScreenOn) {
+                        viewModel.onAction(SettingsContract.Action.ToggleKeepScreenOn(it))
                     }
                 }
 
@@ -183,16 +178,8 @@ fun SettingsScreen(
 
                 // --- Секция: Редактор схем ---
                 SettingsSection(title = stringResource(R.string.settings_pattern_editor)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(stringResource(R.string.settings_legend_add_button), Modifier.weight(1f).padding(end = 16.dp))
-                        Switch(
-                            checked = state.legendAddButtonVisible,
-                            onCheckedChange = { viewModel.onAction(SettingsContract.Action.ToggleLegendAddButton(it)) }
-                        )
+                    SwitchRow(R.string.settings_legend_add_button, state.legendAddButtonVisible) {
+                        viewModel.onAction(SettingsContract.Action.ToggleLegendAddButton(it))
                     }
                 }
 
@@ -292,3 +279,11 @@ private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.DARK -> R.string.settings_theme_dark
 }
 
+/** Настройка с переключателем; длинная подпись переносится и не сдвигает его за край. */
+@Composable
+private fun SwitchRow(@StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), Modifier.weight(1f).padding(end = 16.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}

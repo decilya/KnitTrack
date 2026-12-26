@@ -54,13 +54,14 @@ class BackupPreferencesRoundTripTest {
         db.close()
     }
 
-    /** Тема, вибрация, легенда и язык переезжают; состояние устройства — нет. */
+    /** Тема, вибрация, экран, легенда и язык переезжают; состояние устройства — нет. */
     @Test
     fun userPreferencesAreRestored_deviceStateIsNot() = runTest(dispatcher) {
         val source = Device("source", this)
         val dest = Device("dest", this)
         source.settings.setThemeMode(ThemeMode.DARK)
         source.settings.setHapticsEnabled(false)
+        source.settings.setKeepScreenOn(false)
         source.settings.setLegendAddButtonVisible(false)
         source.locale.setLanguage("ru")
         source.settings.setEditTutorialShown(true)
@@ -70,6 +71,7 @@ class BackupPreferencesRoundTripTest {
 
         assertEquals(ThemeMode.DARK, dest.settings.themeModeFlow.first())
         assertFalse(dest.settings.hapticsEnabledFlow.first())
+        assertFalse(dest.settings.keepScreenOnFlow.first())
         assertFalse(dest.settings.legendAddButtonVisibleFlow.first())
         assertEquals("ru", dest.locale.getCurrentLanguageFlow().first())
         assertFalse(dest.settings.editTutorialShownFlow.first())

@@ -38,7 +38,9 @@ object TimerContract {
         /** Привязанная схема; `null` — её нет или она ещё загружается. */
         val chart: Pattern? = null,
         /** Вибрировать ли на прибавлении счётчиков. */
-        val hapticsEnabled: Boolean = true
+        val hapticsEnabled: Boolean = true,
+        /** Не гасить экран, пока открыт счётчик. */
+        val keepScreenOn: Boolean = true
     ) {
         /** Есть что сохранять: набрано время или ряды. */
         val hasSession: Boolean get() = elapsedTime > 0L || rowCount > 0

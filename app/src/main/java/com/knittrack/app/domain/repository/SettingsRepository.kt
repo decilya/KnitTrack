@@ -32,6 +32,12 @@ interface SettingsRepository {
     /** Включает или выключает вибрацию счётчика. */
     suspend fun setHapticsEnabled(enabled: Boolean): Result<Unit>
 
+    /** Не гаснет ли экран, пока открыт счётчик. */
+    val keepScreenOnFlow: Flow<Boolean>
+
+    /** Включает или выключает негаснущий экран на счётчике. */
+    suspend fun setKeepScreenOn(enabled: Boolean): Result<Unit>
+
     /** Реактивный поток флага видимости кнопки «Добавить» в легенде. */
     val legendAddButtonVisibleFlow: Flow<Boolean>
 

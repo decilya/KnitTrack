@@ -69,6 +69,7 @@
     <string name="settings_theme_dark">Тёмная</string>
     <string name="settings_counter">Счётчик</string>
     <string name="settings_haptics">Вибрация при прибавлении</string>
+    <string name="settings_keep_screen_on">Не гасить экран на счётчике</string>
     <string name="settings_data">Данные</string>
     <string name="settings_export_data">Экспорт данных</string>
     <string name="settings_import_data">Импорт данных</string>
@@ -242,4 +243,6 @@
     <string name="pattern_delete_title">Удалить схему «%1$s»?</string>
     <string name="pattern_delete_text">Проекты с этой схемой останутся, их ряды не изменятся. Удаление нельзя отменить.</string>
     <string name="action_delete">Удалить</string>
+    <string name="chart_expand">Схема на весь экран</string>
+    <string name="chart_collapse">Вернуться к счётчику</string>
 </resources>

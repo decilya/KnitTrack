@@ -100,6 +100,9 @@ class TimerViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.hapticsEnabledFlow.collect { enabled -> _state.update { it.copy(hapticsEnabled = enabled) } }
         }
+        viewModelScope.launch {
+            settingsRepository.keepScreenOnFlow.collect { enabled -> _state.update { it.copy(keepScreenOn = enabled) } }
+        }
         viewModelScope.launch { resumeSession() }
     }
 

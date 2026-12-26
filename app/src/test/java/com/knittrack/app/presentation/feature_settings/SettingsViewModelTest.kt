@@ -77,6 +77,7 @@ class SettingsViewModelTest {
         every { settingsRepository.themeModeFlow } returns flowOf(ThemeMode.SYSTEM)
         every { settingsRepository.legendAddButtonVisibleFlow } returns flowOf(true)
         every { settingsRepository.hapticsEnabledFlow } returns flowOf(true)
+        every { settingsRepository.keepScreenOnFlow } returns flowOf(true)
         every { localeService.supportedLanguages } returns emptyList()
         every { localeService.getCurrentLanguageFlow() } returns flowOf("ru")
 

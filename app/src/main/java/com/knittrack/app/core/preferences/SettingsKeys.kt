@@ -12,6 +12,9 @@ object SettingsKeys {
     /** Вибрация на прибавлении счётчика, по умолчанию включена. */
     val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
 
+    /** Не гасить экран на счётчике, по умолчанию включено. */
+    val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+
     /** Видимость кнопки «Добавить» в LegendEditorSheet. */
     val LEGEND_ADD_BUTTON_VISIBLE = booleanPreferencesKey("legend_add_button_visible")
 
