@@ -8,7 +8,7 @@ import com.knittrack.app.domain.entity.SessionId
 /**
  * Контракт репозитория для работы с сессиями вязания.
  *
- * P1-D: на границе репозитория — VO ([SessionId], [ProjectId]).
+ * На границе репозитория — VO ([SessionId], [ProjectId]).
  * Реализация [SessionRepositoryImpl] разворачивает их в примитивы для DAO.
  */
 interface SessionRepository {

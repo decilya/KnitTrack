@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Контракт репозитория для работы с проектами.
  *
- * P1-E: на границе репозитория — VO [ProjectId].
+ * На границе репозитория — VO [ProjectId].
  * Реализация [ProjectRepositoryImpl] разворачивает его в примитив для DAO.
  */
 interface ProjectRepository {
