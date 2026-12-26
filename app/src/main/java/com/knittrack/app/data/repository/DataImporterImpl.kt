@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import android.database.SQLException
+import com.google.gson.stream.MalformedJsonException
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
@@ -27,28 +29,23 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import javax.inject.Inject
-
-/**
- * Реализация [DataImporter].
- *
- * Оркестрирует транзакцию и маппинг DTO -> Domain, делегируя парсинг JSON
- * и работу с БД в [BackupJsonParser] и [BackupRepository].
- */
 
 /** Техническое исключение для отката транзакции при ошибке импорта. */
 private class ImportRollbackException(val error: AppError) : Exception()
 
 /**
- * Реализация [DataImporter], выполняющая импорт через [BackupJsonParser].
+ * Реализация [DataImporter]: файл читает [BackupJsonParser], в базу пишет [BackupRepository].
+ * Импорт — одна транзакция: при любой ошибке в базе не остаётся ничего.
  */
 class DataImporterImpl @Inject constructor(
     private val backupRepository: BackupRepository,
     private val parser: BackupJsonParser,
     private val preferences: BackupPreferences,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : DataImporter {
 
     override suspend fun importFrom(inputStream: InputStream): Result<Unit> =
@@ -57,30 +54,36 @@ class DataImporterImpl @Inject constructor(
                 val visitor = RemappingImportVisitor(backupRepository)
                 backupRepository.withTransaction {
                     parser.parse(inputStream, visitor)
+                    visitor.requireBackup()
                     backupRepository.recomputeProjectTotals()
                 }
                 visitor.settings?.let { preferences.apply(it) }
                 Result.Success(Unit)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
-                Timber.e(e, "importFrom failed: I/O error")
-                Result.Error(AppError.IoError(e))
-            } catch (e: IllegalStateException) {
-                Timber.e(e, "importFrom failed: malformed JSON")
-                Result.Error(AppError.IoError(e))
-            } catch (e: ImportRowConflictException) {
-                Timber.e(e, "importFrom failed: row position conflict")
-                Result.Error(AppError.ValidationError(ErrorCode.IMPORT_ROW_CONFLICT))
-            } catch (e: ImportRollbackException) {
-                Timber.e("importFrom failed: invalid data in backup")
-                Result.Error(e.error)
             } catch (e: Exception) {
                 Timber.e(e, "importFrom failed")
-                Result.Error(AppError.DatabaseError(e))
+                Result.Error(e.toImportError())
             }
         }
+
+    /**
+     * Сбои устройства и базы отделены от испорченного файла. Всё остальное брошено при разборе
+     * содержимого: Gson, проверки Value Objects, `null` вместо обязательного поля.
+     */
+    private fun Exception.toImportError(): AppError = when (this) {
+        is ImportRollbackException -> error
+        is ImportRowConflictException -> AppError.ValidationError(ErrorCode.IMPORT_ROW_CONFLICT)
+        is SQLException -> AppError.DatabaseError(this)
+        is IOException -> if (isBrokenJson()) invalidBackup() else AppError.IoError(this)
+        else -> invalidBackup()
+    }
+
+    /** Обрыв файла и неверный синтаксис Gson тоже сообщает через [IOException]. */
+    private fun IOException.isBrokenJson(): Boolean = this is MalformedJsonException || this is EOFException
 }
+
+private fun invalidBackup() = AppError.ValidationError(ErrorCode.INVALID_BACKUP_OPERATIONS)
 
 /**
  * Visitor импорта, переписывающий ссылки на схемы и ряды при коллизии id.
@@ -118,6 +121,11 @@ private class RemappingImportVisitor(
                 ExportDataDto.CURRENT_VERSION
             )
         }
+    }
+
+    /** Версию пишет каждый экспорт: без неё это чужой JSON, а не пустой бэкап. */
+    fun requireBackup() {
+        if (currentVersion.isEmpty()) throw ImportRollbackException(invalidBackup())
     }
 
     override suspend fun onSettings(settings: SettingsDto) {
@@ -179,5 +187,5 @@ private class RemappingImportVisitor(
     /** Без проекта в бэкапе сессия попала бы к постороннему локальному проекту с тем же id. */
     private fun localProjectId(session: SessionDto): Long =
         projectIdMap[session.projectId]
-            ?: throw ImportRollbackException(AppError.ValidationError(ErrorCode.INVALID_BACKUP_OPERATIONS))
+            ?: throw ImportRollbackException(invalidBackup())
 }

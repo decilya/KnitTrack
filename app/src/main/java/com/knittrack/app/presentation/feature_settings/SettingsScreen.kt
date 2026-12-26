@@ -60,96 +60,31 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Ссылки на активные потоки — для гарантированного закрытия.
-    var activeOutputStream by remember { mutableStateOf<OutputStream?>(null) }
-    var activeInputStream by remember { mutableStateOf<InputStream?>(null) }
-
-    /**
-     * Гарантирует закрытие потоков при уходе с экрана (навигация назад, смена конфигурации).
-     *
-     * Без этого возможна утечка файловых дескрипторов, если пользователь покинет
-     * экран во время активной операции экспорта или импорта.
-     * 
-     * ВАЖНО: close() обёрнут в runCatching, так как IOException в onDispose
-     * может привести к крашу приложения при разрыве композиции.
-     */
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching { activeOutputStream?.close() }
-                .onFailure { Timber.e(it, "Failed to close output stream on dispose") }
-            runCatching { activeInputStream?.close() }
-                .onFailure { Timber.e(it, "Failed to close input stream on dispose") }
-        }
-    }
-
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
-        uri?.let {
-            scope.launch {
-                val outputStream = openOutputStreamSafe(context, it)
-                if (outputStream != null) {
-                    activeOutputStream = outputStream
-                    viewModel.onAction(SettingsContract.Action.RequestExport(outputStream))
-                } else {
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_export_error))
-                }
-            }
+        if (uri != null) {
+            openOutputStreamSafe(context, uri)
+                ?.let { viewModel.onAction(SettingsContract.Action.RequestExport(it)) }
+                ?: scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_export_error)) }
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            scope.launch {
-                val inputStream = openInputStreamSafe(context, it)
-                if (inputStream != null) {
-                    activeInputStream = inputStream
-                    viewModel.onAction(SettingsContract.Action.ImportData(inputStream))
-                } else {
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_import_error))
-                }
-            }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            openInputStreamSafe(context, uri)
+                ?.let { viewModel.onAction(SettingsContract.Action.ImportData(it)) }
+                ?: scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_import_error)) }
         }
     }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                SettingsContract.Effect.ExportSuccess -> {
-                    activeOutputStream?.close()
-                    activeOutputStream = null
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_export_success))
-                }
-                SettingsContract.Effect.ExportError -> {
-                    activeOutputStream?.close()
-                    activeOutputStream = null
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_export_error))
-                }
-                SettingsContract.Effect.ImportSuccess -> {
-                    activeInputStream?.close()
-                    activeInputStream = null
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_import_success))
-                }
-                SettingsContract.Effect.ImportError -> {
-                    activeInputStream?.close()
-                    activeInputStream = null
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_import_error))
-                }
-                SettingsContract.Effect.ImportConflict -> {
-                    activeInputStream?.close()
-                    activeInputStream = null
-                    snackbarHostState.showSnackbar(context.getString(R.string.error_import_row_conflict))
-                }
-                SettingsContract.Effect.RecreateActivity -> {
-                    // Перезапуск Activity для применения нового языка (ресурсы + LayoutDirection)
-                    (context as? ComponentActivity)?.recreate()
-                }
-                SettingsContract.Effect.ShowError -> {
-                    // Не сохранилась любая из настроек.
-                    snackbarHostState.showSnackbar(context.getString(R.string.settings_error_generic))
-                }
+                is SettingsContract.Effect.ShowMessage ->
+                    snackbarHostState.showSnackbar(context.getString(effect.messageRes))
+                // Новый язык применяется к ресурсам только при пересоздании Activity.
+                SettingsContract.Effect.RecreateActivity -> (context as? ComponentActivity)?.recreate()
             }
         }
     }

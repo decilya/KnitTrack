@@ -1,5 +1,8 @@
 package com.knittrack.app.presentation.feature_settings
 
+import com.knittrack.app.presentation.common.consume
+import androidx.annotation.StringRes
+import com.knittrack.app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.core.common.ErrorCode
@@ -104,7 +107,7 @@ class SettingsViewModel @Inject constructor(
             val result = write()
             if (result is Result.Error) {
                 Timber.e(result.error.cause, "Failed to save setting: %s", name)
-                _effect.send(SettingsContract.Effect.ShowError)
+                showMessage(R.string.settings_error_generic)
             }
         }
     }
@@ -119,7 +122,7 @@ class SettingsViewModel @Inject constructor(
                 is Result.Success -> _effect.send(SettingsContract.Effect.RecreateActivity)
                 is Result.Error -> {
                     Timber.e(r.error.cause, "Failed to change language to: %s", code)
-                    _effect.send(SettingsContract.Effect.ShowError)
+                    showMessage(R.string.settings_error_generic)
                 }
             }
         }
@@ -129,50 +132,45 @@ class SettingsViewModel @Inject constructor(
         if (_state.value.isExporting) return
         _state.update { it.copy(isExporting = true) }
         viewModelScope.launch {
-            try {
-                when (val result = exportDataService(outputStream)) {
-                    is Result.Success -> _effect.send(SettingsContract.Effect.ExportSuccess)
-                    is Result.Error -> {
-                        Timber.e(result.error.cause, "Export failed")
-                        _effect.send(SettingsContract.Effect.ExportError)
-                    }
+            val saved = outputStream.consume { exportDataService(it) }
+            _state.update { it.copy(isExporting = false) }
+            showMessage(
+                when (saved) {
+                    is Result.Success -> R.string.settings_export_success
+                    is Result.Error -> R.string.settings_export_error
                 }
-            } finally {
-                _state.update { it.copy(isExporting = false) }
-            }
+            )
         }
     }
-
-    /** Эффект ошибки импорта: конфликт позиций рядов показывается отдельным сообщением. */
-    private fun importErrorEffect(code: ErrorCode): SettingsContract.Effect =
-        if (code == ErrorCode.IMPORT_ROW_CONFLICT) {
-            SettingsContract.Effect.ImportConflict
-        } else {
-            SettingsContract.Effect.ImportError
-        }
 
     private fun importData(inputStream: InputStream) {
         if (_state.value.isImporting) return
         _state.update { it.copy(isImporting = true) }
         viewModelScope.launch {
-            try {
-                when (val result = importDataService(inputStream)) {
-                    is Result.Success -> announceImportSuccess()
-                    is Result.Error -> {
-                        Timber.e(result.error.cause, "Import failed")
-                        _effect.send(importErrorEffect(result.error.code))
-                    }
-                }
-            } finally {
-                _state.update { it.copy(isImporting = false) }
+            val imported = inputStream.consume { importDataService(it) }
+            _state.update { it.copy(isImporting = false) }
+            when (imported) {
+                is Result.Success -> announceImportSuccess()
+                is Result.Error -> showMessage(importErrorMessage(imported.error.code))
             }
         }
     }
 
+    /** Причины, которые пользователь может исправить, называются прямо. */
+    @StringRes
+    private fun importErrorMessage(code: ErrorCode): Int = when (code) {
+        ErrorCode.IMPORT_ROW_CONFLICT -> R.string.error_import_row_conflict
+        ErrorCode.INVALID_BACKUP_OPERATIONS -> R.string.error_invalid_backup
+        else -> R.string.settings_import_error
+    }
+
+    private suspend fun showMessage(@StringRes messageRes: Int) =
+        _effect.send(SettingsContract.Effect.ShowMessage(messageRes))
+
     /** Сообщает об успехе; если бэкап сменил язык, экран пересоздаётся. */
     private suspend fun announceImportSuccess() {
         val languageBefore = _state.value.currentLanguage
-        _effect.send(SettingsContract.Effect.ImportSuccess)
+        showMessage(R.string.settings_import_success)
         if (localeService.getCurrentLanguageFlow().first() != languageBefore) {
             _effect.send(SettingsContract.Effect.RecreateActivity)
         }

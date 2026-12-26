@@ -112,16 +112,12 @@ private val CELL_SIZE = 32.dp
 private val HEADER_WIDTH = 40.dp
 private const val MIN_SCALE = 0.5f
 private const val MAX_SCALE = 4f
+private const val MIN_COLUMNS = 10
 
-internal fun maxColumnsOf(pattern: Pattern): Int {
-    val occupied = pattern.content.rows.maxOfOrNull { row ->
-        row.operations.maxOfOrNull { operation ->
-            operation.columnStart.value + operation.effectiveColumnSpan.value
-        } ?: 0
-    } ?: 0
-    return occupied.coerceAtLeast(10)
-}
+/** Колонки холста: справа всегда есть куда добавить петлю. */
+internal fun maxColumnsOf(pattern: Pattern): Int = pattern.content.columnCount.coerceAtLeast(MIN_COLUMNS)
 
+/** Цвет из HEX или [fallback], если он не задан или записан неверно. */
 internal fun colorOrDefault(hex: String?, fallback: Color): Color =
     hex?.let { value ->
         try {

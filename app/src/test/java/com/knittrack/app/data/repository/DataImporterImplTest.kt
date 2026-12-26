@@ -16,6 +16,10 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Assert.assertEquals
+import java.io.InputStream
+import java.io.IOException
+import android.database.SQLException
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -78,20 +82,53 @@ class DataImporterImplTest {
         coVerify { backupRepository.saveSessionsBatch(match { it.size == 1 && it[0].rowCount == RowCount.create(10) }) }
     }
 
-    /** Повреждённый JSON даёт ошибку ввода-вывода. */
+    /** Не бэкап, оборванный файл и записи без обязательных полей — ошибка файла, а не базы или диска. */
     @Test
-    fun importFromReturnsIoErrorOnInvalidJSON() = runTest(UnconfinedTestDispatcher()) {
-        coEvery { backupRepository.withTransaction<Unit>(any()) } coAnswers {
-            val block = firstArg<suspend () -> Unit>()
-            block()
+    fun brokenFileIsReportedAsInvalidBackup() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { backupRepository.withTransaction<Unit>(any()) } coAnswers { firstArg<suspend () -> Unit>()() }
+        val brokenFiles = listOf(
+            "not a json",
+            "",
+            "{}",
+            """{"projects": []}""",
+            """{"version": "1.4", "projects": [""",
+            """{"version": "1.4", "projects": [{"id": "abc"}]}""",
+            """{"version": "1.4", "projects": [{"id": 1}]}""",
+            """{"version": "1.4", "patternRows": [{"id": 1, "patternId": 1, "rowNumber": 0}]}"""
+        )
+
+        brokenFiles.forEach { json ->
+            assertEquals(
+                json,
+                ErrorCode.INVALID_BACKUP_OPERATIONS,
+                (importer.importFrom(json.byteInputStream()) as Result.Error).error.code
+            )
         }
+    }
 
-        val invalidJson = "not a json"
-        val inputStream = ByteArrayInputStream(invalidJson.toByteArray(Charsets.UTF_8))
-        val result = importer.importFrom(inputStream)
+    /** Сбой чтения файла и сбой базы не выдаются за испорченный бэкап. */
+    @Test
+    fun deviceFailuresKeepTheirCodes() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { backupRepository.withTransaction<Unit>(any()) } coAnswers { firstArg<suspend () -> Unit>()() }
+        val unreadable = object : InputStream() {
+            override fun read(): Int = throw IOException("нет доступа")
+        }
+        assertEquals(ErrorCode.IO_ERROR, (importer.importFrom(unreadable) as Result.Error).error.code)
 
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.IoError)
+        coEvery { backupRepository.recomputeProjectTotals() } throws SQLException("диск заполнен")
+        val valid = """{"version": "1.4"}""".byteInputStream()
+        assertEquals(ErrorCode.DATABASE_ERROR, (importer.importFrom(valid) as Result.Error).error.code)
+    }
+
+    /** `"settings": null` — настроек в файле нет, остальное импортируется. */
+    @Test
+    fun nullSettingsAreSkipped() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { backupRepository.withTransaction<Unit>(any()) } coAnswers { firstArg<suspend () -> Unit>()() }
+
+        assertEquals(
+            Result.Success(Unit),
+            importer.importFrom("""{"version": "1.4", "settings": null}""".byteInputStream())
+        )
     }
 
     /**

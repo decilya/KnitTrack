@@ -6,6 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
+import java.io.OutputStream
+import com.knittrack.app.presentation.common.consume
+import com.knittrack.app.domain.service.ExportPatternSvgParams
+import com.knittrack.app.domain.service.ExportPatternPdfParams
+import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternOperation
@@ -168,17 +174,27 @@ class PatternEditorViewModel @Inject constructor(
         loadPattern(patternId)
     }
 
-    private fun exportSvg(outputStream: java.io.OutputStream) {
-        _state.value.data.pattern?.let { exportPatternSvg(it, outputStream, patternUseCases, _effect, viewModelScope) }
+    private fun exportSvg(outputStream: OutputStream) = export(outputStream) {
+        patternUseCases.exportSvg(ExportPatternSvgParams(it, outputStream))
     }
 
-    /**
-     * Экспорт текущей схемы в PDF.
-     *
-     * @param outputStream Поток для записи PDF. Не закрывается здесь.
-     */
-    private fun exportPdf(outputStream: java.io.OutputStream) {
-        _state.value.data.pattern?.let { exportPatternPdf(it, outputStream, patternUseCases, _effect, viewModelScope) }
+    private fun exportPdf(outputStream: OutputStream) = export(outputStream) {
+        patternUseCases.exportPdf(ExportPatternPdfParams(it, outputStream))
+    }
+
+    private fun export(outputStream: OutputStream, write: suspend (Pattern) -> Result<Unit>) {
+        val pattern = _state.value.data.pattern
+        viewModelScope.launch {
+            val saved = outputStream.consume {
+                pattern?.let { write(it) } ?: Result.Error(AppError.ValidationError(ErrorCode.SCHEMA_EMPTY))
+            }
+            _effect.send(
+                when (saved) {
+                    is Result.Success -> PatternEditorContract.Effect.ExportSuccess
+                    is Result.Error -> PatternEditorContract.Effect.ExportError
+                }
+            )
+        }
     }
 
     private fun loadPattern(id: PatternId) {

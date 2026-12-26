@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_settings
 
+import androidx.annotation.StringRes
 import com.knittrack.app.core.localization.LanguageOption
 import com.knittrack.app.domain.entity.ThemeMode
 import java.io.InputStream
@@ -54,19 +55,9 @@ object SettingsContract {
 
     /** Одноразовые события экрана. */
     sealed class Effect {
-        /** Экспорт завершён. */
-        data object ExportSuccess : Effect()
-        /** Экспорт не удался. */
-        data object ExportError : Effect()
-        /** Импорт завершён. */
-        data object ImportSuccess : Effect()
-        /** Импорт не удался. */
-        data object ImportError : Effect()
-        /** Импорт отклонён: позиции рядов бэкапа конфликтуют с локальными (нужен свежий бэкап). */
-        data object ImportConflict : Effect()
+        /** Показать итог действия. */
+        data class ShowMessage(@StringRes val messageRes: Int) : Effect()
         /** Требуется перезапуск Activity для применения нового языка. */
         data object RecreateActivity : Effect()
-        /** Общая ошибка сохранения настройки — Snackbar с generic-текстом. */
-        data object ShowError : Effect()
     }
 }

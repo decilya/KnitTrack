@@ -36,6 +36,18 @@ data class PatternContent(
         rows.mapIndexed { index, row -> row.id to index }.toMap()
     }
 
+    /** Ширина схемы в колонках: символ занимает и свою колонку, и соседние. */
+    val columnCount: Int by lazy {
+        rows.flatMap { it.operations }
+            .fold(0) { widest, operation -> maxOf(widest, operation.columnStart.value + operation.effectiveColumnSpan.value) }
+    }
+
+    /** Высота схемы в рядах: высокий символ может выступать за последний ряд. */
+    val rowExtent: Int by lazy {
+        rows.flatMapIndexed { index, row -> row.operations.map { index + it.effectiveRowSpan.value } }
+            .fold(rows.size) { highest, end -> maxOf(highest, end) }
+    }
+
     /** Ряд по идентификатору или null. */
     fun findRowById(id: PatternRowId): PatternRow? = rows.firstOrNull { it.id == id }
 

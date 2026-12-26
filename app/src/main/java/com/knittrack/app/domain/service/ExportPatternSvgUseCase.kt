@@ -7,6 +7,7 @@ import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.repository.PatternImageExporter
 import kotlinx.coroutines.CoroutineDispatcher
+import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
 
@@ -14,47 +15,27 @@ import javax.inject.Inject
  * Параметры экспорта схемы в SVG.
  *
  * @property pattern Схема для отрисовки.
- * @property outputStream Поток для записи SVG-строки. Не закрывается здесь —
- *   это ответственность вызывающей стороны (Presentation через SAF).
+ * @property outputStream Поток для записи SVG. Не закрывается здесь.
  */
 data class ExportPatternSvgParams(
     val pattern: Pattern,
     val outputStream: OutputStream
 )
 
-/**
- * UseCase экспорта схемы в SVG-файл (7f-B-5).
- *
- * Делегирует генерацию SVG в [PatternImageExporter] (DIP: Domain зависит от
- * абстракции, а не от конкретного рендерера в Data-слое). Запись строки в поток
- * выполняется на IO-диспетчере через [BaseUseCase].
- *
- * Поток НЕ закрывается: его жизненным циклом управляет Screen (SAF-лаунчер),
- * чтобы избежать утечки файловых дескрипторов и двойного закрытия.
- */
+/** Экспорт схемы в SVG. Поток не закрывает: им владеет вызывающий. */
 class ExportPatternSvgUseCase @Inject constructor(
     private val imageExporter: PatternImageExporter,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : BaseUseCase<ExportPatternSvgParams, Unit>(dispatcher) {
 
-    override suspend fun execute(params: ExportPatternSvgParams): Result<Unit> {
-        return imageExporter.exportToSvg(params.pattern)
-            .flatMap { svg -> writeToStream(svg, params.outputStream) }
-    }
+    override suspend fun execute(params: ExportPatternSvgParams): Result<Unit> =
+        imageExporter.exportToSvg(params.pattern).flatMap { svg -> params.outputStream.writeText(svg) }
 
-    /**
-     * Записывает SVG-строку в поток и закрывает writer (но не сам поток).
-     *
-     * @return [Result.Success] при успехе, [Result.Error] при сбое записи.
-     */
-    private fun writeToStream(svg: String, outputStream: OutputStream): Result<Unit> {
-        return try {
-            val writer = outputStream.bufferedWriter()
-            writer.write(svg)
-            writer.flush()
-            Result.Success(Unit)
-        } catch (e: Exception) {
-            Result.Error(AppError.IoError(e))
-        }
+    private fun OutputStream.writeText(text: String): Result<Unit> = try {
+        write(text.toByteArray())
+        flush()
+        Result.Success(Unit)
+    } catch (e: IOException) {
+        Result.Error(AppError.IoError(e))
     }
 }

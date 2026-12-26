@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_settings
 
+import com.knittrack.app.R
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
@@ -203,7 +204,7 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsContract.Action.ChangeLanguage("xx"))
 
         val effect = effectDeferred.await()
-        assertEquals(SettingsContract.Effect.ShowError, effect)
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.settings_error_generic), effect)
         coVerify { localeService.setLanguage("xx") }
     }
 
@@ -224,7 +225,7 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsContract.Action.RequestExport(stream))
 
         val effect = effectDeferred.await()
-        assertEquals(SettingsContract.Effect.ExportSuccess, effect)
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.settings_export_success), effect)
         assertEquals(false, viewModel.state.value.isExporting)
         coVerify { exportDataService(stream) }
     }
@@ -245,7 +246,7 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsContract.Action.RequestExport(stream))
 
         val effect = effectDeferred.await()
-        assertEquals(SettingsContract.Effect.ExportError, effect)
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.settings_export_error), effect)
         assertEquals(false, viewModel.state.value.isExporting)
         coVerify { exportDataService(stream) }
     }
@@ -267,7 +268,7 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsContract.Action.ImportData(stream))
 
         val effect = effectDeferred.await()
-        assertEquals(SettingsContract.Effect.ImportSuccess, effect)
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.settings_import_success), effect)
         assertEquals(false, viewModel.state.value.isImporting)
         coVerify { importDataService(stream) }
     }
@@ -288,7 +289,7 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsContract.Action.ImportData(stream))
 
         val effect = effectDeferred.await()
-        assertEquals(SettingsContract.Effect.ImportError, effect)
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.settings_import_error), effect)
         assertEquals(false, viewModel.state.value.isImporting)
         coVerify { importDataService(stream) }
     }
@@ -308,7 +309,7 @@ class SettingsViewModelTest {
         val effectDeferred = async { viewModel.effect.first() }
         viewModel.onAction(SettingsContract.Action.ImportData(stream))
 
-        assertEquals(SettingsContract.Effect.ImportConflict, effectDeferred.await())
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.error_import_row_conflict), effectDeferred.await())
         assertEquals(false, viewModel.state.value.isImporting)
     }
 
@@ -328,6 +329,22 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { settingsRepository.setLegendAddButtonVisible(false) }
+    }
+
+    /** Чужой или испорченный файл называется прямо, а не «ошибкой импорта». */
+    @Test
+    fun importData_onInvalidFile_explainsReason() = runTest(testDispatcher) {
+        coEvery { importDataService(any()) } returns
+            Result.Error(AppError.ValidationError(ErrorCode.INVALID_BACKUP_OPERATIONS))
+
+        val viewModel = createViewModel()
+
+        viewModel.onAction(SettingsContract.Action.ImportData(InputStream.nullInputStream()))
+
+        assertEquals(
+            SettingsContract.Effect.ShowMessage(R.string.error_invalid_backup),
+            viewModel.effect.first()
+        )
     }
 
     /**
@@ -361,7 +378,7 @@ class SettingsViewModelTest {
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(SettingsContract.Effect.ExportSuccess, effectDeferred.await())
+        assertEquals(SettingsContract.Effect.ShowMessage(R.string.settings_export_success), effectDeferred.await())
         assertFalse(viewModel.state.value.isExporting)
     }
 
@@ -387,7 +404,7 @@ class SettingsViewModelTest {
 
         val received = effects.await()
         assertEquals(2, received.size)
-        assertTrue(received.all { it == SettingsContract.Effect.ExportSuccess })
+        assertTrue(received.all { it == SettingsContract.Effect.ShowMessage(R.string.settings_export_success) })
         coVerify(exactly = 1) { exportDataService(firstStream) }
         coVerify(exactly = 1) { exportDataService(secondStream) }
     }
@@ -427,8 +444,8 @@ class SettingsViewModelTest {
 
         val received = effects.await()
         assertEquals(2, received.size)
-        assertTrue(received.contains(SettingsContract.Effect.ExportSuccess))
-        assertTrue(received.contains(SettingsContract.Effect.ImportSuccess))
+        assertTrue(received.contains(SettingsContract.Effect.ShowMessage(R.string.settings_export_success)))
+        assertTrue(received.contains(SettingsContract.Effect.ShowMessage(R.string.settings_import_success)))
     }
 
     /** Бэкап сменил язык — после сообщения об успехе экран пересоздаётся. */
@@ -441,7 +458,7 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsContract.Action.ImportData(InputStream.nullInputStream()))
 
         assertEquals(
-            listOf(SettingsContract.Effect.ImportSuccess, SettingsContract.Effect.RecreateActivity),
+            listOf(SettingsContract.Effect.ShowMessage(R.string.settings_import_success), SettingsContract.Effect.RecreateActivity),
             viewModel.effect.take(2).toList()
         )
     }

@@ -38,7 +38,7 @@ class GsonBackupParser @Inject constructor(
             when (reader.nextName()) {
                 "version" -> visitor.onVersion(reader.nextString())
                 "exportDate" -> reader.skipValue()
-                "settings" -> visitor.onSettings(gson.fromJson(reader, SettingsDto::class.java))
+                "settings" -> gson.fromJson<SettingsDto?>(reader, SettingsDto::class.java)?.let { visitor.onSettings(it) }
                 "patterns" -> readBatch(reader, PatternDto::class.java) { visitor.onPatternsBatch(it) }
                 "patternRows" -> readBatch(reader, PatternRowDto::class.java) { visitor.onPatternRowsBatch(it) }
                 "symbols" -> readBatch(reader, SymbolDto::class.java) { visitor.onSymbolsBatch(it) }

@@ -18,6 +18,7 @@ import com.knittrack.app.domain.entity.SymbolCategory
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternOperation
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,24 +31,25 @@ class SvgPatternRendererTest {
 
     private val renderer = SvgPatternRenderer()
 
-    private fun createSymbol() = Symbol(
+    private fun createSymbol(glyph: String = "V") = Symbol(
         code = "K",
         ownerPatternId = null,
         displayName = "Лицевая",
-        textGlyph = "V",
+        textGlyph = glyph,
         category = SymbolCategory.STANDARD,
         defaultColumnSpan = Span.ONE,
         defaultRowSpan = Span.ONE
     )
 
-    private fun createPattern(withOperations: Boolean = true): Pattern {
-        val symbol = createSymbol()
+    private fun createPattern(withOperations: Boolean = true, glyph: String = "V", colorHex: String? = null): Pattern {
+        val symbol = createSymbol(glyph)
         val operations = if (withOperations) {
             listOf(
                 PatternOperation(
                     patternRowId = PatternRowId.create(1L),
                     columnStart = ColumnStart.create(0),
                     symbol = symbol,
+                    colorHex = colorHex,
                     columnSpanOverride = Span.create(2),
                     rowSpanOverride = Span.create(2)
                 )
@@ -103,5 +105,33 @@ class SvgPatternRendererTest {
         assertTrue(svg.contains("""<rect x="50" y="50" width="64" height="64"""))
         assertTrue(svg.contains("<text"))
         assertTrue(svg.contains("V"))     
+    }
+
+    /** Символ `<` и цвет из чужого бэкапа не ломают разметку. */
+    @Test
+    fun userTextIsEscaped() {
+        val pattern = createPattern(glyph = "<&", colorHex = "red\"/><script>")
+
+        val svg = (renderer.exportToSvg(pattern) as Result.Success).data
+
+        assertTrue(svg.contains(">&lt;&amp;</text>"))
+        assertTrue(svg.contains("""fill="#FFFFFF" stroke"""))
+        assertFalse(svg.contains("script"))
+    }
+
+    /** Цвет Android `#AARRGGBB` записывается без прозрачности: SVG читает байты в другом порядке. */
+    @Test
+    fun androidColorIsConverted() {
+        val svg = (renderer.exportToSvg(createPattern(colorHex = "#FF112233")) as Result.Success).data
+
+        assertTrue(svg.contains("""fill="#112233""""))
+    }
+
+    /** Высокий символ последнего ряда помещается на лист. */
+    @Test
+    fun sheetFitsTallSymbolOfLastRow() {
+        val svg = (renderer.exportToSvg(createPattern()) as Result.Success).data
+
+        assertTrue(svg.contains("""width="114" height="114""""))
     }
 }
