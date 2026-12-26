@@ -8,8 +8,10 @@ import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.SaveSessionService
 import com.knittrack.app.domain.service.TimerService
 import com.knittrack.app.domain.service.TimerState
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -48,8 +50,8 @@ class TimerSessionCoordinator @Inject constructor(
         return draftRepository.find()
     }
 
-    /** Запоминает владельца сессии и набранные ряды. */
-    suspend fun saveDraft(draft: SessionDraft): Result<Unit> = draftRepository.save(draft)
+    /** Запоминает владельца сессии и набранные ряды; уход с экрана запись не отменяет. */
+    suspend fun saveDraft(draft: SessionDraft): Result<Unit> = withContext(NonCancellable) { draftRepository.save(draft) }
 
     /** Запускает или продолжает таймер. */
     fun start() = timerService.start()

@@ -7,10 +7,8 @@ import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.localization.systemSymbolNameRes
 import com.knittrack.app.domain.entity.Pattern
-import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.Symbol
-import com.knittrack.app.domain.entity.Technique
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -28,9 +26,7 @@ class ChartSheetFactory @Inject constructor(@param:ApplicationContext private va
     /** Схема с чередованием рядов нарисована с лицевой стороны, это надо пояснить для изнаночных рядов. */
     private fun notesFor(reading: PatternReading): List<Int> = listOfNotNull(
         R.string.chart_note_order,
-        R.string.chart_note_wrong_side.takeIf {
-            reading.technique == Technique.KNITTING && reading.direction == PatternDirection.ALTERNATING
-        }
+        R.string.chart_note_wrong_side.takeIf { reading.hasWrongSideRows }
     )
 
     private fun nameOf(symbol: Symbol): String =

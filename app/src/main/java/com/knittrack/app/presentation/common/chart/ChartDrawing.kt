@@ -1,12 +1,15 @@
-package com.knittrack.app.presentation.feature_pattern_editor
+package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.dp
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.model.PlacedOperation
 
@@ -15,6 +18,7 @@ internal data class CanvasStyle(
     val stitch: Color,
     val grid: Color,
     val highlight: Color,
+    val currentRow: Color,
     val rowNumber: TextStyle,
     val glyph: TextStyle
 )
@@ -29,12 +33,11 @@ internal data class CanvasPainter(
 /** Рисует горизонтальные и вертикальные линии сетки. */
 internal fun DrawScope.drawGrid(painter: CanvasPainter) {
     val geometry = painter.geometry
-    val width = geometry.header + geometry.columns * geometry.cell
     val layout = geometry.layout
     val top = (layout.height - layout.content.rows.size) * geometry.cell
     for (line in 0..layout.content.rows.size) {
         val y = top + line * geometry.cell
-        drawLine(painter.style.grid, Offset(0f, y), Offset(width, y))
+        drawLine(painter.style.grid, Offset(0f, y), Offset(geometry.width, y))
     }
     for (column in 0..geometry.columns) {
         val x = geometry.header + column * geometry.cell
@@ -65,25 +68,31 @@ private fun DrawScope.drawOperation(painter: CanvasPainter, placed: PlacedOperat
     val (operation, area) = placed
     val topLeft = Offset(painter.geometry.header + area.column * cell, area.top * cell)
     val size = Size(area.columns * cell, area.rows * cell)
-    drawRect(color = colorOrDefault(operation.colorHex, painter.style.stitch), topLeft = topLeft, size = size)
+    val color = colorOrDefault(operation.colorHex, painter.style.stitch)
+    drawRect(color = color, topLeft = topLeft, size = size)
+    drawRect(color = painter.style.grid, topLeft = topLeft, size = size, style = Stroke())
     val glyph = painter.textMeasurer.measure(operation.symbol.textGlyph, painter.style.glyph)
     val glyphOffset = Offset((size.width - glyph.size.width) / 2f, (size.height - glyph.size.height) / 2f)
-    drawText(textLayoutResult = glyph, topLeft = topLeft + glyphOffset)
+    drawText(textLayoutResult = glyph, color = glyphColorOn(color), topLeft = topLeft + glyphOffset)
 }
 
-/** Подсвечивает выбранную клетку, если выбраны и ряд, и колонка. */
-internal fun DrawScope.drawSelection(
-    painter: CanvasPainter,
-    pattern: Pattern,
-    selection: PatternEditorContract.SelectionState
-) {
-    val column = selection.selectedColumn ?: return
-    val rowIndex = pattern.content.rows.indexOfFirst { it.id == selection.selectedRowId }
-    if (rowIndex < 0) return
-    val cell = painter.geometry.cell
-    drawRect(
-        color = painter.style.highlight,
-        topLeft = Offset(painter.geometry.header + column.value * cell, painter.geometry.layout.topOf(rowIndex) * cell),
-        size = Size(cell, cell)
-    )
+/** Чёрный или белый: что лучше видно на петле цвета [background], в том числе в тёмной теме. */
+internal fun glyphColorOn(background: Color): Color =
+    if (background.luminance() > EQUAL_CONTRAST_LUMINANCE) Color.Black else Color.White
+
+/** Яркость, при которой чёрный и белый одинаково контрастны по WCAG. */
+private const val EQUAL_CONTRAST_LUMINANCE = 0.179f
+
+/** Подсвечивает весь ряд: заливка с рамкой видна и на цветных схемах. */
+internal fun DrawScope.drawCurrentRow(painter: CanvasPainter, rowIndex: Int) {
+    val geometry = painter.geometry
+    val topLeft = Offset(0f, geometry.layout.topOf(rowIndex) * geometry.cell)
+    val size = Size(geometry.width, geometry.cell)
+    drawRect(color = painter.style.currentRow, topLeft = topLeft, size = size, alpha = CURRENT_ROW_FILL)
+    drawRect(color = painter.style.currentRow, topLeft = topLeft, size = size, style = Stroke(CURRENT_ROW_BORDER.toPx()))
 }
+
+private val CURRENT_ROW_BORDER = 3.dp
+
+/** Заливка слабая, чтобы не гасить символы и цвета петель. */
+private const val CURRENT_ROW_FILL = 0.15f

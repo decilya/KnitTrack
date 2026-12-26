@@ -1,46 +1,50 @@
 package com.knittrack.app.presentation.feature_timer
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
-import com.knittrack.app.domain.entity.canOpenPatternEditor
-import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.core.common.formatElapsedTime
+import com.knittrack.app.domain.service.TimerState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Экран таймера: время, локальный счётчик рядов сессии, прогресс по схеме,
- * старт/пауза/сброс, сохранение сессии.
+ * Экран счётчика: схема проекта с текущим рядом, ряды проекта, время и сессия.
  *
- * Два независимых счётчика (KnitCompanion-like UX):
- * - FAB «+1» → [TimerContract.Intent.IncrementRow] (локальный `rowCount`
- *   сессии, идёт в `SaveSessionParams`);
- * - IconButton «→» → [TimerContract.Intent.MarkNextPatternRow] (обновляет
- *   `Project.currentPatternRowId` в БД через `MarkNextRowUseCase`).
- *
- * Бейдж «Ряд схемы: N» показывается, только если у проекта есть привязанная
- * схема и прогресс по ней начат (`currentPatternRowNumber != null`).
+ * «+1» и «−» двигают сразу и счётчик, и ряд схемы, если она привязана.
  */
 @Composable
 fun TimerScreen(
@@ -50,239 +54,122 @@ fun TimerScreen(
     onNavigateToPatternEditor: (Long) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val countFeedback = {
-        if (state.hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-    }
-
     // Системный диалог запроса POST_NOTIFICATIONS (Android 13+). Таймер идёт после любого ответа:
     // запущенный раньше, он показал бы уведомление до разрешения, и система бы его отбросила.
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { viewModel.onIntent(TimerContract.Intent.Start) }
 
-    LaunchedEffect(Unit) {
-        viewModel.effect.collectLatest { effect ->
-            when (effect) {
-                is TimerContract.Effect.NavigateToProjects -> onNavigateToProjects()
-                is TimerContract.Effect.SessionSaved -> {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.session_saved),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                is TimerContract.Effect.ShowError -> {
-                    Toast.makeText(
-                        context,
-                        context.getString(effect.messageResId),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
+    TimerEffects(viewModel.effect, onNavigateToProjects)
+    // Схему могли изменить в редакторе, пока экран был закрыт.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(TimerContract.Intent.RefreshChart)
+        onPauseOrDispose { }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().systemBarsPadding()
-            .verticalScroll(rememberScrollState()).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (state.projects.isNotEmpty()) {
-            val selectedProject = state.projects.find { it.id.value == state.projectId }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = selectedProject?.name?.value ?: stringResource(R.string.select_project),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                val patternId = selectedProject?.progress?.patternId
-                if (selectedProject?.canOpenPatternEditor() == true && patternId != null) {
-                    IconButton(onClick = {
-                        onNavigateToPatternEditor(patternId.value)
-                    }) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.pattern_editor_open)
-                        )
-                    }
-                }
-            }
-        } else {
-            Text(
-                text = stringResource(R.string.no_projects_available),
-                color = MaterialTheme.colorScheme.error
-            )
-            TextButton(onClick = onNavigateToProjects) {
-                Text(stringResource(R.string.open_projects_list))
-            }
-        }
-
-        Text(
-            text = formatElapsedTime(state.elapsedTime),
-            style = MaterialTheme.typography.displayLarge,
-            modifier = Modifier.padding(vertical = 32.dp)
-        )
-
-        // Счётчик рядов
+    Scaffold(
+        topBar = { TimerTopBar(state, onNavigateToProjects, onNavigateToPatternEditor) }
+    ) { padding ->
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+            modifier = Modifier.fillMaxSize().padding(padding)
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = state.rowCount.toString(),
-                style = MaterialTheme.typography.displayMedium
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-            ) {
-                IconButton(
-                    onClick = {
-                        viewModel.onIntent(TimerContract.Intent.DecrementRow)
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Remove,
-                        contentDescription = stringResource(R.string.decrease_row_content_description)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(32.dp))
-
-                LargeFloatingActionButton(
-                    onClick = {
-                        countFeedback()
-                        viewModel.onIntent(TimerContract.Intent.IncrementRow)
-                    }
-                ) {
-                    Text(
-                        text = "+1",
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(32.dp))
-
-                // Кнопка «следующий ряд схемы» (аналог One-Tap Marker
-                // в KnitCompanion). Обновляет Project.currentPatternRowId
-                // в БД, в отличие от FAB «+1» (локальный rowCount).
-                IconButton(
-                    enabled = !state.isMarkingRow && state.projectId != null,
-                    onClick = {
-                        countFeedback()
-                        viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.next_pattern_row_content_description)
-                    )
-                }
-            }
-
-            val currentPatternRowNumber = state.currentPatternRowNumber
-            if (currentPatternRowNumber != null) {
-                Text(
-                    text = stringResource(
-                        R.string.pattern_row_label_format,
-                        currentPatternRowNumber
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-
-            // Счетчик петель (Per-stitch tracking)
-            if (state.currentPatternRowNumber != null) {
-                Text(
-                    text = stringResource(R.string.stitch_counter_label, state.currentStitch),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 16.dp)
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp)
-                ) {
-                    IconButton(
-                        onClick = {
-                            viewModel.onIntent(TimerContract.Intent.DecrementStitch)
-                        }
-                    ) {
-                        Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease_stitch))
-                    }
-                    Text(
-                        text = state.currentStitch.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    IconButton(
-                        onClick = {
-                            countFeedback()
-                            viewModel.onIntent(TimerContract.Intent.IncrementStitch)
-                        }
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase_stitch))
-                    }
-                }
-            }
-
-            val target = state.targetRowCount
-            if (target != null && target > 0) {
-                val knittedRows = state.savedRowCount + state.rowCount
-                LinearProgressIndicator(
-                    progress = { (knittedRows.toFloat() / target).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
-                )
-                Text(
-                    text = "$knittedRows / $target",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.padding(top = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (state.status == TimerState.IDLE || state.status == TimerState.PAUSED) {
-                Button(onClick = {
+            if (state.projects.isEmpty()) NoProjects(onNavigateToProjects)
+            state.chart?.takeIf { it.content.rows.isNotEmpty() }?.let { ProjectChart(it, state.currentRow) }
+            RowCounter(state, viewModel::onIntent)
+            Text(text = formatElapsedTime(state.elapsedTime), style = MaterialTheme.typography.displaySmall)
+            SessionControls(
+                state = state,
+                onStart = {
                     if (permissionViewModel.isGranted()) {
                         viewModel.onIntent(TimerContract.Intent.Start)
                     } else {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                }) {
-                    Text(stringResource(R.string.start))
-                }
-            }
-            if (state.status == TimerState.RUNNING) {
-                Button(onClick = {
-                    viewModel.onIntent(TimerContract.Intent.Pause)
-                }) {
-                    Text(stringResource(R.string.pause))
-                }
-            }
+                },
+                onIntent = viewModel::onIntent
+            )
+        }
+    }
+}
 
-            Button(onClick = {
-                viewModel.onIntent(TimerContract.Intent.Reset)
-            }) {
-                Text(stringResource(R.string.reset))
+/** Выполняет одноразовые события: переход и сообщения. */
+@Composable
+private fun TimerEffects(effects: Flow<TimerContract.Effect>, onNavigateToProjects: () -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        effects.collectLatest { effect ->
+            when (effect) {
+                is TimerContract.Effect.NavigateToProjects -> onNavigateToProjects()
+                is TimerContract.Effect.SessionSaved ->
+                    Toast.makeText(context, R.string.session_saved, Toast.LENGTH_SHORT).show()
+                is TimerContract.Effect.ShowError ->
+                    Toast.makeText(context, effect.messageResId, Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+}
 
-            if (state.status != TimerState.RUNNING && state.hasSession) {
-                Button(
-                    enabled = !state.isSaving,
-                    onClick = {
-                        viewModel.onIntent(TimerContract.Intent.SaveSession)
-                    }
-                ) {
-                    Text(stringResource(R.string.save_session))
+/** Название проекта, «назад» и переход к правке схемы. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimerTopBar(
+    state: TimerContract.State,
+    onNavigateBack: () -> Unit,
+    onNavigateToPatternEditor: (Long) -> Unit
+) {
+    TopAppBar(
+        title = {
+            Text(
+                text = state.project?.name?.value ?: stringResource(R.string.select_project),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onNavigateBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+            }
+        },
+        actions = {
+            state.project?.progress?.patternId?.let { patternId ->
+                IconButton(onClick = { onNavigateToPatternEditor(patternId.value) }) {
+                    Icon(Icons.Default.Edit, stringResource(R.string.pattern_editor_open))
                 }
+            }
+        }
+    )
+}
+
+/** Проектов нет: предлагает их создать. */
+@Composable
+private fun NoProjects(onNavigateToProjects: () -> Unit) {
+    Text(text = stringResource(R.string.no_projects_available), color = MaterialTheme.colorScheme.error)
+    TextButton(onClick = onNavigateToProjects) {
+        Text(stringResource(R.string.open_projects_list))
+    }
+}
+
+/** Запуск, пауза, сброс и сохранение сессии. */
+@Composable
+private fun SessionControls(
+    state: TimerContract.State,
+    onStart: () -> Unit,
+    onIntent: (TimerContract.Intent) -> Unit
+) {
+    val isRunning = state.status == TimerState.RUNNING
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (isRunning) {
+            Button(onClick = { onIntent(TimerContract.Intent.Pause) }) { Text(stringResource(R.string.pause)) }
+        } else {
+            Button(onClick = onStart) { Text(stringResource(R.string.start)) }
+        }
+        Button(onClick = { onIntent(TimerContract.Intent.Reset) }) { Text(stringResource(R.string.reset)) }
+        if (!isRunning && state.hasSession) {
+            Button(enabled = !state.isSaving, onClick = { onIntent(TimerContract.Intent.SaveSession) }) {
+                Text(stringResource(R.string.save_session))
             }
         }
     }

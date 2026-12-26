@@ -16,6 +16,7 @@ import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.SymbolCategory
 import com.knittrack.app.domain.entity.Technique
+import com.knittrack.app.presentation.common.chart.colorOrDefault
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

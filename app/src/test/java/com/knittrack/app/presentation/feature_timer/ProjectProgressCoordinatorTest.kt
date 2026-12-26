@@ -1,97 +1,60 @@
 package com.knittrack.app.presentation.feature_timer
 
-import com.knittrack.app.domain.entity.RecordMetadata
-import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.entity.Category
-import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
-import com.knittrack.app.domain.entity.ProjectName
-import com.knittrack.app.domain.entity.RowNumber
-import com.knittrack.app.domain.entity.StitchCount
-import com.knittrack.app.core.common.SyncStatus
-import com.knittrack.app.domain.service.GetAllProjectsService
-import com.knittrack.app.domain.service.MarkNextRowUseCase
-import com.knittrack.app.domain.service.UpdateStitchUseCase
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.service.MoveChartRowParams
+import com.knittrack.app.domain.service.MoveChartRowUseCase
 import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Тесты [ProjectProgressCoordinator].
- *
- * Проверяют, что координатор — тонкий прокси к [GetAllProjectsService]
- * и [MarkNextRowUseCase].
- */
+/** Быстрые нажатия и уход с экрана не разводят счётчик и схему. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProjectProgressCoordinatorTest {
 
-    private val getAllProjectsService: GetAllProjectsService = mockk()
-    private val markNextRowUseCase: MarkNextRowUseCase = mockk()
-    private val updateStitchUseCase: UpdateStitchUseCase = mockk()
-    private val coordinator = ProjectProgressCoordinator(getAllProjectsService, markNextRowUseCase, updateStitchUseCase)
+    private val firstMove = CompletableDeferred<Unit>()
+    private val started = mutableListOf<Int>()
+    private val finished = mutableListOf<Int>()
+    private val moveChartRow = mockk<MoveChartRowUseCase> {
+        coEvery { this@mockk.invoke(any()) } coAnswers {
+            val delta = firstArg<MoveChartRowParams>().delta
+            started += delta
+            firstMove.await()
+            finished += delta
+            Result.Success(Unit)
+        }
+    }
+    private val coordinator = ProjectProgressCoordinator(mockk(), mockk(), moveChartRow, mockk())
 
-    private fun project(id: Long = 1L): Project = Project(
-        id = ProjectId.create(id),
-        name = ProjectName.create("P$id"),
-        category = Category.KNITTING,
-        metadata = RecordMetadata(
-            createdAt = 0L,
-            updatedAt = 0L,
-            syncStatus = SyncStatus.PENDING
-        )
-    )
+    private fun params(delta: Int) = MoveChartRowParams(ProjectId.create(1L), delta, RowCount.create(5))
 
-    /** Список проектов берётся из сервиса. */
+    /** Второй сдвиг ждёт первого: иначе оба отсчитались бы от одного ряда. */
     @Test
-    fun projects_delegatesToGetAllProjectsService() = runTest {
-        val projects = listOf(project(1L), project(2L))
-        every { getAllProjectsService(Unit) } returns flowOf(Result.Success(projects))
+    fun movesAreQueued() = runTest(UnconfinedTestDispatcher()) {
+        listOf(1, -1).forEach { delta -> launch { coordinator.moveChart(params(delta)) } }
+        assertEquals(listOf(1), started)
 
-        val result = coordinator.projects().first()
+        firstMove.complete(Unit)
 
-        assertTrue(result is Result.Success)
-        assertEquals(projects, (result as Result.Success).data)
+        assertEquals(listOf(1, -1), finished)
     }
 
-    /** Успешный переход возвращает номер ряда. */
+    /** Экран закрыли сразу после нажатия: сдвиг всё равно доходит до базы. */
     @Test
-    fun markNext_success_returnsRowNumber() = runTest {
-        coEvery { markNextRowUseCase(any()) } returns Result.Success(RowNumber.create(5))
+    fun moveSurvivesLeavingScreen() = runTest(UnconfinedTestDispatcher()) {
+        val screen = launch { coordinator.moveChart(params(1)) }
+        launch { screen.cancelAndJoin() }
 
-        val result = coordinator.markNext(ProjectId.create(1L))
+        firstMove.complete(Unit)
 
-        assertTrue(result is Result.Success)
-        assertEquals(5, (result as Result.Success).data.value)
-        coVerify(exactly = 1) { markNextRowUseCase(any()) }
-    }
-
-    /** Ошибка перехода к следующему ряду доходит до вызывающего. */
-    @Test
-    fun markNext_error_propagates() = runTest {
-        coEvery { markNextRowUseCase(any()) } returns
-            Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "нет схемы"))
-
-        val result = coordinator.markNext(ProjectId.create(1L))
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.ValidationError)
-    }
-
-    /** Обновление петли передаётся сценарию. */
-    @Test
-    fun updateStitch_delegatesToUseCase() = runTest {
-        coEvery { updateStitchUseCase(any()) } returns Result.Success(StitchCount.create(3))
-
-        coordinator.updateStitch(ProjectId.create(1L), StitchCount.create(3))
-
-        coVerify(exactly = 1) { updateStitchUseCase(any()) }
+        assertEquals(listOf(1), finished)
     }
 }

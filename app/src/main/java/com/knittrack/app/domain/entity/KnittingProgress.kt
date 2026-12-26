@@ -1,9 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import com.knittrack.app.core.common.AppError
-import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.model.MarkResult
 
 /**
  * Где остановилось вязание проекта.
@@ -20,17 +16,18 @@ data class KnittingProgress(
     val currentStitch: StitchCount = StitchCount.ZERO
 ) {
     /**
-     * Отмечает [row] как текущий ряд.
+     * Ряд схемы после сдвига на [delta] рядов. Схема повторяется: за последним
+     * рядом идёт первый, поэтому шаги вперёд и назад всегда отменяют друг друга.
      *
-     * @return [Result.Success] с [MarkResult]; [Result.Error], если петли
-     *   заданы без ряда или у проекта нет схемы.
+     * @param rows Ряды схемы по порядку.
+     * @param knittedRows Рядов в проекте после сдвига: при нуле шаг назад с
+     *   первого ряда возвращает к неначатой схеме, а не к концу повтора.
+     * @return null, если по схеме ещё не начинали или в ней нет рядов.
      */
-    fun markRow(row: PatternRow): Result<MarkResult> = when {
-        currentStitch.value > 0 && currentPatternRowId == null ->
-            Result.Error(AppError.ValidationError(ErrorCode.STITCH_WITHOUT_ROW))
-        patternId == null ->
-            Result.Error(AppError.ValidationError(ErrorCode.PATTERN_NOT_ATTACHED))
-        currentPatternRowId == row.id -> Result.Success(MarkResult.AlreadyExists)
-        else -> Result.Success(MarkResult.Added)
+    fun rowAfterMove(rows: List<PatternRow>, delta: Int, knittedRows: RowCount): PatternRowId? {
+        val current = rows.indexOfFirst { it.id == currentPatternRowId }
+        val target = current + delta
+        val isBeforeStart = target < 0 && (current < 0 || knittedRows == RowCount.ZERO)
+        return if (rows.isEmpty() || isBeforeStart) null else rows[target.mod(rows.size)].id
     }
 }

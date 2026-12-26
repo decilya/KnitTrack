@@ -11,4 +11,8 @@ data class PatternReading(
     val technique: Technique,
     val direction: PatternDirection,
     val isReversible: Boolean
-)
+) {
+    /** Есть ли изнаночные ряды. Схему рисуют с лицевой стороны, поэтому петли в них вяжут наоборот. */
+    val hasWrongSideRows: Boolean
+        get() = technique == Technique.KNITTING && direction == PatternDirection.ALTERNATING
+}

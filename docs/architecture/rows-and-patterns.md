@@ -124,10 +124,10 @@ data class PatternRepeat(
 
 | # | Инвариант | Domain | Trigger | Presentation |
 |---|---|---|---|---|
-| A | `row IS NOT NULL → row принадлежит pattern` | `ProgressService.markRow` | `trg_progress_check` (v10) | — |
+| A | `row IS NOT NULL → row принадлежит pattern` | `KnittingProgress.rowAfterMove` (ряд берётся из схемы проекта) | `trg_progress_check` (v10) | — |
 | B | `row IS NOT NULL → currentRowNumber = row.rowNumber` — **снят в v10 (3NF)** | — (derived через JOIN) | — | UI (derived) |
 | C | `row IS NULL → currentRowNumber = 0` — **снят в v10 (3NF)** | — (derived через JOIN) | — | UI (derived) |
-| D | `currentStitch > 0 → currentPatternRowId != null` | `Project.markRow` (P2-4) | `trg_progress_check` (v10) | — |
+| D | `currentStitch > 0 → currentPatternRowId != null` | `UpdateStitchUseCase` | `trg_progress_check` (v10) | — |
 | E | `repeat_code ∈ pattern_repeats(pattern_id, code)` | `AddPatternOperationService.validateRepeat` | `trg_repeat_code_check` (v9) | — |
 
 **v10 (P2, 3NF):** `projects.current_row_number` удалена. `currentRowNumber` — derived
@@ -138,9 +138,8 @@ data class PatternRepeat(
 рядов: bulk-shift `pattern_rows.row_number` не требует второго writer-а на `projects`.
 
 D-инвариант (`stitch > 0 → row IS NOT NULL`) — **закрыт в 7f-D-5** (`MIGRATION_7_8`), включается вместе с
-per-stitch tracking (7f-B). В текущем коде `RowMarkService.updateProgress`
-всегда пишет `currentStitch = StitchCount.ZERO`, `TimerViewModel` не пишет
-`current_stitch` в БД — триггер D был бы мёртвым кодом.
+per-stitch tracking (7f-B). Петли пишет `UpdateStitchUseCase`, и только при
+выбранном ряде; `MoveChartRowUseCase` при смене ряда обнуляет их.
 
 ### 6.1. Триггер `trg_progress_check`
 
@@ -313,9 +312,7 @@ NEW.current_pattern_row_id != OLD.current_pattern_row_id` пропускает
 ## 7. Что не покрыто (YAGNI)
 
 - **D: `stitch > 0 → row IS NOT NULL`** — **закрыт в 7f-D-5** (`MIGRATION_7_8`).
-  Защищён триггером в БД (v8) + Domain-проверкой в `Project.markRow` (P2-4, 04.11.2026).
-  Defense-in-depth: writer сейчас пишет `StitchCount.ZERO` (`RowMarkService.updateProgress`),
-  D недостижим через app-код; обе защиты включатся при per-stitch tracking (P3).
+  Защищён триггером в БД (v8) + проверкой в `UpdateStitchUseCase`.
 - **«Длина ряда = current_stitch»** — дорогой JOIN `pattern_operations` +
   `symbols` на каждый UPDATE `projects`. Domain (`StitchCount` +
   `ProgressService`) ограничивает.

@@ -171,7 +171,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.settings_haptics))
+                        Text(stringResource(R.string.settings_haptics), Modifier.weight(1f).padding(end = 16.dp))
                         Switch(
                             checked = state.hapticsEnabled,
                             onCheckedChange = { viewModel.onAction(SettingsContract.Action.ToggleHaptics(it)) }
@@ -188,7 +188,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.settings_legend_add_button))
+                        Text(stringResource(R.string.settings_legend_add_button), Modifier.weight(1f).padding(end = 16.dp))
                         Switch(
                             checked = state.legendAddButtonVisible,
                             onCheckedChange = { viewModel.onAction(SettingsContract.Action.ToggleLegendAddButton(it)) }

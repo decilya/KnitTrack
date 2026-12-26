@@ -16,7 +16,6 @@ import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.RowCount
-import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.service.TimerState
 import io.mockk.coEvery
@@ -38,7 +37,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -81,6 +79,7 @@ class TimerViewModelTest {
         coEvery { sessionCoordinator.restoredDraft() } returns null
 
         every { progressCoordinator.projects() } returns flowOf(Result.Success(emptyList()))
+        coEvery { progressCoordinator.moveChart(any()) } returns Result.Success(Unit)
     }
 
     /** Возвращает главный диспетчер. */
@@ -145,47 +144,6 @@ class TimerViewModelTest {
     }
 
     /**
-     * IncrementRow увеличивает rowCount на 1. Reset сбрасывает в 0.
-     */
-    @Test
-    fun incrementRow_increasesCount() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
-
-        assertEquals(0, viewModel.state.value.rowCount)
-        viewModel.onIntent(TimerContract.Intent.IncrementRow)
-        assertEquals(1, viewModel.state.value.rowCount)
-
-        viewModel.onIntent(TimerContract.Intent.Reset)
-        assertEquals(0, viewModel.state.value.rowCount)
-    }
-
-    /**
-     * DecrementRow уменьшает rowCount на 1, если он больше нуля.
-     */
-    @Test
-    fun decrementRow_decreasesCount() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
-
-        repeat(5) { viewModel.onIntent(TimerContract.Intent.IncrementRow) }
-        assertEquals(5, viewModel.state.value.rowCount)
-
-        viewModel.onIntent(TimerContract.Intent.DecrementRow)
-        assertEquals(4, viewModel.state.value.rowCount)
-    }
-
-    /**
-     * DecrementRow на нуле оставляет rowCount = 0 (coerceAtLeast).
-     */
-    @Test
-    fun decrementRow_atZero_staysZero() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
-
-        assertEquals(0, viewModel.state.value.rowCount)
-        viewModel.onIntent(TimerContract.Intent.DecrementRow)
-        assertEquals(0, viewModel.state.value.rowCount)
-    }
-
-    /**
      * Цель проекта попадает в State.
      */
     @Test
@@ -233,113 +191,6 @@ class TimerViewModelTest {
         viewModel.onIntent(TimerContract.Intent.SaveSession)
 
         assertEquals(TimerContract.Effect.NavigateToProjects, viewModel.effect.first())
-    }
-
-    /**
-     * MarkNextPatternRow success: вызывает MarkNextRowUseCase, обновляет
-     * currentPatternRowNumber из ответа, снимает флаг isMarkingRow.
-     */
-    @Test
-    fun markNextPatternRow_success_updatesStateAndResetsFlag() = runTest {
-        coEvery { progressCoordinator.markNext(any()) } returns Result.Success(RowNumber.create(5))
-
-        val viewModel = TimerViewModel(
-            sessionCoordinator,
-            progressCoordinator,
-            SavedStateHandle(mapOf<String, Any>("projectId" to 1L)
-        ),
-            errorStringProvider, FakeSettingsRepository()
-        )
-
-        viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
-        advanceUntilIdle()
-
-        assertEquals(5, viewModel.state.value.currentPatternRowNumber)
-        assertEquals(false, viewModel.state.value.isMarkingRow)
-        coVerify(exactly = 1) { progressCoordinator.markNext(any()) }
-    }
-
-    /**
-     * MarkNextPatternRow error: эмитит ShowError с ErrorMapper-ресурсом для INVALID_ARGUMENT,
-     * currentPatternRowNumber не меняется, isMarkingRow снят в finally.
-     */
-    @Test
-    fun markNextPatternRow_error_emitsShowErrorAndResetsFlag() = runTest {
-        coEvery { progressCoordinator.markNext(any()) } returns
-            Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "нет привязанной схемы"))
-
-        val viewModel = TimerViewModel(
-            sessionCoordinator,
-            progressCoordinator,
-            SavedStateHandle(mapOf<String, Any>("projectId" to 1L)
-        ),
-            errorStringProvider, FakeSettingsRepository()
-        )
-
-        val effectDeferred = async { viewModel.effect.first() }
-        viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
-        val effect = effectDeferred.await()
-        advanceUntilIdle()
-
-        assertTrue(
-            "Ожидался ShowError, получен: " + effect,
-            effect is TimerContract.Effect.ShowError
-        )
-        val showError = effect as TimerContract.Effect.ShowError
-        assertEquals(
-            ErrorMapper.map(ErrorCode.INVALID_ARGUMENT),
-            showError.messageResId
-        )
-        assertNull(viewModel.state.value.currentPatternRowNumber)
-        assertEquals(false, viewModel.state.value.isMarkingRow)
-    }
-
-    /**
-     * Guard: пока первый вызов висит, второй onIntent отбрасывается флагом
-     * isMarkingRow — MarkNextRowUseCase вызывается ровно один раз.
-     */
-    @Test
-    fun markNextPatternRow_doubleTap_secondCallIgnored() = runTest {
-        coEvery { progressCoordinator.markNext(any()) } coAnswers {
-            delay(100)
-            Result.Success(RowNumber.create(5))
-        }
-
-        val viewModel = TimerViewModel(
-            sessionCoordinator,
-            progressCoordinator,
-            SavedStateHandle(mapOf<String, Any>("projectId" to 1L)
-        ),
-            errorStringProvider, FakeSettingsRepository()
-        )
-
-        viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
-        viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) { progressCoordinator.markNext(any()) }
-        assertEquals(false, viewModel.state.value.isMarkingRow)
-    }
-
-    /**
-     * Нет projectId: resolveProjectIdForMarking возвращает null,
-     * MarkNextRowUseCase не вызывается, isMarkingRow остаётся false.
-     */
-    @Test
-    fun markNextPatternRow_noProject_doesNotCallUseCase() = runTest {
-
-        val viewModel = TimerViewModel(
-            sessionCoordinator,
-            progressCoordinator,
-            SavedStateHandle(),
-            errorStringProvider, FakeSettingsRepository()
-        )
-
-        viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
-        advanceUntilIdle()
-
-        coVerify(exactly = 0) { progressCoordinator.markNext(any()) }
-        assertEquals(false, viewModel.state.value.isMarkingRow)
     }
 
     /**

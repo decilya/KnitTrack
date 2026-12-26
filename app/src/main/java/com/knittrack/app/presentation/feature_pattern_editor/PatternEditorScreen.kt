@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
@@ -86,6 +87,8 @@ fun PatternEditorScreen(
                         Text(
                             text = pattern?.name?.value
                                 ?: stringResource(R.string.pattern_editor_select_pattern),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.clickable { menuExpanded = true }
                         )
                         DropdownMenu(

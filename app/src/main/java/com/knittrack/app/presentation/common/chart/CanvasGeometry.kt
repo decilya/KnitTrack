@@ -1,4 +1,4 @@
-package com.knittrack.app.presentation.feature_pattern_editor
+package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
 import com.knittrack.app.domain.model.ChartLayout
@@ -23,6 +23,9 @@ internal data class CanvasGeometry(
     val layout: ChartLayout,
     val columns: Int
 ) {
+    /** Ширина сетки вместе с номерами рядов. */
+    val width: Float = header + columns * cell
+
     /** Высота сетки. */
     val height: Float = layout.height * cell
 
@@ -37,7 +40,7 @@ internal data class CanvasGeometry(
     fun cellAt(tap: Offset, transform: CanvasTransform): CanvasCell? {
         val local = (tap - transform.offset) / transform.scale
         val inside = local.x >= header && local.y >= 0f &&
-            local.x < header + columns * cell && local.y < height
+            local.x < width && local.y < height
         return if (inside) {
             layout.rowIndexAt((local.y / cell).toInt())
                 ?.let { CanvasCell(rowIndex = it, column = ((local.x - header) / cell).toInt()) }

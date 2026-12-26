@@ -39,10 +39,8 @@
     <string name="timer_channel_name">KnitTrack timer</string>
     <string name="timer_channel_description">Notifications about timer operation</string>
     <string name="timer_save_error">Failed to save session</string>
-    <string name="decrease_row_content_description">Decrease session row counter</string>
-    <string name="next_pattern_row_content_description">Mark next pattern row</string>
-    <string name="pattern_row_label_format">Pattern row: %1$d</string>
-    <string name="pattern_row_mark_error">Failed to mark pattern row</string>
+    <string name="decrease_row_content_description">Take one row back</string>
+    <string name="pattern_row_label_format">Chart row %1$d of %2$d · %3$s</string>
     <string name="pattern_editor_load_error">Failed to load the pattern</string>
     <string name="pattern_editor_add_error">Failed to add the operation</string>
     <string name="pattern_editor_title">Pattern editor</string>
@@ -143,15 +141,12 @@
     <string name="error_invalid_backup">Invalid backup data</string>
     <string name="error_import_row_conflict">Backup rows conflict with local pattern rows. Update the backup and try again</string>
     <string name="error_stitch_without_row">Cannot count stitches without a row</string>
-    <string name="error_pattern_not_attached">No pattern attached to this project</string>
     <string name="error_repeat_not_in_schema">Repeat not found in schema</string>
     <string name="error_symbol_already_exists">Symbol already exists</string>
     <string name="error_invalid_row_count">Row count must be at least 1</string>
     <string name="error_system_symbol_delete">Cannot delete system symbol</string>
     <string name="error_symbol_in_use">Symbol is used in operations</string>
-    <string name="error_row_not_in_schema">Row not found in schema</string>
     <string name="error_schema_empty">Schema has no rows</string>
-    <string name="error_last_row_in_schema">Current row is the last one</string>
     <string name="error_empty_session">Empty session</string>
     <string name="error_symbol_not_in_legend">Symbol not in legend</string>
     <string name="error_pattern_overlap">Operation overlaps with existing one</string>
@@ -229,4 +224,6 @@
     <string name="symbol_double_crochet">Double crochet (US)</string>
     <string name="chart_note_order">Row 1 is at the bottom. Start each row at its number and follow the arrow.</string>
     <string name="chart_note_wrong_side">Symbols show the right side of the work. In → rows (wrong side) do the opposite: purl the knit stitches and knit the purl stitches.</string>
+    <string name="session_rows_label">This session: %1$d</string>
+    <string name="pattern_row_wrong_side">Wrong-side row: purl the knit stitches and knit the purl stitches</string>
 </resources>

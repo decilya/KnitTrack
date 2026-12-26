@@ -1,4 +1,4 @@
-package com.knittrack.app.presentation.feature_pattern_editor
+package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
 import com.knittrack.app.domain.entity.PatternContent

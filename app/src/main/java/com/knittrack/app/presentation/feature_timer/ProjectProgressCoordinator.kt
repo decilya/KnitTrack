@@ -1,56 +1,48 @@
 package com.knittrack.app.presentation.feature_timer
 
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.Project
-import com.knittrack.app.domain.entity.ProjectId
-import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.service.GetAllProjectsService
-import com.knittrack.app.domain.service.UpdateStitchUseCase
+import com.knittrack.app.domain.service.GetPatternByIdService
+import com.knittrack.app.domain.service.MoveChartRowParams
+import com.knittrack.app.domain.service.MoveChartRowUseCase
 import com.knittrack.app.domain.service.UpdateStitchParams
-import com.knittrack.app.domain.entity.StitchCount
-import com.knittrack.app.domain.service.MarkNextRowParams
-import com.knittrack.app.domain.service.MarkNextRowUseCase
+import com.knittrack.app.domain.service.UpdateStitchUseCase
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * Координатор прогресса проекта по схеме.
- *
- * SRP: одна причина изменения — «прогресс по схеме» (загрузка списка проектов
- * + отметка следующего ряда).
- * Выделен из [TimerViewModel] (5 причин изменения → 2 координатора + VM-оркестратор).
- *
- * Ответственность:
- * - Прокси к [GetAllProjectsService] (Flow списка проектов).
- * - Отметка следующего ряда через [MarkNextRowUseCase].
- *
- * НЕ содержит State — его собирает [TimerViewModel].
- *
- * @property getAllProjectsService Поток всех проектов (Domain use case).
- * @property markNextRowUseCase Отметка следующего ряда (Domain use case).
+ * Прогресс проекта по схеме для [TimerViewModel]: проекты, схема, ряд и петля.
+ * State экрана собирает ViewModel.
  */
 class ProjectProgressCoordinator @Inject constructor(
-    private val getAllProjectsService: GetAllProjectsService,
-    private val markNextRowUseCase: MarkNextRowUseCase,
+    private val getAllProjects: GetAllProjectsService,
+    private val getPattern: GetPatternByIdService,
+    private val moveChartRow: MoveChartRowUseCase,
     private val updateStitchUseCase: UpdateStitchUseCase
 ) {
+    private val moves = Mutex()
 
-    /** Реактивный поток списка проектов с [Result] (Success / Error). */
-    fun projects(): Flow<Result<List<Project>>> = getAllProjectsService(Unit)
+    /** Поток проектов. */
+    fun projects(): Flow<Result<List<Project>>> = getAllProjects(Unit)
 
-    /**
-     * Отмечает следующий ряд схемы выбранного проекта.
-     *
-     * @param projectId Идентификатор проекта.
-     * @return [Result.Success] с номером ряда; [Result.Error] с ValidationError
-     *   (нет схемы / последний ряд / пустая схема) или DatabaseError.
-     */
-    suspend fun markNext(projectId: ProjectId): Result<RowNumber> =
-        markNextRowUseCase(MarkNextRowParams(projectId = projectId))
+    /** Схема со всеми рядами. */
+    suspend fun chart(patternId: PatternId): Result<Pattern> = getPattern(patternId)
 
     /**
-     * Обновляет счетчик петель для текущего ряда.
+     * Сдвигает ряд схемы. Сдвиги идут по очереди: каждый отсчитывается от результата
+     * прошлого. Уход с экрана их не отменяет, иначе схема отстала бы от счётчика.
      */
-    suspend fun updateStitch(projectId: ProjectId, newStitch: StitchCount): Result<StitchCount> =
-        updateStitchUseCase(UpdateStitchParams(projectId, newStitch))
+    suspend fun moveChart(params: MoveChartRowParams): Result<Unit> =
+        withContext(NonCancellable) { moves.withLock { moveChartRow(params) } }
+
+    /** Меняет счёт петель в текущем ряду; стоит в той же очереди, что и сдвиги рядов. */
+    suspend fun updateStitch(params: UpdateStitchParams): Result<Unit> =
+        withContext(NonCancellable) { moves.withLock { updateStitchUseCase(params) } }
 }

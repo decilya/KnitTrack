@@ -2,7 +2,6 @@ package com.knittrack.app.domain.service
 
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.RowCount
-import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
@@ -33,22 +32,11 @@ data class SaveSessionParams(
 )
 
 /**
- * Параметры для отметки следующего ряда схемы как связанного.
+ * Изменение счётчика петель.
  *
- * «Следующий» определяется в [NextRowService.markNextRow]: если у проекта
- * ещё нет текущего ряда — берётся первый ряд схемы, иначе — ряд с rowNumber
- * на единицу больше текущего.
- *
- * @property projectId Идентификатор проекта.
- */
-data class MarkNextRowParams(
-    val projectId: ProjectId
-)
-
-/**
- * Параметры для обновления счетчика петель.
+ * @property delta На сколько петель изменить; отрицательное — убавить.
  */
 data class UpdateStitchParams(
     val projectId: ProjectId,
-    val newStitch: StitchCount
+    val delta: Int
 )

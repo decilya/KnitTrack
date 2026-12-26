@@ -13,16 +13,13 @@ import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.RowCount
-import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.AddProjectParams
 import com.knittrack.app.domain.service.AddProjectService
 import com.knittrack.app.domain.service.AttachPatternParams
 import com.knittrack.app.domain.service.AttachPatternService
-import com.knittrack.app.domain.service.MarkNextRowParams
-import com.knittrack.app.domain.service.MarkNextRowUseCase
-import com.knittrack.app.domain.service.NextRowService
-import com.knittrack.app.domain.service.RowMarkService
+import com.knittrack.app.domain.service.MoveChartRowParams
+import com.knittrack.app.domain.service.MoveChartRowUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -31,12 +28,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Главный путь вязальщицы на настоящей базе: создала схему, привязала, отметила ряд. */
+/** Главный путь вязальщицы на настоящей базе: создала схему, привязала, считает ряды. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AttachedPatternPathTest {
 
-    /** После привязки схема начинается с первого ряда, счётчик проекта не нужен. */
+    /** После привязки схема идёт за счётчиком вперёд и назад, а за последним рядом начинается снова. */
     @Test
     fun createdPatternIsAttachedAndFollowed() = runTest(UnconfinedTestDispatcher()) {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
@@ -47,15 +44,21 @@ class AttachedPatternPathTest {
             val dispatcher = UnconfinedTestDispatcher(testScheduler)
             val patterns = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao())
             val projects = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())
-            val markNextRow = MarkNextRowUseCase(projects, NextRowService(patterns, RowMarkService(projects)), dispatcher)
+            val moveChartRow = MoveChartRowUseCase(projects, patterns, dispatcher)
 
             val patternId = patterns.addPattern(emptyPattern(), RowCount.create(2)).value()
             val projectId = AddProjectService(projects, dispatcher, FakeTimeProvider())
                 .invoke(AddProjectParams("Шарф", Category.KNITTING)).value()
             AttachPatternService(projects, dispatcher).invoke(AttachPatternParams(projectId, patternId)).value()
 
-            assertEquals(RowNumber.create(1), markNextRow(MarkNextRowParams(projectId)).value())
-            assertEquals(RowNumber.create(2), markNextRow(MarkNextRowParams(projectId)).value())
+            var knitted = 0
+            val chartRows = listOf(1, 1, 1, -1, -1, -1).map { delta ->
+                knitted += delta
+                moveChartRow(MoveChartRowParams(projectId, delta, RowCount.create(knitted))).value()
+                projects.getProjectById(projectId).value().progress.currentRowNumber.value
+            }
+
+            assertEquals(listOf(1, 2, 1, 2, 1, 0), chartRows)
         } finally {
             db.close()
         }

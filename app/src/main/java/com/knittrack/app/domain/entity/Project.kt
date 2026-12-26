@@ -24,9 +24,3 @@ data class Project(
     val totals: ProjectTotals = ProjectTotals(),
     val uuid: ProjectUuid? = null
 )
-
-/**
- * Можно ли открыть редактор схемы для проекта: только если схема привязана.
- * Единственная точка проверки для таймера и списка проектов.
- */
-fun Project.canOpenPatternEditor(): Boolean = progress.patternId != null

@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 550 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v12; формат бэкапа 1.4.
+**Метрики:** 536 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v12; формат бэкапа 1.4.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -600,7 +600,7 @@ domain — entity, model, repository, service.
 platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
 presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 550 тестов (debug; тот же набор гоняется и в release).
+app/src/test — 536 тестов (debug; тот же набор гоняется и в release).
 
 app/proguard-rules.pro — Gson, Coroutines, attributes (не пуст).
 
@@ -769,6 +769,8 @@ Domain Service должен иметь **один публичный метод*
 
 **Композиция вместо дублирования:** `NextRowService.markSelectedRow` делегирует в `RowMarkService.markRow` (DRY: addRow + validateMembership + updateProgress — уже там). Domain Service может инжектить другой Domain Service (DDD: композиция Domain Services — норма для сложных процессов).
 
+**С 26.12.2026** обоих сервисов нет: ряд двигает один `MoveChartRowUseCase`, правило выбора ряда — в `KnittingProgress.rowAfterMove`.
+
 **Правило:** если в Domain Service >2 public метода — проверить, это 1 причина изменения или 2+? Если 2+ — разбить на 2 сервиса, композиция через inject.
 
 ### Урок 33. Координатор vs God ViewModel: 2–3 deps на координатора
@@ -782,13 +784,13 @@ ViewModel с >4 зависимостями — кандидат на деком�
 
 **Решение (P1-C, 02.11.2026):** декомпозиция `TimerViewModel` (5 deps → 3):
 - `TimerSessionCoordinator` (2 deps: `TimerService`, `SaveSessionService`) — start/pause/reset/saveSession + elapsedTime/state/sessionStartTime.
-- `ProjectProgressCoordinator` (2 deps: `GetAllProjectsService`, `MarkNextRowUseCase`) — projects flow + markNext.
+- `ProjectProgressCoordinator` — проекты, схема и очередь изменений прогресса (`MoveChartRowUseCase`, `UpdateStitchUseCase`).
 - `TimerViewModel` (3 deps: 2 координатора + `savedStateHandle`) — оркестратор: combine, Intent dispatch, guards.
 
 **Правила:**
 1. Координатор — в `presentation/feature_X/`, не в `domain/`. Domain Services — отдельно.
 2. Координатор — **не** содержит State. Только Flows и Result'ы. State собирает VM (combine).
-3. VM — оркестратор: combine + Intent dispatch + guards (`isSaving`, `isMarkingRow`). Не содержит бизнес-логики.
+3. VM — оркестратор: combine + Intent dispatch + guards (`isSaving`). Не содержит бизнес-логики.
 4. Тривиальные state-операции (`IncrementRow` → `rowCount + 1`) остаются в VM. Выделять координатор под «+1 к числу» — overengineering.
 5. Координатор имеет 2–3 deps. VM имеет 2–3 координатора + `savedStateHandle`.
 

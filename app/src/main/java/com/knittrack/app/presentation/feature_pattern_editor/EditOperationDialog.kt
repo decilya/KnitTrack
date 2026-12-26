@@ -37,6 +37,7 @@ import com.knittrack.app.R
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
+import com.knittrack.app.presentation.common.chart.colorOrDefault
 
 /**
  * Диалог редактирования операции.

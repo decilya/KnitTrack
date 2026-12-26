@@ -76,7 +76,7 @@
 | VO | Агрегат | Содержимое |
 |---|---|---|
 | `RecordMetadata` | `Project` | `createdAt`, `updatedAt`, `syncStatus` |
-| `KnittingProgress` | `Project` | схема, текущий ряд и петля; `markRow` |
+| `KnittingProgress` | `Project` | схема, текущий ряд и петля; `rowAfterMove` |
 | `ProjectTotals` | `Project` | время, ряды, цель |
 | `PatternReading` | `Pattern` | техника, направление, двусторонность |
 | `PatternBackground` | `Pattern` | фоновое изображение и калибровка |
@@ -92,7 +92,6 @@ Enum-типы домена (не VO, но там же): `Category`, `Technique`,
 - `OperationSpan` — занятый интервал операции в ряду `[columnStart, endExclusive)`
   для overlap-check. **Не entity и не VO**; инвариант `span ≥ 1` обеспечивают
   `ColumnStart` и `Span`.
-- `MarkResult` — результат отметки ряда (`Added`, `AlreadyExists`).
 - `PatternSummary` — проекция для списка схем.
 - `*Params` — `AddPatternOperationParams`, `UpdatePatternOperationParams`,
   `AddSymbolParams`, `CreatePatternParams`, `DeleteOperationParams`,

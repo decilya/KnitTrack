@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_timer
 
+import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.service.TimerState
 
@@ -31,31 +33,25 @@ object TimerContract {
          */
         val isSaving: Boolean = false,
 
-        /**
-         * Номер текущего ряда по схеме (1-based), `null` — прогресс по схеме
-         * ещё не начат (`currentPatternRowId` у проекта = null). Источник:
-         * [com.knittrack.app.domain.entity.Project.currentRowNumber],
-         * обновляется после успешного [Intent.MarkNextPatternRow].
-         *
-         * ВАЖНО: не путать с [rowCount] — это локальный счётчик сессии
-         * (в незавершённой сессии, идёт в `SaveSessionParams.rowCount`).
-         * По аналогии с KnitCompanion: One-Tap Marker (это поле) и
-         * Simple Counter ([rowCount]) — независимые счётчики.
-         */
+        /** Номер текущего ряда схемы; `null` — по схеме ещё не начали или она не привязана. */
         val currentPatternRowNumber: Int? = null,
-
-        /**
-         * Флаг активной отметки следующего ряда схемы.
-         *
-         * Защищает от двойного тапа: пока `true` — повторный
-         * [Intent.MarkNextPatternRow] игнорируется, кнопка в UI disabled.
-         */
-        val isMarkingRow: Boolean = false,
+        /** Привязанная схема; `null` — её нет или она ещё загружается. */
+        val chart: Pattern? = null,
         /** Вибрировать ли на прибавлении счётчиков. */
         val hapticsEnabled: Boolean = true
     ) {
         /** Есть что сохранять: набрано время или ряды. */
         val hasSession: Boolean get() = elapsedTime > 0L || rowCount > 0
+
+        /** Ряды проекта вместе с текущей сессией. */
+        val knittedRows: Int get() = savedRowCount + rowCount
+
+        /** Открытый проект. */
+        val project: Project? get() = projects.find { it.id.value == projectId }
+
+        /** Текущий ряд схемы. */
+        val currentRow: PatternRow?
+            get() = chart?.content?.rows?.find { it.rowNumber.value == currentPatternRowNumber }
     }
 
     /** Действия пользователя. */
@@ -64,23 +60,17 @@ object TimerContract {
         object Start : Intent()
         /** Поставить на паузу. */
         object Pause : Intent()
-        /** Сбросить таймер. */
+        /** Сбросить время и ряды сессии, схема возвращается на столько же рядов. */
         object Reset : Intent()
         /** Сохранить сессию. */
         object SaveSession : Intent()
-        /** Увеличить счётчик рядов. */
+        /** Прибавить ряд проекта и ряд схемы. */
         object IncrementRow : Intent()
-        /** Уменьшить счётчик рядов. */
+        /** Убрать ряд, набранный в этой сессии, и вернуть схему. */
         object DecrementRow : Intent()
 
-        /**
-         * Отметить следующий ряд схемы как связанный.
-         *
-         * В отличие от [IncrementRow] (локальный счётчик сессии),
-         * обновляет `Project.currentPatternRowId` в БД через
-         * [com.knittrack.app.domain.service.MarkNextRowUseCase].
-         */
-        object MarkNextPatternRow : Intent()
+        /** Перечитать схему: её могли изменить в редакторе. */
+        object RefreshChart : Intent()
 
         /** Увеличить счётчик петель. */
         object IncrementStitch : Intent()
