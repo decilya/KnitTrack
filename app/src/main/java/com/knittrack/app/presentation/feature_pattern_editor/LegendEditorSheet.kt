@@ -39,6 +39,7 @@ import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.SymbolCategory
+import com.knittrack.app.presentation.common.symbolLabel
 
 /**
  * Коллбэки [LegendEditorSheet] (Урок 26 — DTO вместо 7 позиционных параметров).
@@ -184,7 +185,7 @@ private fun SymbolRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("${symbol.textGlyph}  ${symbol.displayName}")
+        Text("${symbol.textGlyph}  ${symbolLabel(symbol)}")
         if (canDelete) {
             IconButton(onClick = onDelete) {
                 Icon(

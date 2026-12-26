@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.PatternContent
+import com.knittrack.app.presentation.common.symbolLabel
 
 /**
  * Кнопка toolbar и список рядов с операциями. Доступная замена долгому тапу
@@ -71,7 +72,7 @@ private fun OperationList(content: PatternContent, onSelect: (PatternEditorContr
                         text = stringResource(
                             R.string.pattern_editor_operations_item,
                             operation.columnStart.value + 1,
-                            "${operation.symbol.textGlyph} ${operation.symbol.displayName}"
+                            "${operation.symbol.textGlyph} ${symbolLabel(operation.symbol)}"
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

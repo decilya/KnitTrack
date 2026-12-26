@@ -134,8 +134,8 @@
 - [x] `BackgroundImage` VO: 4 поля `Pattern.backgroundImageUri: String?`, **Закрыто 25.12.2026** (`PatternBackground`).
   `imageOffsetX: Float`, `imageOffsetY: Float`, `imageScale: Float` — кандидаты
   на единый VO, если появится калибровка с инвариантами (сейчас YAGNI).
-- [ ] `Symbol.displayName` — не локализован. Локализация через
-  строковые ресурсы в Presentation (`SymbolLocalizer` удалён 25.12.2026).
+- [x] `Symbol.displayName` системных символов — переводится по коду через
+  `systemSymbolNameRes`. **Закрыто 26.12.2026.**
 - [x] `PatternRepeat` — закрыто в 7b-prep: `.value` заменено на сравнение с
   `StitchCount.ZERO` / `RowCount.ZERO`.
 - [x] `TechniqueTest`, `PatternDirectionTest` — закрыто в 7b-prep.

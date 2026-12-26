@@ -5,25 +5,25 @@ import androidx.annotation.Keep
 /**
  * Направление чтения схемы.
  *
- * [LTR] — слева направо (лицевые ряды), [RTL] — справа налево (изнаночные),
- * [ALTERNATING] — чередование по чётности индекса ряда в списке.
+ * [LTR] — слева направо, [RTL] — справа налево, [ALTERNATING] — чередование по
+ * чётности индекса ряда: первый ряд лицевой и читается справа налево.
  */
 @Keep
 enum class PatternDirection {
-    /** Слева направо (по умолчанию для лицевых рядов). */
+    /** Слева направо: изнаночные ряды. */
     LTR {
         override fun directionAt(rowIndex: () -> Int): PatternDirection = LTR
     },
 
-    /** Справа налево (изнаночные ряды). */
+    /** Справа налево: лицевые ряды. */
     RTL {
         override fun directionAt(rowIndex: () -> Int): PatternDirection = RTL
     },
 
-    /** Чередование: чётные ряды — LTR, нечётные — RTL. */
+    /** Чередование: ряды с чётным индексом — RTL, с нечётным — LTR. */
     ALTERNATING {
         override fun directionAt(rowIndex: () -> Int): PatternDirection =
-            if (rowIndex() % 2 == 0) LTR else RTL
+            if (rowIndex() % 2 == 0) RTL else LTR
     };
 
     /**

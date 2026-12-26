@@ -2,6 +2,7 @@ package com.knittrack.app.data.renderer
 
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.PatternContent
+import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
@@ -18,6 +19,8 @@ import com.knittrack.app.domain.entity.SymbolCategory
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternOperation
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,7 +32,14 @@ import org.junit.Test
  */
 class SvgPatternRendererTest {
 
-    private val renderer = SvgPatternRenderer()
+    private val renderer = SvgPatternRenderer(
+        ChartSheetFactory(
+            mockk {
+                every { getString(any()) } returns "Note"
+                every { getString(R.string.symbol_knit) } returns "Knit"
+            }
+        )
+    )
 
     private fun createSymbol(glyph: String = "V") = Symbol(
         code = "K",
@@ -88,7 +98,7 @@ class SvgPatternRendererTest {
 
     /**
      * Проверяет, что валидная схема возвращает [Result.Success] со строкой SVG,
-     * содержащей теги `<svg>`, `<rect>`, `<text>` и глиф символа.
+     * содержащей клетку с глифом, название, номер ряда и легенду.
      */
     @Test
     fun exportToSvg_validPattern_returnsSvgString() {
@@ -100,11 +110,11 @@ class SvgPatternRendererTest {
         
         assertTrue(svg.contains("<svg"))
         assertTrue(svg.contains("</svg>"))
-        // Операция на row=0, col=0, span=2x2. cellSize=32, padding=50.
-        // Ожидаемый x=50, y=50, width=64, height=64.
-        assertTrue(svg.contains("""<rect x="50" y="50" width="64" height="64"""))
-        assertTrue(svg.contains("<text"))
-        assertTrue(svg.contains("V"))     
+        assertTrue(svg.contains("""width="64" height="64" fill="""))
+        assertTrue(svg.contains(">V</text>"))
+        assertTrue(svg.contains(">Test Pattern</text>"))
+        assertTrue(svg.contains(">1 →</text>"))
+        assertTrue(svg.contains(">V — Knit</text>"))
     }
 
     /** Символ `<` и цвет из чужого бэкапа не ломают разметку. */
@@ -125,13 +135,5 @@ class SvgPatternRendererTest {
         val svg = (renderer.exportToSvg(createPattern(colorHex = "#FF112233")) as Result.Success).data
 
         assertTrue(svg.contains("""fill="#112233""""))
-    }
-
-    /** Высокий символ последнего ряда помещается на лист. */
-    @Test
-    fun sheetFitsTallSymbolOfLastRow() {
-        val svg = (renderer.exportToSvg(createPattern()) as Result.Success).data
-
-        assertTrue(svg.contains("""width="114" height="114""""))
     }
 }

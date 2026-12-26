@@ -174,8 +174,8 @@
     <string name="export_failed">Ошибка экспорта</string>
     <string name="export_open_failed">Не удалось открыть файл</string>
     <string name="pattern_editor_move_row">Перенести ряд %1$d</string>
-    <string name="pattern_editor_move_row_up">Выше</string>
-    <string name="pattern_editor_move_row_down">Ниже</string>
+    <string name="pattern_editor_move_row_up">Раньше</string>
+    <string name="pattern_editor_move_row_down">Позже</string>
     <string name="decrease_stitch">Убавить петлю</string>
     <string name="increase_stitch">Добавить петлю</string>
     <string name="technique_knitting">Вязание спицами</string>
@@ -214,4 +214,20 @@
     <string name="starter_chevron">Ажурный уголок</string>
     <string name="starter_diamonds">Жаккард «Ромбы»</string>
     <string name="starter_filet">Филейная сетка крючком</string>
+    <string name="symbol_knit">Лицевая</string>
+    <string name="symbol_purl">Изнаночная</string>
+    <string name="symbol_yarn_over">Накид</string>
+    <string name="symbol_k2tog">Две вместе лицевой</string>
+    <string name="symbol_ssk">Две вместе с наклоном влево</string>
+    <string name="symbol_slip">Снять петлю</string>
+    <string name="symbol_cdd">Три вместе, средняя сверху</string>
+    <string name="symbol_c4f">Коса 2×2 с наклоном влево</string>
+    <string name="symbol_c4b">Коса 2×2 с наклоном вправо</string>
+    <string name="symbol_c6f">Коса 3×3 с наклоном влево</string>
+    <string name="symbol_c6b">Коса 3×3 с наклоном вправо</string>
+    <string name="symbol_chain">Воздушная петля</string>
+    <string name="symbol_single_crochet">Столбик без накида</string>
+    <string name="symbol_double_crochet">Столбик с накидом</string>
+    <string name="chart_note_order">Ряд 1 внизу. Каждый ряд начинайте от его номера и вяжите по стрелке.</string>
+    <string name="chart_note_wrong_side">Символы показывают лицевую сторону. В рядах → (изнаночных) вяжите наоборот: лицевые петли — изнаночными, изнаночные — лицевыми.</string>
 </resources>

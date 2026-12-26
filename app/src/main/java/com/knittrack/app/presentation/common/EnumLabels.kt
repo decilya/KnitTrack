@@ -1,9 +1,13 @@
 package com.knittrack.app.presentation.common
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.knittrack.app.R
+import com.knittrack.app.core.localization.systemSymbolNameRes
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.entity.PatternDirection
+import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.Technique
 
 /** Локализованная подпись техники. Domain не знает про ресурсы — маппинг в Presentation. */
@@ -24,6 +28,12 @@ internal val PatternDirection.labelRes: Int
         PatternDirection.RTL -> R.string.direction_rtl
         PatternDirection.ALTERNATING -> R.string.direction_alternating
     }
+
+/** Название символа: системного — на языке приложения, своего — как назвал пользователь. */
+@Composable
+internal fun symbolLabel(symbol: Symbol): String =
+    systemSymbolNameRes(symbol.code)?.takeIf { symbol.ownerPatternId == null }?.let { stringResource(it) }
+        ?: symbol.displayName
 
 /** Локализованная подпись категории проекта. */
 @get:StringRes

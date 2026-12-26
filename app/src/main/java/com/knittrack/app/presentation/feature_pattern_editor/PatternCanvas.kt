@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.model.ChartLayout
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.Intent
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.State
 
@@ -54,7 +55,10 @@ internal fun PatternCanvas(
                 state.selection.selectedSymbolCode
             ) {
                 fun target(tap: Offset): CellTarget? =
-                    painter.geometry.cellAt(tap, CanvasTransform(scale, offset))?.let { cell ->
+                    painter.geometry.cellAt(
+                        tap,
+                        painter.geometry.anchoredToBottom(size.height.toFloat(), scale, offset)
+                    )?.let { cell ->
                         CellTarget(pattern.content.rows[cell.rowIndex].id, ColumnStart.create(cell.column))
                     }
                 detectTapGestures(
@@ -67,11 +71,12 @@ internal fun PatternCanvas(
                 )
             }
     ) {
-        translate(left = offset.x, top = offset.y) {
+        val origin = painter.geometry.anchoredToBottom(size.height, scale, offset).offset
+        translate(left = origin.x, top = origin.y) {
             scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero) {
                 drawGrid(painter)
                 drawRowNumbers(painter, pattern)
-                drawOperations(painter, pattern)
+                drawOperations(painter)
                 drawSelection(painter, pattern, state.selection)
             }
         }
@@ -82,7 +87,7 @@ internal fun PatternCanvas(
 private fun rememberCanvasPainter(pattern: Pattern): CanvasPainter {
     val density = LocalDensity.current
     val geometry = with(density) {
-        CanvasGeometry(CELL_SIZE.toPx(), HEADER_WIDTH.toPx(), pattern.content.rows.size, maxColumnsOf(pattern))
+        CanvasGeometry(CELL_SIZE.toPx(), HEADER_WIDTH.toPx(), ChartLayout(pattern.content), maxColumnsOf(pattern))
     }
     val style = CanvasStyle(
         stitch = MaterialTheme.colorScheme.primary,

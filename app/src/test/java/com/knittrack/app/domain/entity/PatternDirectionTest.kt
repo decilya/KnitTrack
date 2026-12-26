@@ -21,7 +21,7 @@ class PatternDirectionTest {
 
         assertEquals(PatternDirection.LTR, PatternDirection.LTR.directionAt(unused))
         assertEquals(PatternDirection.RTL, PatternDirection.RTL.directionAt(unused))
-        assertEquals(PatternDirection.LTR, PatternDirection.ALTERNATING.directionAt { 0 })
-        assertEquals(PatternDirection.RTL, PatternDirection.ALTERNATING.directionAt { 1 })
+        assertEquals(PatternDirection.RTL, PatternDirection.ALTERNATING.directionAt { 0 })
+        assertEquals(PatternDirection.LTR, PatternDirection.ALTERNATING.directionAt { 1 })
     }
 }

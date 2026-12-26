@@ -57,18 +57,18 @@ class PatternDirectionForRowTest {
             PatternRow(PatternRowId.create(4L), RowNumber.create(4))
         )
         val pattern = basePattern(rows = rows).withDirection(PatternDirection.ALTERNATING)
-        assertEquals(PatternDirection.LTR, pattern.getDirectionForRow(rows[0])) // index 0
-        assertEquals(PatternDirection.RTL, pattern.getDirectionForRow(rows[1])) // index 1
-        assertEquals(PatternDirection.LTR, pattern.getDirectionForRow(rows[2])) // index 2
-        assertEquals(PatternDirection.RTL, pattern.getDirectionForRow(rows[3])) // index 3
+        assertEquals(PatternDirection.RTL, pattern.getDirectionForRow(rows[0])) // index 0
+        assertEquals(PatternDirection.LTR, pattern.getDirectionForRow(rows[1])) // index 1
+        assertEquals(PatternDirection.RTL, pattern.getDirectionForRow(rows[2])) // index 2
+        assertEquals(PatternDirection.LTR, pattern.getDirectionForRow(rows[3])) // index 3
     }
 
-    /** ALTERNATING с одним рядом начинается слева. */
+    /** ALTERNATING с одним рядом начинается справа. */
     @Test
-    fun getDirectionForRow_alternatingSingleRow_returnsLtr() {
+    fun getDirectionForRow_alternatingSingleRow_returnsRtl() {
         val rows = listOf(PatternRow(PatternRowId.create(1L), RowNumber.create(1)))
         val pattern = basePattern(rows = rows).withDirection(PatternDirection.ALTERNATING)
-        assertEquals(PatternDirection.LTR, pattern.getDirectionForRow(rows[0])) // index 0
+        assertEquals(PatternDirection.RTL, pattern.getDirectionForRow(rows[0])) // index 0
     }
 
     /** Без рядов направление не определено. */
@@ -96,7 +96,7 @@ class PatternDirectionForRowTest {
         val pattern = basePattern(rows = rows).withDirection(PatternDirection.ALTERNATING)
         // row — другой объект, но тот же id (rows[1].id)
         val sameIdRow = PatternRow(PatternRowId.create(2L), RowNumber.create(2))
-        assertEquals(PatternDirection.RTL, pattern.getDirectionForRow(sameIdRow))
+        assertEquals(PatternDirection.LTR, pattern.getDirectionForRow(sameIdRow))
     }
 
     /** Та же схема с другим направлением чтения. */

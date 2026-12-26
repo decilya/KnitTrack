@@ -87,7 +87,7 @@ internal fun PatternRowStrip(
     }
 }
 
-/** Действия TalkBack: перенести ряд на позицию выше или ниже, если там есть ряд. */
+/** Действия TalkBack: перенести ряд на одну позицию раньше или позже, если там есть ряд. */
 @Composable
 private fun rowMoveActions(index: Int, lastIndex: Int, moveTo: (Int) -> Unit): List<CustomAccessibilityAction> {
     val up = stringResource(R.string.pattern_editor_move_row_up)

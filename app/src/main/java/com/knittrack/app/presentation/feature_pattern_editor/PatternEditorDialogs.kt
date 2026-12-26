@@ -80,7 +80,7 @@ internal fun CreatePatternDialog(
     var name by remember { mutableStateOf("") }
     var rowCountText by remember { mutableStateOf("1") }
     var technique by remember { mutableStateOf(Technique.KNITTING) }
-    var direction by remember { mutableStateOf(PatternDirection.LTR) }
+    var direction by remember { mutableStateOf(PatternDirection.ALTERNATING) }
     var error by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,

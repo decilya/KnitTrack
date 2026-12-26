@@ -12,6 +12,7 @@ import com.knittrack.app.domain.entity.Technique
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.mockk.mockk
 import java.io.ByteArrayOutputStream
 
 /**
@@ -24,7 +25,7 @@ import java.io.ByteArrayOutputStream
  */
 class PdfPatternRendererTest {
 
-    private val renderer = PdfPatternRenderer()
+    private val renderer = PdfPatternRenderer(ChartSheetFactory(mockk()))
 
     /**
      * Пустая схема -> Result.Error(SCHEMA_EMPTY), поток не тронут.

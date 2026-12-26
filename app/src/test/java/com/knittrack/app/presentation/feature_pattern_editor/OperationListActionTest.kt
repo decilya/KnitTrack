@@ -37,7 +37,7 @@ class OperationListActionTest : ComposeUiTestBase() {
         composeRule.setContent {
             open = stringResource(R.string.pattern_editor_operations_open)
             rowLabel = stringResource(R.string.pattern_editor_row_prefix, 4)
-            operationLabel = stringResource(R.string.pattern_editor_operations_item, 3, "V Лицевая")
+            operationLabel = stringResource(R.string.pattern_editor_operations_item, 3, "V " + stringResource(R.string.symbol_knit))
             OperationListAction(PatternContent(rows = listOf(row))) { intents += it }
         }
         composeRule.onNodeWithContentDescription(open).performClick()

@@ -63,9 +63,9 @@ class PatternCanvasGestureTest : ComposeUiTestBase() {
         }
     }
 
-    /** Центр клетки: заголовок 40dp, клетка 32dp. */
+    /** Центр клетки: холст 300dp, заголовок 40dp, клетка 32dp, первый ряд у нижнего края. */
     private fun TouchInjectionScope.cell(column: Int, row: Int): Offset =
-        Offset((40 + 32 * column + 16).dp.toPx(), (32 * row + 16).dp.toPx())
+        Offset((40 + 32 * column + 16).dp.toPx(), (300 - 32 * row - 16).dp.toPx())
 
     private fun gesture(block: TouchInjectionScope.() -> Unit) {
         composeRule.onNodeWithTag(TAG).performTouchInput(block)

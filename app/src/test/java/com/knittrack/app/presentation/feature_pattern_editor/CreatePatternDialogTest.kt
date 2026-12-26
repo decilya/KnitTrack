@@ -96,6 +96,6 @@ class CreatePatternDialogTest : ComposeUiTestBase() {
         assertEquals("Свитер", params?.name?.value)
         assertEquals(1, params?.rowCount?.value)
         assertEquals(Technique.KNITTING, params?.technique)
-        assertEquals(PatternDirection.LTR, params?.direction)
+        assertEquals(PatternDirection.ALTERNATING, params?.direction)
     }
 }

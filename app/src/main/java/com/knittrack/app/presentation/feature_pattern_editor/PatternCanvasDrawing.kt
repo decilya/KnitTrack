@@ -8,7 +8,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import com.knittrack.app.domain.entity.Pattern
-import com.knittrack.app.domain.entity.PatternOperation
+import com.knittrack.app.domain.model.PlacedOperation
 
 /** Цвета и стили текста холста схемы. */
 internal data class CanvasStyle(
@@ -30,14 +30,15 @@ internal data class CanvasPainter(
 internal fun DrawScope.drawGrid(painter: CanvasPainter) {
     val geometry = painter.geometry
     val width = geometry.header + geometry.columns * geometry.cell
-    val height = geometry.rows * geometry.cell
-    for (rowIndex in 0..geometry.rows) {
-        val y = rowIndex * geometry.cell
+    val layout = geometry.layout
+    val top = (layout.height - layout.content.rows.size) * geometry.cell
+    for (line in 0..layout.content.rows.size) {
+        val y = top + line * geometry.cell
         drawLine(painter.style.grid, Offset(0f, y), Offset(width, y))
     }
     for (column in 0..geometry.columns) {
         val x = geometry.header + column * geometry.cell
-        drawLine(painter.style.grid, Offset(x, 0f), Offset(x, height))
+        drawLine(painter.style.grid, Offset(x, top), Offset(x, geometry.height))
     }
 }
 
@@ -48,24 +49,22 @@ internal fun DrawScope.drawRowNumbers(painter: CanvasPainter, pattern: Pattern) 
         val layout = painter.textMeasurer.measure(row.rowNumber.value.toString(), painter.style.rowNumber)
         val topLeft = Offset(
             x = (geometry.header - layout.size.width) / 2f,
-            y = rowIndex * geometry.cell + (geometry.cell - layout.size.height) / 2f
+            y = geometry.layout.topOf(rowIndex) * geometry.cell + (geometry.cell - layout.size.height) / 2f
         )
         drawText(textLayoutResult = layout, topLeft = topLeft)
     }
 }
 
-/** Рисует операции; многорядные — последними, чтобы их не перекрыли соседние ряды. */
-internal fun DrawScope.drawOperations(painter: CanvasPainter, pattern: Pattern) {
-    pattern.content.rows
-        .flatMapIndexed { rowIndex, row -> row.operations.map { rowIndex to it } }
-        .sortedBy { (_, operation) -> operation.effectiveRowSpan.value > 1 }
-        .forEach { (rowIndex, operation) -> drawOperation(painter, rowIndex, operation) }
+/** Рисует петли в порядке раскладки. */
+internal fun DrawScope.drawOperations(painter: CanvasPainter) {
+    painter.geometry.layout.operations().forEach { drawOperation(painter, it) }
 }
 
-private fun DrawScope.drawOperation(painter: CanvasPainter, rowIndex: Int, operation: PatternOperation) {
+private fun DrawScope.drawOperation(painter: CanvasPainter, placed: PlacedOperation) {
     val cell = painter.geometry.cell
-    val topLeft = Offset(painter.geometry.header + operation.columnStart.value * cell, rowIndex * cell)
-    val size = Size(operation.effectiveColumnSpan.value * cell, operation.effectiveRowSpan.value * cell)
+    val (operation, area) = placed
+    val topLeft = Offset(painter.geometry.header + area.column * cell, area.top * cell)
+    val size = Size(area.columns * cell, area.rows * cell)
     drawRect(color = colorOrDefault(operation.colorHex, painter.style.stitch), topLeft = topLeft, size = size)
     val glyph = painter.textMeasurer.measure(operation.symbol.textGlyph, painter.style.glyph)
     val glyphOffset = Offset((size.width - glyph.size.width) / 2f, (size.height - glyph.size.height) / 2f)
@@ -84,7 +83,7 @@ internal fun DrawScope.drawSelection(
     val cell = painter.geometry.cell
     drawRect(
         color = painter.style.highlight,
-        topLeft = Offset(painter.geometry.header + column.value * cell, rowIndex * cell),
+        topLeft = Offset(painter.geometry.header + column.value * cell, painter.geometry.layout.topOf(rowIndex) * cell),
         size = Size(cell, cell)
     )
 }

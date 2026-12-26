@@ -173,8 +173,8 @@
     <string name="export_failed">Export failed</string>
     <string name="export_open_failed">Failed to open file</string>
     <string name="pattern_editor_move_row">Move row %1$d</string>
-    <string name="pattern_editor_move_row_up">Move up</string>
-    <string name="pattern_editor_move_row_down">Move down</string>
+    <string name="pattern_editor_move_row_up">Move earlier</string>
+    <string name="pattern_editor_move_row_down">Move later</string>
     <string name="decrease_stitch">Decrease stitch</string>
     <string name="increase_stitch">Increase stitch</string>
     <string name="technique_knitting">Knitting</string>
@@ -213,4 +213,20 @@
     <string name="starter_chevron">Lace chevron</string>
     <string name="starter_diamonds">Colorwork diamonds</string>
     <string name="starter_filet">Crochet filet mesh</string>
+    <string name="symbol_knit">Knit</string>
+    <string name="symbol_purl">Purl</string>
+    <string name="symbol_yarn_over">Yarn over</string>
+    <string name="symbol_k2tog">Knit two together</string>
+    <string name="symbol_ssk">Slip, slip, knit</string>
+    <string name="symbol_slip">Slip stitch</string>
+    <string name="symbol_cdd">Centered double decrease</string>
+    <string name="symbol_c4f">2×2 cable, left cross</string>
+    <string name="symbol_c4b">2×2 cable, right cross</string>
+    <string name="symbol_c6f">3×3 cable, left cross</string>
+    <string name="symbol_c6b">3×3 cable, right cross</string>
+    <string name="symbol_chain">Chain stitch</string>
+    <string name="symbol_single_crochet">Single crochet (US)</string>
+    <string name="symbol_double_crochet">Double crochet (US)</string>
+    <string name="chart_note_order">Row 1 is at the bottom. Start each row at its number and follow the arrow.</string>
+    <string name="chart_note_wrong_side">Symbols show the right side of the work. In → rows (wrong side) do the opposite: purl the knit stitches and knit the purl stitches.</string>
 </resources>
