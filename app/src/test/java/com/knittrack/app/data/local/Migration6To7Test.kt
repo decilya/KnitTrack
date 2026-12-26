@@ -77,7 +77,7 @@ class Migration6To7Test {
 
     private fun readSymbols(room: AppDatabase): List<SeedSymbol> {
         val out = mutableListOf<SeedSymbol>()
-        room.query("SELECT code, owner_pattern_id, text_glyph FROM symbols", null).use { cursor ->
+        room.openHelper.readableDatabase.query("SELECT code, owner_pattern_id, text_glyph FROM symbols").use { cursor ->
             val code = cursor.getColumnIndexOrThrow("code")
             val owner = cursor.getColumnIndexOrThrow("owner_pattern_id")
             val glyph = cursor.getColumnIndexOrThrow("text_glyph")

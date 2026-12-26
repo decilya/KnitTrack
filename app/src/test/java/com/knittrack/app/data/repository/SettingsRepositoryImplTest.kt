@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -17,6 +18,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.UUID
@@ -33,8 +37,13 @@ import java.util.UUID
  * (IOException в `SingleProcessDataStore.writeData`). `backgroundScope`
  * отменяется вместе с тестом, но `runTest` не ждёт его завершения —
  * DataStore успевает дописать файл до проверки.
+ *
+ * Robolectric нужен ради версии Android: без неё DataStore заменяет файл способом
+ * для старых версий, который на Windows не работает.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class SettingsRepositoryImplTest {
 
     @get:Rule

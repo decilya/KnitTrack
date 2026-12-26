@@ -3,7 +3,6 @@ package com.knittrack.app.presentation.feature_projects
 import com.knittrack.app.domain.entity.ProjectId
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.knittrack.app.R
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
@@ -44,7 +43,7 @@ class ProjectsListNavigator(
  * 2. projects.isEmpty() → EmptyStateView с кнопкой «Добавить».
  * 3. else → LazyColumn с карточками проектов.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsListScreen(
     navigator: ProjectsListNavigator,
@@ -157,7 +156,7 @@ fun ProjectsListScreen(
                     items(state.projects, key = { it.id }) { projectUi ->
                         ProjectCard(
                             project = projectUi,
-                            modifier = Modifier.animateItemPlacement(),
+                            modifier = Modifier.animateItem(),
                             patterns = state.patterns,
                             navigator = navigator,
                             onAttach = { patternId ->

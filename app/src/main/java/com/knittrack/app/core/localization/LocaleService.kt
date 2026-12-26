@@ -170,7 +170,7 @@ class LocaleService @Inject constructor(
      */
     @VisibleForTesting
     internal fun updateLocale(langCode: String) {
-        val locale = Locale(langCode)
+        val locale = Locale.forLanguageTag(langCode)
         Locale.setDefault(locale)
         val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
         @Suppress("DEPRECATION")

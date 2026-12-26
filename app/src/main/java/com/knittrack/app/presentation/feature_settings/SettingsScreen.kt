@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.ThemeMode
 import kotlinx.coroutines.launch
@@ -39,6 +39,7 @@ import java.io.OutputStream
  * - Счётчик (вибрация)
  * - Редактор схем
  * - Данные (экспорт/импорт)
+ * - О приложении ([AboutSection])
  *
  * Весь текст через stringResource → полная поддержка мультиязычности.
  *
@@ -221,6 +222,15 @@ fun SettingsScreen(
                         }
                     }
                 }
+
+                HorizontalDivider(thickness = 0.5.dp)
+
+                AboutSection(
+                    links = aboutLinks(),
+                    onOpenFailed = {
+                        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.about_open_failed)) }
+                    }
+                )
             }
         }
     }
@@ -233,7 +243,7 @@ fun SettingsScreen(
  * @param content Содержимое секции (список опций, переключатели и т.д.).
  */
 @Composable
-private fun SettingsSection(
+internal fun SettingsSection(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {

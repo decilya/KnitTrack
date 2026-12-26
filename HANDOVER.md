@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 519 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v11; формат бэкапа 1.4.
+**Метрики:** 539 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v12; формат бэкапа 1.4.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -31,8 +31,8 @@
 **GitHub:** https://github.com/decilya/KnitTrack (origin, SSH). **Ветка:** только main, feature-веток нет.
 **Пакет и applicationId:** `com.knittrack.app` (переименован из `com.knittrac.app` 15.11.2026).
 
-**Стек (по `build.gradle.kts` / `app/build.gradle.kts`):** Kotlin 1.9.22, Compose BOM 2024.02.00 (Material 3), Room 2.6.1, DataStore Preferences 1.1.0, Hilt 2.50, KSP 1.9.22-1.0.17, Gson 2.10.1, Timber 5.0.1, reorderable 3.1.0, Firebase BoM 33.7.0 (Crashlytics), Detekt 1.23.7. Тесты: JUnit 4.13.2, MockK 1.13.9, coroutines-test 1.7.3, Robolectric 4.11.1, room-testing.
-**Сборка:** AGP 8.13.2, Gradle 8.13, daemon JVM toolchain 17. compileSdk 35, targetSdk 35, minSdk 26. `gradle/libs.versions.toml` нет — версии инлайн.
+**Стек (по `build.gradle.kts` / `app/build.gradle.kts`):** Kotlin 2.4.21, Compose BOM 2026.12.00 (Material 3), Room 2.8.5, DataStore Preferences 1.3.0, Hilt 2.61, KSP 2.3.16, Gson 2.15.0, Timber 5.0.1, reorderable 3.1.0, Firebase BoM 35.3.0 (Crashlytics), Detekt 1.23.8. Тесты: JUnit 4.13.2, MockK 1.14.13, coroutines-test 1.11.0, Robolectric 4.18.1, room-testing.
+**Сборка:** AGP 9.5.3, Gradle 9.6.0, daemon JVM toolchain 17. compileSdk 37.2, targetSdk 37, minSdk 26. `gradle/libs.versions.toml` нет — версии инлайн.
 
 **Окружение:** Windows 10 + PowerShell/WSL2, JDK 17. Pre-commit хук (`.githooks/pre-commit`) использует `wslpath`, поэтому коммитить нужно из WSL, например `wsl.exe -e bash -lc 'cd /mnt/c/Users/decilya/projects/KnitTrac && git commit -F <файл>'`. Если в окружении выставлено `NoDefaultCurrentDirectoryInExePath=1`, `cmd.exe` не ищет `gradlew.bat` в текущей папке — поэтому в хуке и в `AGENTS.md` стоит `.\gradlew.bat`. Полная сборка с тестами занимает 1–5 минут (первая после чистки — до 20).
 
@@ -583,7 +583,7 @@ pattern-editor-design.md — дизайн Pattern Editor (7f-B).
 
 config/detekt:
 
-detekt.yml — правила Detekt 1.23.7.
+detekt.yml — правила Detekt 1.23.8.
 baseline.xml — пуст; новые нарушения исправлять, а не добавлять сюда.
 
 scripts:
@@ -600,7 +600,7 @@ domain — entity, model, repository, service.
 platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
 presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 519 тестов (debug; тот же набор гоняется и в release).
+app/src/test — 539 тестов (debug; тот же набор гоняется и в release).
 
 app/proguard-rules.pro — Gson, Coroutines, attributes (не пуст).
 

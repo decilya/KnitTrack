@@ -32,15 +32,15 @@ KnitTrac — Android-приложение для учёта времени, по
 
 | Слой | Выбор | Почему |
 |---|---|---|
-| Язык | Kotlin 1.9.22 | Современный Android; корутины встроены. |
-| UI | Jetpack Compose (BOM 2024.02.00) | Декларативный UI; меньше boilerplate, чем XML. |
-| Локальная БД | Room 2.6.1 | Типобезопасный SQL поверх SQLite. |
-| Настройки | DataStore Preferences 1.1.0 | Замена SharedPreferences; на Flow, без ANR. |
-| DI | Hilt 2.50 | Единый контейнер; проверка на этапе компиляции через KSP. |
-| JSON | Gson 2.10.1 | Зрелая библиотека; DTO версионируются через SerializedName. |
+| Язык | Kotlin 2.4.21 | Современный Android; корутины встроены. |
+| UI | Jetpack Compose (BOM 2026.12.00) | Декларативный UI; меньше boilerplate, чем XML. |
+| Локальная БД | Room 2.8.5 | Типобезопасный SQL поверх SQLite. |
+| Настройки | DataStore Preferences 1.3.0 | Замена SharedPreferences; на Flow, без ANR. |
+| DI | Hilt 2.61 | Единый контейнер; проверка на этапе компиляции через KSP. |
+| JSON | Gson 2.15.0 | Зрелая библиотека; DTO версионируются через SerializedName. |
 | Логи | Timber 5.0.1 | Tree-based; подмена дерева по типу сборки. |
-| Линтер | Detekt 1.23.7 | Проверки на уровне AST; regex-подхода оказалось недостаточно. |
-| Сборка | AGP 8.13.2, Gradle 8.13, JDK 17 | Зафиксировано осознанно; демон работает на JDK 17. |
+| Линтер | Detekt 1.23.8 | Проверки на уровне AST; regex-подхода оказалось недостаточно. |
+| Сборка | AGP 9.5.3, Gradle 9.6.0, JDK 17 | Зафиксировано осознанно; демон работает на JDK 17. |
 
 Версии объявлены инлайн в build.gradle.kts. Файла gradle/libs.versions.toml нет.
 
@@ -49,7 +49,7 @@ KnitTrac — Android-приложение для учёта времени, по
 Требования:
 
 - JDK 17 в Android Studio, Settings, Build, Execution, Deployment, Build Tools, Gradle, Gradle JDK.
-- Android SDK 35.
+- Android SDK 37.2 (Gradle скачает сам, если лицензия принята).
 - Сборка из терминала Android Studio (PowerShell), не из WSL.
 
 Команды:
@@ -88,7 +88,7 @@ adb не в PATH. Эмулятор запускать через Android Studio,
 
 ## Тесты
 
-519 unit-тестов (JUnit 4, MockK, Robolectric), включая миграции Room, DAO и экраны Compose.
+539 unit-тестов (JUnit 4, MockK, Robolectric), включая миграции Room, DAO и экраны Compose.
 
     .\gradlew.bat clean test
 
@@ -100,7 +100,7 @@ XML-отчёт: app/build/test-results/testDebugUnitTest/.
 
 ## Линтер
 
-Detekt 1.23.7.
+Detekt 1.23.8.
 
     .\gradlew.bat detekt
 

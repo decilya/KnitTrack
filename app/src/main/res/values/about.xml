@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Адреса раздела «О приложении». Их задаёт владелец (docs/product/release-checklist.md, шаг 3).
+   Пустой адрес на экране не показывается, а выпуск в CI с ним не собирается.
+-->
+<resources>
+    <string name="privacy_policy_url" translatable="false"></string>
+    <string name="support_email" translatable="false"></string>
+</resources>

@@ -517,7 +517,6 @@ ViewModel (State, Effect, errorRes, retry, guard), локализация и м�
 | Service -> Repository напрямую | без Provider | ProjectProvider / SessionProvider где нужна агрегация |
 | AddProjectService, репозитории | System.currentTimeMillis() | TimeProvider |
 | Session.updatedAt | default = System.currentTimeMillis() | без default, время извне |
-| targetSdk | 34 | 35 plus edge-to-edge после визуальной проверки |
 | Migration2To3Test | собран, не запущен | прогон на эмуляторе (connectedDebugAndroidTest) |
 | Backtick-имена в части тестов | TimerManagerImplTest, ProjectsListViewModelTest, SaveSessionServiceTest, StatsViewModelTest, LocaleManagerTest, CategoryLocalizerTest, ThemeModeTest | camelCase без backtick |
 | AdManager / PaymentManager | NoOp-заглушки | реализация при включении монетизации |

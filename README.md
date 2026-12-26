@@ -36,15 +36,15 @@ Screenshots will be added before the public release.
 
 | Layer | Choice | Why |
 |---|---|---|
-| Language | Kotlin 1.9.22 | Modern Android; coroutines built in. |
-| UI | Jetpack Compose (BOM 2024.02.00) | Declarative UI; less boilerplate than XML. |
-| Local DB | Room 2.6.1 | Type-safe SQL over SQLite. |
-| Preferences | DataStore Preferences 1.1.0 | Replaces SharedPreferences; Flow-based, no ANRs. |
-| DI | Hilt 2.50 | Single container; compile-time checked via KSP. |
-| JSON | Gson 2.10.1 | Mature; DTOs are versioned with @SerializedName. |
+| Language | Kotlin 2.4.21 | Modern Android; coroutines built in. |
+| UI | Jetpack Compose (BOM 2026.12.00) | Declarative UI; less boilerplate than XML. |
+| Local DB | Room 2.8.5 | Type-safe SQL over SQLite. |
+| Preferences | DataStore Preferences 1.3.0 | Replaces SharedPreferences; Flow-based, no ANRs. |
+| DI | Hilt 2.61 | Single container; compile-time checked via KSP. |
+| JSON | Gson 2.15.0 | Mature; DTOs are versioned with @SerializedName. |
 | Logging | Timber 5.0.1 | Tree-based; swap trees per build type. |
-| Lint | Detekt 1.23.7 | AST-based rules; regex-only checks were not enough. |
-| Build | AGP 8.13.2, Gradle 8.13, JDK 17 | Pinned deliberately; the daemon toolchain is JDK 17. |
+| Lint | Detekt 1.23.8 | AST-based rules; regex-only checks were not enough. |
+| Build | AGP 9.5.3, Gradle 9.6.0, JDK 17 | Pinned deliberately; the daemon toolchain is JDK 17. |
 
 Versions are declared inline in `build.gradle.kts`. There is no `gradle/libs.versions.toml`.
 
@@ -53,7 +53,7 @@ Versions are declared inline in `build.gradle.kts`. There is no `gradle/libs.ver
 Requirements:
 
 - JDK 17 as the Gradle JDK in Android Studio (Settings, Build, Execution, Deployment, Build Tools, Gradle).
-- Android SDK 35.
+- Android SDK 37.2 (Gradle downloads it if the licence is accepted).
 - Build from Android Studio Terminal (PowerShell), not from a WSL shell.
 
 Commands:
@@ -92,7 +92,7 @@ A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Cl
 
 ## Testing
 
-519 unit tests (JUnit 4, MockK, Robolectric), including Room migrations, DAOs and Compose screens.
+539 unit tests (JUnit 4, MockK, Robolectric), including Room migrations, DAOs and Compose screens.
 
     .\gradlew.bat clean test
 
@@ -104,7 +104,7 @@ One instrumentation test (the 2 to 3 migration) lives in `app/src/androidTest` a
 
 ## Lint
 
-Detekt 1.23.7.
+Detekt 1.23.8.
 
     .\gradlew.bat detekt
 

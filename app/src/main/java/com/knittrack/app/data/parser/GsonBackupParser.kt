@@ -2,6 +2,7 @@ package com.knittrack.app.data.parser
 
 import com.knittrack.app.data.dto.SettingsDto
 import com.google.gson.Gson
+import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
 import com.knittrack.app.data.dto.PatternDto
@@ -31,7 +32,7 @@ class GsonBackupParser @Inject constructor(
 
     override suspend fun parse(inputStream: InputStream, visitor: BackupImportVisitor) {
         val reader = JsonReader(InputStreamReader(inputStream, Charsets.UTF_8)).apply {
-            isLenient = true
+            strictness = Strictness.LENIENT
         }
         reader.beginObject()
         while (reader.hasNext()) {
@@ -54,7 +55,7 @@ class GsonBackupParser @Inject constructor(
 
     override suspend fun write(outputStream: OutputStream, source: BackupExportSource) {
         val writer = JsonWriter(OutputStreamWriter(outputStream, Charsets.UTF_8)).apply {
-            isLenient = true
+            strictness = Strictness.LENIENT
         }
         writer.beginObject()
         writer.name("version").value(source.version)
