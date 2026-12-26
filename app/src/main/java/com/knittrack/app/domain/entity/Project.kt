@@ -12,6 +12,7 @@ import androidx.annotation.Keep
  * @property metadata Метки создания, изменения и синхронизации.
  * @property progress Позиция вязания.
  * @property totals Накопленные итоги и цель.
+ * @property uuid Устойчивый ключ; null — проект ещё не сохранён или пришёл из бэкапа до 1.4.
  */
 @Keep
 data class Project(
@@ -20,7 +21,8 @@ data class Project(
     val category: Category,
     val metadata: RecordMetadata,
     val progress: KnittingProgress = KnittingProgress(),
-    val totals: ProjectTotals = ProjectTotals()
+    val totals: ProjectTotals = ProjectTotals(),
+    val uuid: ProjectUuid? = null
 )
 
 /**

@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 /**
  * Room-сущность проекта.
@@ -12,6 +13,8 @@ import androidx.room.PrimaryKey
  * ВАЖНО: Kotlin-поля названы в camelCase (по стилю Kotlin),
  * но физические имена колонок в БД — snake_case.
  * Это реализуется через аннотацию @ColumnInfo(name = "...").
+ *
+ * @property uuid устойчивый ключ проекта: одинаков на всех устройствах.
  */
 @Entity(
     tableName = "projects",
@@ -19,7 +22,11 @@ import androidx.room.PrimaryKey
         ForeignKey(entity = PatternEntity::class, parentColumns = ["id"], childColumns = ["pattern_id"], onDelete = ForeignKey.SET_NULL),
         ForeignKey(entity = PatternRowEntity::class, parentColumns = ["id"], childColumns = ["current_pattern_row_id"], onDelete = ForeignKey.SET_NULL)
     ],
-    indices = [Index(value = ["pattern_id"]), Index(value = ["current_pattern_row_id"])]
+    indices = [
+        Index(value = ["pattern_id"]),
+        Index(value = ["current_pattern_row_id"]),
+        Index(value = ["uuid"], unique = true)
+    ]
 )
 data class ProjectEntity(
     @PrimaryKey(autoGenerate = true)
@@ -54,5 +61,8 @@ data class ProjectEntity(
     val currentStitch: Int = 0,
 
     @ColumnInfo(name = "sync_status")
-    val syncStatus: String
+    val syncStatus: String,
+
+    @ColumnInfo(name = "uuid", defaultValue = "''")
+    val uuid: String = UUID.randomUUID().toString()
 )

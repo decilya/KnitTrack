@@ -18,6 +18,7 @@ import com.knittrack.app.core.common.SyncStatus
  * @property rowCount Количество связанных рядов за сессию.
  * @property updatedAt Временная метка последнего обновления сессии.
  * @property syncStatus Статус синхронизации (по умолчанию PENDING).
+ * @property uuid Устойчивый ключ; null — сессия ещё не сохранена или пришла из бэкапа до 1.4.
  */
 @Keep
 data class Session(
@@ -28,5 +29,6 @@ data class Session(
     val durationSeconds: Duration,
     val rowCount: RowCount,
     val updatedAt: Long,
-    val syncStatus: SyncStatus = SyncStatus.PENDING
+    val syncStatus: SyncStatus = SyncStatus.PENDING,
+    val uuid: SessionUuid? = null
 )

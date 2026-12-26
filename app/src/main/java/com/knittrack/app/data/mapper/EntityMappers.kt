@@ -4,9 +4,9 @@ import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.ProjectId
-
+import com.knittrack.app.domain.entity.ProjectUuid
 import com.knittrack.app.domain.entity.SessionId
-
+import com.knittrack.app.domain.entity.SessionUuid
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.data.local.entity.ProjectEntity
 import com.knittrack.app.data.local.entity.ProjectWithCurrentRowNumber
@@ -20,6 +20,7 @@ import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Session
+import java.util.UUID
 
 /**
  * Маппер [ProjectEntity] (Data слой) в [Project] (Domain слой).
@@ -46,7 +47,8 @@ private fun ProjectEntity.toDomainBase(): Project = Project(
         time = Duration.createOrNull(totalTimeSeconds) ?: Duration.ZERO,
         rows = RowCount.createOrDefault(totalRows),
         targetRows = targetRowCount?.let { RowCount.createOrDefault(it) }
-    )
+    ),
+    uuid = ProjectUuid.createOrNull(uuid)
 )
 
 /**
@@ -65,7 +67,8 @@ fun Project.toEntity(): ProjectEntity = ProjectEntity(
     currentPatternRowId = progress.currentPatternRowId?.value,
     currentStitch = progress.currentStitch.value,
     updatedAt = metadata.updatedAt,
-    syncStatus = metadata.syncStatus.name
+    syncStatus = metadata.syncStatus.name,
+    uuid = uuid?.value ?: UUID.randomUUID().toString()
 )
 
 
@@ -97,7 +100,8 @@ fun SessionEntity.toDomain(): Session = Session(
     durationSeconds = Duration.createOrNull(durationSeconds) ?: Duration.ZERO,
     rowCount = RowCount.createOrNull(rowCount) ?: RowCount.ZERO,
     updatedAt = updatedAt,
-    syncStatus = SyncStatus.fromNameOrDefault(syncStatus)
+    syncStatus = SyncStatus.fromNameOrDefault(syncStatus),
+    uuid = SessionUuid.createOrNull(uuid)
 )
 
 /**
@@ -111,5 +115,6 @@ fun Session.toEntity(): SessionEntity = SessionEntity(
     durationSeconds = durationSeconds.seconds,
     rowCount = rowCount.value,
     updatedAt = updatedAt,
-    syncStatus = syncStatus.name
+    syncStatus = syncStatus.name,
+    uuid = uuid?.value ?: UUID.randomUUID().toString()
 )

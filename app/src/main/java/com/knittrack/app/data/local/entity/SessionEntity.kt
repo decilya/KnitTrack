@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 /**
  * Room-сущность сессии.
@@ -13,6 +14,8 @@ import androidx.room.PrimaryKey
  * 1. Kotlin-поля в camelCase, физические колонки — snake_case (через @ColumnInfo).
  * 2. Связана с ProjectEntity через внешний ключ project_id с каскадным удалением.
  * 3. Добавлены индексы на project_id и start_time для ускорения агрегации статистики.
+ *
+ * @property uuid устойчивый ключ сессии: одинаков на всех устройствах.
  */
 @Entity(
     tableName = "sessions",
@@ -26,7 +29,8 @@ import androidx.room.PrimaryKey
     ],
     indices = [
         Index(value = ["project_id"]),
-        Index(value = ["start_time"])
+        Index(value = ["start_time"]),
+        Index(value = ["uuid"], unique = true)
     ]
 )
 data class SessionEntity(
@@ -52,5 +56,8 @@ data class SessionEntity(
     val updatedAt: Long,
     
     @ColumnInfo(name = "sync_status")
-    val syncStatus: String
+    val syncStatus: String,
+
+    @ColumnInfo(name = "uuid", defaultValue = "''")
+    val uuid: String = UUID.randomUUID().toString()
 )

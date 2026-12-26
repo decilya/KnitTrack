@@ -69,7 +69,7 @@
 | `SessionId` | `Long` | > 0 |
 | `PatternName` | `String` | непустое, длина |
 | `ProjectName` | `String` | непустое, длина |
-| `PatternUuid` | `String` | устойчивый идентификатор схемы для бэкапа и Sync |
+| `PatternUuid`, `ProjectUuid`, `SessionUuid` | `String` | устойчивые идентификаторы схемы, проекта и сессии для бэкапа и Sync |
 
 Составные Value Objects (`data class`), части агрегатов:
 

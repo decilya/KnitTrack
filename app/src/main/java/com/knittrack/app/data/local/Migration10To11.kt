@@ -2,7 +2,6 @@ package com.knittrack.app.data.local
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import java.util.UUID
 
 /** `pattern_repeats` с `CHECK`: раппорт без петель или рядов невозможен. */
 internal const val CREATE_PATTERN_REPEATS_V11 =
@@ -13,28 +12,27 @@ internal const val CREATE_PATTERN_REPEATS_V11 =
         "FOREIGN KEY(pattern_id) REFERENCES patterns(id) ON DELETE CASCADE)"
 
 /**
- * Миграция 10→11: удаляет `project_progress`, добавляет `patterns.uuid`
+ * Миграция 10→11: удаляет `project_progress`, добавляет uuid схемам, проектам, сессиям
  * и `CHECK` на `pattern_repeats`, пересоздаёт триггеры раппорта.
  */
 val MIGRATION_10_11: Migration = object : Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("DROP TABLE IF EXISTS project_progress")
-        addPatternUuid(db)
+        listOf("patterns", "projects", "sessions").forEach { addUuidColumn(db, it) }
         rebuildPatternRepeats(db)
     }
 }
 
-private fun addPatternUuid(db: SupportSQLiteDatabase) {
-    db.execSQL("ALTER TABLE patterns ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
-    db.query("SELECT id FROM patterns").use { cursor ->
-        while (cursor.moveToNext()) {
-            db.execSQL(
-                "UPDATE patterns SET uuid = ? WHERE id = ?",
-                arrayOf<Any>(UUID.randomUUID().toString(), cursor.getLong(0))
-            )
-        }
-    }
-    db.execSQL("CREATE UNIQUE INDEX index_patterns_uuid ON patterns (uuid)")
+/** Случайный UUID версии 4 средствами SQLite: своё значение для каждой строки одним запросом. */
+private const val RANDOM_UUID_SQL =
+    "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || " +
+        "substr('89AB', abs(random() % 4) + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))"
+
+/** Добавляет таблице [table] уникальный `uuid` и заполняет его у существующих строк. */
+internal fun addUuidColumn(db: SupportSQLiteDatabase, table: String) {
+    db.execSQL("ALTER TABLE $table ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+    db.execSQL("UPDATE $table SET uuid = $RANDOM_UUID_SQL")
+    db.execSQL("CREATE UNIQUE INDEX index_${table}_uuid ON $table (uuid)")
 }
 
 /**
