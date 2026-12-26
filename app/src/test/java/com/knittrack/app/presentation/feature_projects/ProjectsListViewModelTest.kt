@@ -1,5 +1,12 @@
 package com.knittrack.app.presentation.feature_projects
 
+import io.mockk.every
+import kotlinx.coroutines.flow.first
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
+import com.knittrack.app.domain.service.AttachPatternService
+import com.knittrack.app.domain.service.AttachPatternParams
 import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
@@ -49,6 +56,11 @@ class ProjectsListViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var getAllProjectsService: GetAllProjectsService
     private lateinit var viewModel: ProjectsListViewModel
+    private val attachPattern: AttachPatternService = mockk()
+    private val getPatterns: GetAllPatternSummariesService = mockk {
+        every { this@mockk.invoke(Unit) } returns
+            flowOf(Result.Success(listOf(PatternSummary(PatternId.create(7L), PatternName.create("Рис")))))
+    }
 
     /** Готовит диспетчер и моки. */
     @Before
@@ -97,7 +109,7 @@ class ProjectsListViewModelTest {
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
 
         // Act
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
 
         // Assert: State.projects — список UI-моделей, а не доменных сущностей
         val state = viewModel.state.value
@@ -114,7 +126,7 @@ class ProjectsListViewModelTest {
         coEvery { getAllProjectsService(Unit) } returns
             flowOf(Result.Error(AppError.UnknownError(cause)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
 
         val state = viewModel.state.value
         assertEquals(R.string.error_load_projects, state.errorRes)
@@ -131,7 +143,7 @@ class ProjectsListViewModelTest {
         coEvery { getAllProjectsService(Unit) } returns
             flowOf(Result.Error(AppError.UnknownError(cause)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
         assertEquals(R.string.error_load_projects, viewModel.state.value.errorRes)
 
         // Следующий вызов вернёт успех
@@ -179,7 +191,7 @@ class ProjectsListViewModelTest {
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
 
         val uiModel = viewModel.state.value.projects.single()
         assertEquals(30, uiModel.totalRows)
@@ -197,7 +209,7 @@ class ProjectsListViewModelTest {
             awaitClose { activeCollectors.decrementAndGet() }
         }
 
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
         advanceUntilIdle()
         assertEquals(1, activeCollectors.get())
 
@@ -206,9 +218,9 @@ class ProjectsListViewModelTest {
         assertEquals(1, activeCollectors.get())
     }
 
-    /** Привязанная схема открывает доступ к редактору. */
+    /** Привязанная схема видна в карточке по id и названию. */
     @Test
-    fun init_mapsPatternIdAndCanOpenPatternEditor() = runTest {
+    fun init_mapsAttachedPattern() = runTest {
         val mockProject = Project(
             id = ProjectId.create(4L),
             name = ProjectName.create("Со схемой"),
@@ -227,11 +239,11 @@ class ProjectsListViewModelTest {
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
 
         val uiModel = viewModel.state.value.projects.single()
         assertEquals(7L, uiModel.patternId)
-        assertEquals(true, uiModel.canOpenPatternEditor)
+        assertEquals("Рис", uiModel.patternName)
     }
 
     /** Поток восстановился сам — сообщение об ошибке уходит без нажатия «Повторить». */
@@ -242,8 +254,39 @@ class ProjectsListViewModelTest {
             Result.Success(emptyList())
         )
 
-        viewModel = ProjectsListViewModel(getAllProjectsService)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
 
         assertNull(viewModel.state.value.errorRes)
+    }
+
+    /** Сбой чтения схем не прячет проекты. */
+    @Test
+    fun patternsErrorKeepsProjects() = runTest {
+        val project = Project(
+            id = ProjectId.create(5L),
+            name = ProjectName.create("Шапка"),
+            category = Category.KNITTING,
+            metadata = RecordMetadata(createdAt = 0L, updatedAt = 0L, syncStatus = SyncStatus.SYNCED)
+        )
+        every { getPatterns(Unit) } returns flowOf(Result.Error(AppError.UnknownError(RuntimeException("db"))))
+        coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(project)))
+
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+
+        assertEquals("Шапка", viewModel.state.value.projects.single().name)
+        assertNull(viewModel.state.value.errorRes)
+    }
+
+    /** Выбор схемы уходит в сервис, а его ошибка показывается пользователю. */
+    @Test
+    fun attachPattern_reportsError() = runTest {
+        val params = AttachPatternParams(ProjectId.create(4L), PatternId.create(7L))
+        coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(emptyList()))
+        coEvery { attachPattern(params) } returns Result.Error(AppError.UnknownError(RuntimeException("db")))
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+
+        viewModel.onAction(ProjectsContract.Action.AttachPattern(params.projectId, params.patternId))
+
+        assertEquals(ProjectsContract.Effect.ShowError(R.string.error_attach_pattern), viewModel.effect.first())
     }
 }

@@ -76,6 +76,23 @@ interface ProjectDao {
         pendingStatus: String = SyncStatus.PENDING.name
     ): Int
 
+    /** Меняет схему и сбрасывает место в ней. @return 0, если проекта нет. */
+    @Query("""
+        UPDATE projects
+        SET pattern_id = :patternId,
+            current_pattern_row_id = NULL,
+            current_stitch = 0,
+            updated_at = :updatedAt,
+            sync_status = :pendingStatus
+        WHERE id = :projectId
+    """)
+    suspend fun attachPattern(
+        projectId: Long,
+        patternId: Long?,
+        updatedAt: Long,
+        pendingStatus: String = SyncStatus.PENDING.name
+    ): Int
+
     /**
      * Пересчитывает total_time_seconds и total_rows из SUM(sessions)
      * для всех проектов. Возвращает количество обновлённых строк.

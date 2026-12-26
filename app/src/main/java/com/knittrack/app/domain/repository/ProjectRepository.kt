@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.repository
 
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.Project
@@ -32,4 +33,10 @@ interface ProjectRepository {
         currentPatternRowId: PatternRowId?,
         currentStitch: StitchCount
     ): Result<Unit>
+
+    /**
+     * Меняет схему проекта; null — отвязывает. Ряд и петля схемы сбрасываются:
+     * они принадлежали прежней. Счётчик рядов проекта не меняется.
+     */
+    suspend fun attachPattern(projectId: ProjectId, patternId: PatternId?): Result<Unit>
 }

@@ -1,13 +1,14 @@
 package com.knittrack.app.presentation.feature_projects
 
+import com.knittrack.app.domain.entity.ProjectId
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Warning
@@ -50,6 +51,15 @@ fun ProjectsListScreen(
     viewModel: ProjectsListViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is ProjectsContract.Effect.ShowError ->
+                    Toast.makeText(context, context.getString(effect.messageResId), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -148,112 +158,16 @@ fun ProjectsListScreen(
                         ProjectCard(
                             project = projectUi,
                             modifier = Modifier.animateItemPlacement(),
-                            onClick = { navigator.onTimer(projectUi.id) },
-                            onStatsClick = { navigator.onStats(projectUi.id) },
-                            onOpenPattern = navigator.onPatternEditor
+                            patterns = state.patterns,
+                            navigator = navigator,
+                            onAttach = { patternId ->
+                                viewModel.onAction(
+                                    ProjectsContract.Action.AttachPattern(ProjectId.create(projectUi.id), patternId)
+                                )
+                            }
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * Карточка проекта в списке.
- *
- * Отображает название и локализованную категорию, полученные из
- * [ProjectsContract.ProjectUiModel].
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ProjectCard(
-    project: ProjectsContract.ProjectUiModel,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onStatsClick: () -> Unit,
-    onOpenPattern: (Long) -> Unit
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    Box {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = {
-                    onClick()
-                },
-                onLongClick = {
-                    val patternId = project.patternId
-                    if (project.canOpenPatternEditor && patternId != null) {
-                        menuExpanded = true
-                    }
-                }
-            )
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            val displayName = if (project.isUntitled) {
-                androidx.compose.ui.res.stringResource(com.knittrack.app.R.string.project_untitled)
-            } else {
-                project.name
-            }
-            Text(
-                text = displayName,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = stringResource(project.categoryRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            val target = project.targetRowCount
-            if (target != null && target > 0) {
-                Text(
-                    text = stringResource(R.string.project_rows_progress, project.totalRows, target),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                LinearProgressIndicator(
-                    progress = { (project.totalRows.toFloat() / target).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                )
-            } else if (project.totalRows > 0) {
-                Text(
-                    text = stringResource(R.string.project_rows_count, project.totalRows),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
-            IconButton(onClick = {
-                onStatsClick()
-            }) {
-                Icon(
-                    imageVector = Icons.Default.Assessment,
-                    contentDescription = stringResource(R.string.action_stats)
-                )
-            }
-        }
-    }
-        DropdownMenu(
-            expanded = menuExpanded,
-            onDismissRequest = { menuExpanded = false }
-        ) {
-            val patternId = project.patternId
-            if (patternId != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.pattern_editor_open)) },
-                    onClick = {
-                        menuExpanded = false
-                        onOpenPattern(patternId)
-                    }
-                )
             }
         }
     }

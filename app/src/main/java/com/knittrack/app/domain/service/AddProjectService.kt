@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.ErrorCode
@@ -77,6 +78,7 @@ class AddProjectService @Inject constructor(
                         updatedAt = now,
                         syncStatus = SyncStatus.PENDING
                     ),
+                    progress = KnittingProgress(patternId = params.patternId),
                     totals = ProjectTotals(
                         targetRows = targetRowCount
                     )

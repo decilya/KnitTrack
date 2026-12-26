@@ -1,5 +1,11 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import io.mockk.every
+import kotlinx.coroutines.flow.flowOf
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ProjectId
@@ -23,12 +29,16 @@ import org.junit.Test
 class AddProjectViewModelTest : BaseTest() {
 
     private val addProjectService: AddProjectService = mockk()
+    private val patterns = listOf(PatternSummary(PatternId.create(4L), PatternName.create("Рис")))
+    private val getPatterns: GetAllPatternSummariesService = mockk {
+        every { this@mockk.invoke(Unit) } returns flowOf(Result.Success(patterns))
+    }
     private lateinit var viewModel: AddProjectViewModel
 
     /** Собирает ViewModel с тестовыми зависимостями. */
     @Before
     fun createViewModel() {
-        viewModel = AddProjectViewModel(addProjectService)
+        viewModel = AddProjectViewModel(addProjectService, getPatterns)
     }
 
     private fun fillValidForm() {
@@ -68,5 +78,20 @@ class AddProjectViewModelTest : BaseTest() {
 
         coVerify(exactly = 1) { addProjectService(any()) }
         assertEquals(false, viewModel.state.value.isSaving)
+    }
+
+    /** Схемы доступны для выбора, а выбранная уходит в сервис. */
+    @Test
+    fun saveProject_passesChosenPattern() = runTest {
+        coEvery { addProjectService(any()) } returns Result.Success(ProjectId.create(1L))
+        fillValidForm()
+        advanceUntilIdle()
+        assertEquals(patterns, viewModel.state.value.patterns)
+
+        viewModel.onIntent(AddProjectContract.Intent.SelectPattern(patterns.single().id))
+        viewModel.onIntent(AddProjectContract.Intent.SaveProject)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { addProjectService(match { it.patternId == patterns.single().id }) }
     }
 }

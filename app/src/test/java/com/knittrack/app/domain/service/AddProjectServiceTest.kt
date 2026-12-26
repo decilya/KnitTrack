@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
@@ -118,5 +119,16 @@ class AddProjectServiceTest {
         coVerify {
             projectRepository.addProject(match { it.totals.targetRows == null })
         }
+    }
+
+    /** Выбранная при создании схема привязывается к проекту. */
+    @Test
+    fun execute_withPattern_attachesIt() = runTest {
+        coEvery { projectRepository.addProject(any()) } returns Result.Success(ProjectId.create(1L))
+        val patternId = PatternId.create(4L)
+
+        addProjectService(AddProjectParams(name = "Test", category = Category.KNITTING, patternId = patternId))
+
+        coVerify { projectRepository.addProject(match { it.progress.patternId == patternId }) }
     }
 }

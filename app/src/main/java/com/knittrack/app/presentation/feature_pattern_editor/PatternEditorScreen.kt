@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import androidx.compose.material.icons.filled.Add
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 import androidx.compose.foundation.layout.fillMaxSize
@@ -103,6 +104,14 @@ fun PatternEditorScreen(
                                     }
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.pattern_editor_create_title)) },
+                                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showCreateDialog = true
+                                }
+                            )
                         }
                     }
                 },

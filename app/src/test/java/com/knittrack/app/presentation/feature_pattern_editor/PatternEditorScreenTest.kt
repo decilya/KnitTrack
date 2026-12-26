@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +39,13 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         ui = PatternEditorContract.UiState(showEditTutorial = false)
     )
 
+    private val pattern = Pattern(
+        id = PatternId.create(1L),
+        name = PatternName.create("Схема"),
+        reading = PatternReading(Technique.KNITTING, PatternDirection.LTR, isReversible = false),
+        content = PatternContent(rows = listOf(PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(7))))
+    )
+
     private fun showScreen(
         state: PatternEditorContract.State = idle,
         effects: Flow<PatternEditorContract.Effect> = emptyFlow()
@@ -74,6 +82,17 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         composeRule.onNodeWithText(text(R.string.pattern_editor_create_title)).assertExists()
     }
 
+    /** Новую схему можно завести из меню в заголовке, даже когда уже открыта другая. */
+    @Test
+    fun patternMenuOffersNewPattern() {
+        showScreen(idle.copy(data = PatternEditorContract.DataState(pattern = pattern)))
+
+        composeRule.onNodeWithText("Схема").performClick()
+        composeRule.onNodeWithText(text(R.string.pattern_editor_create_title)).performClick()
+
+        composeRule.onNode(isDialog()).assertExists()
+    }
+
     /** Ошибка загрузки видна, и есть кнопка повтора. */
     @Test
     fun loadErrorOffersRetry() {
@@ -106,14 +125,8 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
     /** Перечитывание после правки не убирает холст: иначе сбрасывались бы масштаб и положение. */
     @Test
     fun reloadKeepsPatternOnScreen() {
-        val row = PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(7))
         val reloading = PatternEditorContract.DataState(
-            pattern = Pattern(
-                id = PatternId.create(1L),
-                name = PatternName.create("Схема"),
-                reading = PatternReading(Technique.KNITTING, PatternDirection.LTR, isReversible = false),
-                content = PatternContent(rows = listOf(row))
-            ),
+            pattern = pattern,
             isLoading = true
         )
 

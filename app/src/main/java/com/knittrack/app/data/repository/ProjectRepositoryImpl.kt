@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.ErrorCode
 
 import com.knittrack.app.core.common.AppError
@@ -146,6 +147,20 @@ class ProjectRepositoryImpl @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "updateProjectProgress projectId=%d failed", projectId.value)
+        Result.Error(AppError.DatabaseError(e))
+    }
+
+    override suspend fun attachPattern(projectId: ProjectId, patternId: PatternId?): Result<Unit> = try {
+        val rows = projectDao.attachPattern(projectId.value, patternId?.value, timeProvider.currentTimeMillis())
+        if (rows == 0) {
+            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
+        } else {
+            Result.Success(Unit)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "attachPattern projectId=%d failed", projectId.value)
         Result.Error(AppError.DatabaseError(e))
     }
 }

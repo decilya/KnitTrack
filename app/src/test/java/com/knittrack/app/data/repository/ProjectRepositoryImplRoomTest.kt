@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.core.common.AppError
+import com.knittrack.app.domain.entity.PatternId
 import org.junit.Assert.assertNull
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.data.local.DatabaseCallback
@@ -214,6 +216,45 @@ class ProjectRepositoryImplRoomTest {
             val project = (repository.getProjectById(id) as Result.Success).data
             assertNull(project.progress.currentPatternRowId)
             assertEquals(0, project.progress.currentRowNumber.value)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Смена и отвязка схемы сбрасывают ряд и петлю схемы, но не счётчик рядов проекта. */
+    @Test
+    fun attachPattern_restartsPatternButKeepsTotals() = runTest(UnconfinedTestDispatcher()) {
+        val db = openDb(ApplicationProvider.getApplicationContext())
+        try {
+            seedPatternWithRows(db)
+            val other = db.patternDao().insertPattern(
+                PatternEntity(name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false)
+            )
+            val id = ProjectId.create(db.projectDao().insertProject(projectEntity(currentStitch = 3).copy(totalRows = 40)))
+            val repository = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())
+
+            for (chosen in listOf(PatternId.create(other), null)) {
+                assertEquals(Result.Success(Unit), repository.attachPattern(id, chosen))
+
+                val project = (repository.getProjectById(id) as Result.Success).data
+                assertEquals(chosen, project.progress.patternId)
+                assertNull(project.progress.currentPatternRowId)
+                assertEquals(StitchCount.ZERO, project.progress.currentStitch)
+                assertEquals(40, project.totals.rows.value)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Схему нельзя привязать к проекту, которого нет. */
+    @Test
+    fun attachPattern_missingProject_returnsNotFound() = runTest(UnconfinedTestDispatcher()) {
+        val db = openDb(ApplicationProvider.getApplicationContext())
+        try {
+            val result = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider()).attachPattern(ProjectId.create(99L), null)
+
+            assertTrue("получено $result", (result as Result.Error).error is AppError.NotFoundError)
         } finally {
             db.close()
         }

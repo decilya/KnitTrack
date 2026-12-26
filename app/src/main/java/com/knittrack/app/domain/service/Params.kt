@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Category
@@ -8,11 +9,14 @@ import com.knittrack.app.domain.entity.ProjectId
 
 /**
  * Параметры для добавления нового проекта.
+ *
+ * @property patternId Схема, по которой вяжут; null — проект без схемы.
  */
 data class AddProjectParams(
     val name: String,
     val category: Category,
-    val targetRowCount: Int? = null
+    val targetRowCount: Int? = null,
+    val patternId: PatternId? = null
 )
 
 /**

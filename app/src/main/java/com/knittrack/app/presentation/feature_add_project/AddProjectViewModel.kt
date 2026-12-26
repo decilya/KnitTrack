@@ -1,5 +1,9 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import timber.log.Timber
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.entity.PatternId
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,6 +33,8 @@ object AddProjectContract {
         @StringRes val categoryError: Int? = null,
         val targetRowCount: Int? = null,
         @StringRes val targetRowCountError: Int? = null,
+        val patterns: List<PatternSummary> = emptyList(),
+        val patternId: PatternId? = null,
         val isSaving: Boolean = false
     )
     
@@ -40,6 +46,8 @@ object AddProjectContract {
         data class SelectCategory(val category: Category) : Intent()
         /** Изменено целевое число рядов. */
         data class UpdateTargetRowCount(val targetRowCount: Int?) : Intent()
+        /** Выбрана схема; null — без схемы. */
+        data class SelectPattern(val patternId: PatternId?) : Intent()
         /** Нажато «Сохранить». */
         object SaveProject : Intent()
     }
@@ -56,7 +64,8 @@ object AddProjectContract {
 /** ViewModel формы создания проекта. */
 @HiltViewModel
 class AddProjectViewModel @Inject constructor(
-    private val addProjectService: AddProjectService
+    private val addProjectService: AddProjectService,
+    private val getAllPatternSummaries: GetAllPatternSummariesService
 ) : ViewModel() {
     
     private val _state = MutableStateFlow(AddProjectContract.State())
@@ -65,6 +74,22 @@ class AddProjectViewModel @Inject constructor(
     private val _effect = Channel<AddProjectContract.Effect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
     
+    init {
+        observePatterns()
+    }
+
+    /** Без списка схем проект всё равно можно создать, поэтому ошибка только в журнале. */
+    private fun observePatterns() {
+        viewModelScope.launch {
+            getAllPatternSummaries(Unit).collect { result ->
+                when (result) {
+                    is Result.Success -> _state.update { it.copy(patterns = result.data) }
+                    is Result.Error -> Timber.e(result.error.cause, "Failed to load patterns")
+                }
+            }
+        }
+    }
+
     /** Обрабатывает действие пользователя. */
     fun onIntent(intent: AddProjectContract.Intent) {
         when (intent) {
@@ -79,6 +104,9 @@ class AddProjectViewModel @Inject constructor(
                     R.string.error_target_negative
                 } else null
                 _state.update { it.copy(targetRowCount = intent.targetRowCount, targetRowCountError = error) }
+            }
+            is AddProjectContract.Intent.SelectPattern -> {
+                _state.update { it.copy(patternId = intent.patternId) }
             }
             is AddProjectContract.Intent.SaveProject -> {
                 saveProject()
@@ -126,7 +154,8 @@ class AddProjectViewModel @Inject constructor(
         return AddProjectParams(
             name = currentState.projectName,
             category = category,
-            targetRowCount = currentState.targetRowCount
+            targetRowCount = currentState.targetRowCount,
+            patternId = currentState.patternId
         )
     }
 }

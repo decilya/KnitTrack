@@ -192,4 +192,9 @@
     <string name="pattern_editor_operations_open">Список операций</string>
     <string name="pattern_editor_operations_item">Петля %1$d: %2$s</string>
     <string name="pattern_editor_more">Ещё</string>
+    <string name="pattern_choose">Выбрать схему</string>
+    <string name="pattern_none">Без схемы</string>
+    <string name="project_pattern">Схема: %1$s</string>
+    <string name="project_menu">Меню проекта</string>
+    <string name="error_attach_pattern">Не удалось сменить схему</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.knittrack.app.presentation.feature_projects
 
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.entity.PatternId
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.longClick
@@ -36,14 +40,14 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         name = "Свитер",
         isUntitled = false,
         categoryRes = R.string.category_knitting,
-        patternId = 3L,
-        canOpenPatternEditor = true
+        patternId = 3L
     )
 
     private fun showScreen(state: ProjectsContract.State) {
         every { viewModel.state } returns MutableStateFlow(state)
         composeRule.setContent {
-            listOf(R.string.action_stats, R.string.pattern_editor_open, R.string.error_retry, R.string.add_project)
+            listOf(R.string.action_stats, R.string.pattern_editor_open, R.string.error_retry, R.string.add_project,
+                R.string.project_menu, R.string.pattern_choose, R.string.pattern_none)
                 .forEach { strings[it] = stringResource(it) }
             ProjectsListScreen(navigator = navigator, viewModel = viewModel)
         }
@@ -74,7 +78,7 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         assertEquals(listOf("timer:7"), events)
     }
 
-    /** Долгий тап показывает пункт редактора схемы. */
+    /** Долгий тап открывает то же меню, что и кнопка: в нём есть редактор схемы. */
     @Test
     fun longClickOpensPatternEditorMenu() {
         showScreen(loaded(project))
@@ -85,14 +89,34 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         assertEquals(listOf("editor:3"), events)
     }
 
-    /** Без схемы долгий тап меню не открывает. */
+    /** Без схемы меню предлагает выбрать её, но не открыть; выбор уходит в ViewModel. */
     @Test
-    fun longClickWithoutPatternShowsNoMenu() {
-        showScreen(loaded(project.copy(patternId = null, canOpenPatternEditor = false)))
+    fun menuAttachesPattern() {
+        val rice = PatternSummary(PatternId.create(4L), PatternName.create("Рис"))
+        showScreen(loaded(project.copy(patternId = null)).copy(patterns = listOf(rice)))
 
-        composeRule.onNodeWithText("Свитер").performTouchInput { longClick() }
-
+        composeRule.onNodeWithContentDescription(text(R.string.project_menu)).performClick()
         composeRule.onNodeWithText(text(R.string.pattern_editor_open)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.pattern_choose)).performClick()
+        composeRule.onNodeWithText("Рис").performClick()
+
+        verify(exactly = 1) {
+            viewModel.onAction(ProjectsContract.Action.AttachPattern(ProjectId.create(7L), rice.id))
+        }
+        composeRule.onNodeWithText("Рис").assertDoesNotExist()
+    }
+
+    /** Привязанную схему видно на карточке и можно отвязать. */
+    @Test
+    fun menuDetachesPattern() {
+        showScreen(loaded(project.copy(patternName = "Коса")))
+        composeRule.onNodeWithText("Коса", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription(text(R.string.project_menu)).performClick()
+        composeRule.onNodeWithText(text(R.string.pattern_choose)).performClick()
+        composeRule.onNodeWithText(text(R.string.pattern_none)).performClick()
+
+        verify(exactly = 1) { viewModel.onAction(ProjectsContract.Action.AttachPattern(ProjectId.create(7L), null)) }
     }
 
     /** Ошибка загрузки: кнопка повтора отправляет Retry. */

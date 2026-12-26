@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import com.knittrack.app.presentation.common.PatternPickerDialog
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
@@ -122,6 +123,8 @@ fun AddProjectScreen(
                 supportingText = state.targetRowCountError?.let { { Text(stringResource(it)) } }
             )
             
+            PatternField(state, viewModel::onIntent)
+
             Spacer(modifier = Modifier.height(16.dp))
             
             Button(
@@ -132,5 +135,29 @@ fun AddProjectScreen(
                 Text(stringResource(R.string.save))
             }
         }
+    }
+}
+
+/** Кнопка со схемой проекта; по нажатию открывает выбор. */
+@Composable
+private fun PatternField(state: AddProjectContract.State, onIntent: (AddProjectContract.Intent) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    val chosen = state.patterns.firstOrNull { it.id == state.patternId }
+    OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            chosen?.let { stringResource(R.string.project_pattern, it.name.value) }
+                ?: stringResource(R.string.pattern_choose)
+        )
+    }
+    if (choosing) {
+        PatternPickerDialog(
+            patterns = state.patterns,
+            selected = state.patternId,
+            onSelect = {
+                choosing = false
+                onIntent(AddProjectContract.Intent.SelectPattern(it))
+            },
+            onDismiss = { choosing = false }
+        )
     }
 }

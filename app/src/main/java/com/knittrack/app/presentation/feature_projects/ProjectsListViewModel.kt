@@ -1,12 +1,20 @@
 package com.knittrack.app.presentation.feature_projects
 
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.channels.Channel
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
+import com.knittrack.app.domain.service.AttachPatternService
+import com.knittrack.app.domain.service.AttachPatternParams
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.PatternId
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectName
-import com.knittrack.app.domain.entity.canOpenPatternEditor
 import com.knittrack.app.domain.service.GetAllProjectsService
 import com.knittrack.app.R
 import com.knittrack.app.presentation.common.labelRes
@@ -42,12 +50,13 @@ object ProjectsContract {
         val totalRows: Int = 0,
         val targetRowCount: Int? = null,
         val patternId: Long? = null,
-        val canOpenPatternEditor: Boolean = false
+        val patternName: String? = null
     )
 
     /** Состояние списка. */
     data class State(
         val projects: List<ProjectUiModel> = emptyList(),
+        val patterns: List<PatternSummary> = emptyList(),
         val isLoading: Boolean = true,
         /** @StringRes id сообщения об ошибке. null — ошибки нет. */
         val errorRes: Int? = null
@@ -57,6 +66,15 @@ object ProjectsContract {
     sealed class Action {
         /** Повторная попытка загрузки после ошибки. */
         object Retry : Action()
+
+        /** Привязать схему к проекту; null — отвязать. */
+        data class AttachPattern(val projectId: ProjectId, val patternId: PatternId?) : Action()
+    }
+
+    /** Одноразовые события экрана. */
+    sealed class Effect {
+        /** Показать сообщение об ошибке. */
+        data class ShowError(@StringRes val messageResId: Int) : Effect()
     }
 }
 
@@ -68,11 +86,16 @@ object ProjectsContract {
  */
 @HiltViewModel
 class ProjectsListViewModel @Inject constructor(
-    private val getAllProjectsService: GetAllProjectsService
+    private val getAllProjectsService: GetAllProjectsService,
+    private val getAllPatternSummaries: GetAllPatternSummariesService,
+    private val attachPatternService: AttachPatternService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ProjectsContract.State())
     val state: StateFlow<ProjectsContract.State> = _state.asStateFlow()
+
+    private val _effect = Channel<ProjectsContract.Effect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
 
     private var loadJob: Job? = null
 
@@ -81,28 +104,36 @@ class ProjectsListViewModel @Inject constructor(
     }
 
     /**
-     * Подписывается на поток проектов. Первый эмит (успех или ошибка) снимает
+     * Подписывается на проекты и схемы. Первый эмит (успех или ошибка) снимает
      * `isLoading`, чтобы UI показал список или EmptyState.
      */
     private fun loadProjects() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            getAllProjectsService(Unit).collect { result ->
-                when (result) {
-                    is Result.Success -> {
-                        val uiProjects = result.data.map { it.toUiModel() }
-                        _state.update { it.copy(projects = uiProjects, isLoading = false, errorRes = null) }
-                    }
-                    is Result.Error -> {
-                        Timber.e(result.error.cause, "Failed to load projects")
-                        _state.update {
-                            it.copy(
-                                isLoading = false,
-                                errorRes = R.string.error_load_projects
-                            )
-                        }
-                    }
+            combine(getAllProjectsService(Unit), getAllPatternSummaries(Unit), ::Pair)
+                .collect { (projects, patterns) -> show(projects, patterns) }
+        }
+    }
+
+    /** Без списка схем проекты остаются на экране, просто без названий схем. */
+    private fun show(projects: Result<List<Project>>, patterns: Result<List<PatternSummary>>) {
+        val summaries = when (patterns) {
+            is Result.Success -> patterns.data
+            is Result.Error -> {
+                Timber.e(patterns.error.cause, "Failed to load patterns")
+                emptyList()
+            }
+        }
+        when (projects) {
+            is Result.Success -> {
+                val uiProjects = projects.data.map { it.toUiModel(summaries) }
+                _state.update {
+                    it.copy(projects = uiProjects, patterns = summaries, isLoading = false, errorRes = null)
                 }
+            }
+            is Result.Error -> {
+                Timber.e(projects.error.cause, "Failed to load projects")
+                _state.update { it.copy(isLoading = false, errorRes = R.string.error_load_projects) }
             }
         }
     }
@@ -113,6 +144,17 @@ class ProjectsListViewModel @Inject constructor(
     fun onAction(action: ProjectsContract.Action) {
         when (action) {
             is ProjectsContract.Action.Retry -> retry()
+            is ProjectsContract.Action.AttachPattern -> attachPattern(action)
+        }
+    }
+
+    private fun attachPattern(action: ProjectsContract.Action.AttachPattern) {
+        viewModelScope.launch {
+            val result = attachPatternService(AttachPatternParams(action.projectId, action.patternId))
+            if (result is Result.Error) {
+                Timber.e(result.error.cause, "Failed to attach pattern")
+                _effect.send(ProjectsContract.Effect.ShowError(R.string.error_attach_pattern))
+            }
         }
     }
 
@@ -128,7 +170,7 @@ class ProjectsListViewModel @Inject constructor(
     /**
      * Маппит Domain-сущность [Project] в UI-модель.
      */
-    private fun Project.toUiModel(): ProjectsContract.ProjectUiModel =
+    private fun Project.toUiModel(patterns: List<PatternSummary>): ProjectsContract.ProjectUiModel =
         ProjectsContract.ProjectUiModel(
             id = id.value,
             name = name.value,
@@ -137,6 +179,6 @@ class ProjectsListViewModel @Inject constructor(
             totalRows = totals.rows.value,
             targetRowCount = totals.targetRows?.value,
             patternId = progress.patternId?.value,
-            canOpenPatternEditor = canOpenPatternEditor()
+            patternName = patterns.firstOrNull { it.id == progress.patternId }?.name?.value
         )
 }
