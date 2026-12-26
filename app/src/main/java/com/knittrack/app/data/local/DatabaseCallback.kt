@@ -31,5 +31,6 @@ internal object DatabaseCallback : RoomDatabase.Callback() {
         db.execSQL(AppDatabaseMigrations.CREATE_TRIGGER_REPEAT_INSERT_V9)
         db.execSQL(AppDatabaseMigrations.CREATE_TRIGGER_REPEAT_UPDATE_V9)
         db.execSQL(AppDatabaseMigrations.DEFAULT_SYMBOLS_INSERT)
+        db.execSQL(CHART_SYMBOLS_INSERT)
     }
 }

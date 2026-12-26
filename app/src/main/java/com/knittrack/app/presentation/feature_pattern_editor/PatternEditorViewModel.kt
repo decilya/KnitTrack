@@ -128,12 +128,6 @@ class PatternEditorViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> {
                         _state.update { it.copy(data = it.data.copy(availablePatterns = result.data)) }
-                        if (_state.value.data.currentPatternId == null && result.data.isNotEmpty()) {
-                            val savedId = platformDeps.savedStateHandle.get<Long>(KEY_PATTERN_ID)
-                            if (savedId == null) {
-                                loadPattern(result.data.first().id)
-                            }
-                        }
                     }
                     is Result.Error -> {
                         Timber.e(result.error.cause, "Failed to load pattern summaries")

@@ -19,7 +19,7 @@ class Migration6To7Test {
 
     private lateinit var context: Context
     private val dbName = "migration-6-7-test.db"
-    private val codes = setOf("K", "P", "O", "K2tog", "SSK", "SL")
+    private val codes = setOf("K", "P", "O", "K2tog", "SSK", "SL", "CDD", "C4F", "C4B", "C6F", "C6B", "CH", "SC", "DC")
 
     /** Удаляет базу, оставшуюся от прошлого запуска. */
     @Before
@@ -50,12 +50,12 @@ class Migration6To7Test {
         room.close()
     }
 
-    /** После миграции 6→7 системных символов ровно шесть, без дублей. */
+    /** После миграции системные символы не повторяются. */
     @Test
     fun migrate6To7_idempotent() {
         createLegacyV6()
         val room = openCurrent()
-        assertEquals(6, readSymbols(room).size)
+        assertEquals(codes.size, readSymbols(room).size)
         room.close()
     }
 
@@ -70,7 +70,7 @@ class Migration6To7Test {
 
     private fun openCurrent(): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_6_7, AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9, AppDatabaseMigrations.MIGRATION_9_10)
+            .addMigrations(MIGRATION_11_12, MIGRATION_10_11, AppDatabaseMigrations.MIGRATION_6_7, AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9, AppDatabaseMigrations.MIGRATION_9_10)
             .addCallback(DatabaseCallback)
             .build()
             .also { it.openHelper.writableDatabase }

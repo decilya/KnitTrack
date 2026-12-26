@@ -3,7 +3,7 @@ package com.knittrack.app.data.local
 import android.database.sqlite.SQLiteDatabase
 
 /**
- * Literal historical SQL для миграционных тестов (5→6…9→10).
+ * Literal historical SQL для миграционных тестов (5→6…11→12).
  *
  * Зачем: тест должен стартовать с состояния «пользователь на vN», а не с
  * текущей `onCreate`-схемы. После смены схемы в v10 (удаление
@@ -11,25 +11,43 @@ import android.database.sqlite.SQLiteDatabase
  * несовместимом состоянии. Этот helper изолирует тесты от текущей схемы.
  *
  * SQL здесь — снимок схемы на vN. Не рефакторить под текущий код: цель —
- * защита от регрессий миграций. При появлении v12 добавить ветку v11.
+ * защита от регрессий миграций. При появлении v13 добавить ветку v12.
  */
 object LegacySchemaHelper {
 
     /**
-     * Создаёт схему на версии [version] (5..10) в пустой [db].
+     * Создаёт схему на версии [version] (5..11) в пустой [db].
      *
      * @param db открытая SQLiteDatabase (raw, не Room).
-     * @param version от 5 до 10.
+     * @param version от 5 до 11.
      */
     fun createVersion(db: SQLiteDatabase, version: Int) {
-        require(version in 5..10) { "LegacySchemaHelper supports v5..v10, got $version" }
+        require(version in 5..11) { "LegacySchemaHelper supports v5..v11, got $version" }
         createBaseTables(db)
         if (version >= 6) createV6Triggers(db)
         if (version >= 7) createV7Symbols(db)
         if (version >= 8) createV8Triggers(db)
         if (version >= 9) createV9Triggers(db)
         if (version >= 10) applyV10(db)
+        if (version >= 11) applyV11(db)
         db.version = version
+    }
+
+    /** v11: нет `project_progress`, у раппортов есть `CHECK`, у записей — uuid. */
+    private fun applyV11(db: SQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS project_progress")
+        db.execSQL("DROP TABLE pattern_repeats")
+        db.execSQL(
+            "CREATE TABLE pattern_repeats (pattern_id INTEGER NOT NULL, code TEXT NOT NULL, " +
+                "stitch_count INTEGER NOT NULL CHECK(stitch_count > 0), " +
+                "row_count INTEGER NOT NULL CHECK(row_count > 0), " +
+                "PRIMARY KEY(pattern_id, code), " +
+                "FOREIGN KEY(pattern_id) REFERENCES patterns(id) ON DELETE CASCADE)"
+        )
+        listOf("patterns", "projects", "sessions").forEach { table ->
+            db.execSQL("ALTER TABLE $table ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+            db.execSQL("CREATE UNIQUE INDEX index_${table}_uuid ON $table (uuid)")
+        }
     }
 
     /** v10: из `projects` убрана `current_row_number`, триггеры прогресса переписаны. */

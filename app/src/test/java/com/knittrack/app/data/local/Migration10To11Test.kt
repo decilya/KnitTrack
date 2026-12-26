@@ -135,7 +135,7 @@ class Migration10To11Test {
         LegacySchemaHelper.createVersion(legacy, 10)
         seed(legacy)
         legacy.close()
-        return open { addMigrations(MIGRATION_10_11) }
+        return open { addMigrations(EMPTY_MIGRATION_11_12, MIGRATION_10_11) }
     }
 
     private fun seed(db: SQLiteDatabase) {

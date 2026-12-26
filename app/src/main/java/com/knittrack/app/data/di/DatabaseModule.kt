@@ -1,5 +1,7 @@
 package com.knittrack.app.data.di
 
+import com.knittrack.app.data.local.StarterPatternSeeder
+import com.knittrack.app.data.local.Migration11To12
 import com.knittrack.app.data.local.AppDatabaseMigrations
 import com.knittrack.app.data.local.MIGRATION_10_11
 import com.knittrack.app.data.local.DatabaseCallback
@@ -28,6 +30,7 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
+        val starterPatterns = StarterPatternSeeder { context.getString(it) }
         return Room.databaseBuilder(
             context.applicationContext,
             AppDatabase::class.java,
@@ -38,9 +41,11 @@ object DatabaseModule {
                 AppDatabaseMigrations.MIGRATION_3_4, AppDatabaseMigrations.MIGRATION_4_5,
                 AppDatabaseMigrations.MIGRATION_5_6, AppDatabaseMigrations.MIGRATION_6_7,
                 AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9,
-                AppDatabaseMigrations.MIGRATION_9_10, MIGRATION_10_11
+                AppDatabaseMigrations.MIGRATION_9_10, MIGRATION_10_11,
+                Migration11To12(starterPatterns)
             )
             .addCallback(DatabaseCallback)
+            .addCallback(starterPatterns)
             .build()
     }
 

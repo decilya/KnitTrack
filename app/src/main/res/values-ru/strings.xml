@@ -25,7 +25,7 @@
     <string name="pattern_editor_undo_error">Не удалось отменить операцию</string>
     <string name="pattern_editor_no_symbols">В легенде нет символов</string>
     <string name="add_mode_project">Проект</string>
-    <string name="add_mode_pattern">Схема</string>
+    <string name="add_mode_pattern">Схемы</string>
     <string name="save">Сохранить</string>
     <string name="target_row_count">Целевое количество рядов (опционально)</string>
     <string name="start">Старт</string>
@@ -197,4 +197,16 @@
     <string name="project_pattern">Схема: %1$s</string>
     <string name="project_menu">Меню проекта</string>
     <string name="error_attach_pattern">Не удалось сменить схему</string>
+
+    <!-- Starter patterns -->
+    <string name="starter_rib">Резинка 2×2</string>
+    <string name="starter_seed">Рис</string>
+    <string name="starter_basketweave">Шахматка 4×4</string>
+    <string name="starter_cable">Коса 3×3</string>
+    <string name="starter_horseshoe">Коса «Подкова»</string>
+    <string name="starter_mesh">Ажурная сетка</string>
+    <string name="starter_feather">Перо и веер</string>
+    <string name="starter_chevron">Ажурный уголок</string>
+    <string name="starter_diamonds">Жаккард «Ромбы»</string>
+    <string name="starter_filet">Филейная сетка крючком</string>
 </resources>

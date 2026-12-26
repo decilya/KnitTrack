@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.model.PatternSummary
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -80,6 +81,17 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         composeRule.onNodeWithText(text(R.string.pattern_editor_create)).performClick()
 
         composeRule.onNodeWithText(text(R.string.pattern_editor_create_title)).assertExists()
+    }
+
+    /** Без выбранной схемы видны все схемы; нажатие открывает нужную. */
+    @Test
+    fun catalogOpensPattern() {
+        val rice = PatternSummary(PatternId.create(5L), PatternName.create("Рис"))
+        showScreen(idle.copy(data = PatternEditorContract.DataState(availablePatterns = listOf(rice))))
+
+        composeRule.onNodeWithText("Рис").performClick()
+
+        verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.SelectPattern(rice.id)) }
     }
 
     /** Новую схему можно завести из меню в заголовке, даже когда уже открыта другая. */

@@ -5,11 +5,8 @@ import com.knittrack.app.core.common.ErrorMapper
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
-import com.knittrack.app.domain.entity.PatternReading
-import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.model.PatternSummary
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -47,6 +44,7 @@ class PatternEditorViewModelTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
         assertEquals(1, vm.state.value.data.availablePatterns.size)
         assertEquals("Схема", vm.state.value.data.availablePatterns[0].name.value)
+        assertNull("Схему выбирает пользователь", vm.state.value.data.currentPatternId)
     }
 
     /**
@@ -195,58 +193,12 @@ class PatternEditorViewModelTest : PatternEditorViewModelTestBase() {
         every { getAllPatternSummariesService(Unit) } returns flowOf(
             Result.Success(listOf(PatternSummary(PatternId.create(1L), PatternName.create("P1"))))
         )
-        coEvery { getPatternByIdService(PatternId.create(1L)) } returns Result.Success(
-            pattern().copy(
-                id = PatternId.create(1L),
-                name = PatternName.create("P1"),
-                reading = PatternReading(
-                    technique = Technique.KNITTING,
-                    direction = PatternDirection.LTR,
-                    isReversible = false
-                )
-            )
-        )
 
         vm.onIntent(PatternEditorContract.Intent.Retry)
         advanceUntilIdle()
 
         assertNull(vm.state.value.data.errorRes)
         assertEquals(1, vm.state.value.data.availablePatterns.size)
-        assertEquals(PatternId.create(1L), vm.state.value.data.currentPatternId)
-    }
-
-    /**
-     * Проверяет, что Retry загружает первую доступную схему, если
-     * currentPatternId == null.
-     */
-    @Test
-    fun retryFallsBackToFirstAvailableWhenCurrentIsNull() = runTest {
-        every { getAllPatternSummariesService(Unit) } returns flowOf(
-            Result.Error(AppError.DatabaseError(RuntimeException("test")))
-        )
-        val vm = createViewModel()
-        advanceUntilIdle()
-        assertNull(vm.state.value.data.currentPatternId)
-
-        every { getAllPatternSummariesService(Unit) } returns flowOf(
-            Result.Success(listOf(PatternSummary(PatternId.create(1L), PatternName.create("P1"))))
-        )
-        coEvery { getPatternByIdService(PatternId.create(1L)) } returns Result.Success(
-            pattern().copy(
-                id = PatternId.create(1L),
-                name = PatternName.create("P1"),
-                reading = PatternReading(
-                    technique = Technique.KNITTING,
-                    direction = PatternDirection.LTR,
-                    isReversible = false
-                )
-            )
-        )
-
-        vm.onIntent(PatternEditorContract.Intent.Retry)
-        advanceUntilIdle()
-
-        assertEquals(PatternId.create(1L), vm.state.value.data.currentPatternId)
     }
 
     /** Пока флаг из DataStore не прочитан, туториал не мигает на экране. */

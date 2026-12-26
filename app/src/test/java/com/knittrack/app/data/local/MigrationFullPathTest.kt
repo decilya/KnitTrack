@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Полный путь миграций: база каждой поддерживаемой старой версии (5..10)
+ * Полный путь миграций: база каждой поддерживаемой старой версии (5..11)
  * открывается Room с полным набором миграций, схема проходит валидацию Room,
  * а пользовательские данные сохраняются.
  */
@@ -35,29 +35,33 @@ class MigrationFullPathTest {
         context.deleteDatabase(dbName)
     }
 
-    /** v5 → v11. */
+    /** v5 → v12. */
     @Test
     fun migratesFromV5() = assertDataSurvivesMigration(fromVersion = 5)
 
-    /** v6 → v11. */
+    /** v6 → v12. */
     @Test
     fun migratesFromV6() = assertDataSurvivesMigration(fromVersion = 6)
 
-    /** v7 → v11. */
+    /** v7 → v12. */
     @Test
     fun migratesFromV7() = assertDataSurvivesMigration(fromVersion = 7)
 
-    /** v8 → v11. */
+    /** v8 → v12. */
     @Test
     fun migratesFromV8() = assertDataSurvivesMigration(fromVersion = 8)
 
-    /** v9 → v11. */
+    /** v9 → v12. */
     @Test
     fun migratesFromV9() = assertDataSurvivesMigration(fromVersion = 9)
 
-    /** v10 → v11. */
+    /** v10 → v12. */
     @Test
     fun migratesFromV10() = assertDataSurvivesMigration(fromVersion = 10)
+
+    /** v11 → v12. */
+    @Test
+    fun migratesFromV11() = assertDataSurvivesMigration(fromVersion = 11)
 
     private fun assertDataSurvivesMigration(fromVersion: Int) = runBlocking {
         createLegacyDatabase(fromVersion)
@@ -121,12 +125,13 @@ class MigrationFullPathTest {
                 AppDatabaseMigrations.MIGRATION_7_8,
                 AppDatabaseMigrations.MIGRATION_8_9,
                 AppDatabaseMigrations.MIGRATION_9_10,
-                MIGRATION_10_11
+                MIGRATION_10_11,
+                MIGRATION_11_12
             )
             .allowMainThreadQueries()
             .build()
 
     private companion object {
-        const val CURRENT_VERSION = 11
+        const val CURRENT_VERSION = 12
     }
 }

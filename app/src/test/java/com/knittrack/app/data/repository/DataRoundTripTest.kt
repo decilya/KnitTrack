@@ -77,7 +77,7 @@ class DataRoundTripTest {
             assertEquals(1L, row.patternId)
             assertEquals(1, row.rowNumber)
             assertEquals(
-                setOf("K", "P", "O", "K2tog", "SSK", "SL"),
+                setOf("K", "P", "O", "K2tog", "SSK", "SL", "CDD", "C4F", "C4B", "C6F", "C6B", "CH", "SC", "DC"),
                 dest.symbolDao().getAllSymbols().map { it.code }.toSet()
             )
             val repeat = dest.patternRepeatDao().getAllRepeats().single()

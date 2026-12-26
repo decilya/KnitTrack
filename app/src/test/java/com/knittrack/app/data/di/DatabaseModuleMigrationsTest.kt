@@ -46,7 +46,7 @@ class DatabaseModuleMigrationsTest {
          * обновить константу — тест попробует миграцию от `N-1`, и если
          * её нет — упадёт. Это сигнал.
          */
-        private const val CURRENT_DB_VERSION = 11
+        private const val CURRENT_DB_VERSION = 12
         private const val PREVIOUS_DB_VERSION = CURRENT_DB_VERSION - 1
         private const val DB_NAME = "knittrack_database"
     }

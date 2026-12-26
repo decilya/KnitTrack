@@ -64,7 +64,7 @@
     <string name="pattern_editor_undo_error">Failed to undo operation</string>
     <string name="pattern_editor_no_symbols">No symbols in legend</string>
     <string name="add_mode_project">Project</string>
-    <string name="add_mode_pattern">Pattern</string>
+    <string name="add_mode_pattern">Patterns</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -196,4 +196,16 @@
     <string name="project_pattern">Pattern: %1$s</string>
     <string name="project_menu">Project menu</string>
     <string name="error_attach_pattern">Could not change the pattern</string>
+
+    <!-- Starter patterns -->
+    <string name="starter_rib">Rib 2×2</string>
+    <string name="starter_seed">Seed stitch</string>
+    <string name="starter_basketweave">Basketweave 4×4</string>
+    <string name="starter_cable">Cable 3×3</string>
+    <string name="starter_horseshoe">Horseshoe cable</string>
+    <string name="starter_mesh">Lace mesh</string>
+    <string name="starter_feather">Feather and fan</string>
+    <string name="starter_chevron">Lace chevron</string>
+    <string name="starter_diamonds">Colorwork diamonds</string>
+    <string name="starter_filet">Crochet filet mesh</string>
 </resources>

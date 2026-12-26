@@ -7,14 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdsClick
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
@@ -152,12 +149,12 @@ fun PatternEditorScreen(
                 action = EmptyStateAction(stringResource(R.string.error_retry)) { viewModel.onIntent(Intent.Retry) },
                 modifier = Modifier.padding(padding).fillMaxSize()
             )
-            pattern == null -> Column(Modifier.padding(padding).padding(16.dp)) {
-                Text(stringResource(R.string.pattern_editor_select_pattern))
-                Button(onClick = { showCreateDialog = true }) {
-                    Text(stringResource(R.string.pattern_editor_create))
-                }
-            }
+            pattern == null -> PatternCatalog(
+                patterns = state.data.availablePatterns,
+                onSelect = { viewModel.onIntent(Intent.SelectPattern(it)) },
+                onCreate = { showCreateDialog = true },
+                modifier = Modifier.padding(padding)
+            )
             pattern.content.rows.isEmpty() -> Text(
                 text = stringResource(R.string.pattern_editor_no_rows),
                 modifier = Modifier.padding(padding)
