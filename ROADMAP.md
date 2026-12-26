@@ -15,10 +15,10 @@ Android-приложение для учёта времени вязания с 
 
 ### Sync
 - Сервер: свой Symfony; Firestore не используется, Crashlytics остаётся.
-- Сначала контракт OpenAPI, затем сервер и Android-клиент по нему.
+- Контракт: [docs/api/sync-openapi.yaml](docs/api/sync-openapi.yaml); сервер и Android-клиент пишутся по нему.
 - Релиз v1.0 сервер не ждёт.
 - Тип: двусторонняя, single-user multi-device.
-- Конфликты: last-write-wins + custom merge.
+- Конфликты: слияние на клиенте, иначе last-write-wins по версиям сервера, а не по часам устройств.
 - Удаления: soft delete.
 
 ### Счётчик рядов

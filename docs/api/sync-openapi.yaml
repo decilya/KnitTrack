@@ -1,0 +1,505 @@
+openapi: 3.1.0
+info:
+  title: KnitTrac Sync
+  version: 0.1.0
+  summary: Перенос проектов, сессий и схем между устройствами одного пользователя.
+  description: |
+    Контракт между Android-клиентом и сервером на Symfony (решение владельца 23).
+    Пока это проект: сервера и клиента нет, v1.0 их не ждёт.
+
+    ## Правила
+
+    1. **Ключ записи — uuid.** Его выдаёт устройство; id строк базы в обмене не участвуют.
+    2. **Единица обмена — агрегат.** Проект, сессия или схема целиком: со своими рядами,
+       операциями, раппортами и символами. Ряд указывается номером, а не id.
+    3. **Версию назначает сервер.** Клиент присылает `baseVersion` — версию, от которой правил.
+       Если на сервере уже другая, запись не меняется, а ответ — `conflict` с серверной копией.
+       Клиент сливает копии и отправляет итог поверх серверной версии. Если слить нельзя,
+       побеждает последняя дошедшая до сервера правка: порядок задают версии, а не часы устройств.
+    4. **Повтор безопасен.** Та же правка, отправленная ещё раз после обрыва связи, получает
+       `accepted` с той же версией.
+    5. **Удаление — тоже запись** (`deleted: true`), иначе другое устройство вернёт удалённое.
+       Удаление проекта удаляет и его сессии.
+    6. **Итоги проекта не передаются:** каждая сторона считает их по сессиям.
+    7. **Фоновая картинка схемы не передаётся:** `backgroundImageUri` действителен только на
+       своём устройстве.
+
+    ## Порядок обмена
+
+    Клиент сначала отправляет свои правки (`push`), затем забирает чужие (`pull`) до
+    `hasMore: false`. Курсор сохраняется в одной транзакции с полученными записями.
+servers:
+  - url: https://sync.example.test/v1
+    description: Адрес-заглушка; домен выберет владелец.
+security:
+  - accessToken: []
+tags:
+  - name: auth
+    description: Вход и аккаунт
+  - name: sync
+    description: Обмен записями
+paths:
+  /auth/tokens:
+    post:
+      tags: [auth]
+      operationId: signIn
+      summary: Войти через Google или обновить токен
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/GoogleGrant'
+                - $ref: '#/components/schemas/RefreshGrant'
+              discriminator:
+                propertyName: grantType
+                mapping:
+                  google: '#/components/schemas/GoogleGrant'
+                  refresh: '#/components/schemas/RefreshGrant'
+      responses:
+        '200':
+          description: Новая пара токенов. Прежний `refreshToken` больше не действует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /account:
+    delete:
+      tags: [auth]
+      operationId: deleteAccount
+      summary: Удалить аккаунт и все данные на сервере
+      description: Данные на устройстве остаются. Удаление аккаунта из приложения требует Google Play.
+      responses:
+        '204':
+          description: Аккаунт и записи удалены, токены отозваны.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /sync/push:
+    post:
+      tags: [sync]
+      operationId: pushChanges
+      summary: Отправить правки устройства
+      description: |
+        Каждая запись обрабатывается отдельно: конфликт в одной не отменяет остальные.
+        Порядок в пачке важен: схема раньше проекта, проект раньше его сессий.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushRequest'
+      responses:
+        '200':
+          description: Итог по каждой записи, в порядке запроса.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sync/pull:
+    get:
+      tags: [sync]
+      operationId: pullChanges
+      summary: Получить правки с других устройств
+      parameters:
+        - name: cursor
+          in: query
+          description: Курсор прошлого ответа. Без него отдаётся всё с начала.
+          schema:
+            $ref: '#/components/schemas/Cursor'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
+      responses:
+        '200':
+          description: Записи в порядке изменения на сервере; ссылки всегда ведут на уже отданные.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '410':
+          description: Курсор устарел, нужно забрать всё заново без него.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Токен отсутствует, истёк или отозван.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Invalid:
+      description: Тело не соответствует контракту; ни одна запись не применена.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooLarge:
+      description: Больше 200 записей или 2 МБ; пачку нужно разделить.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Слишком частые запросы.
+      headers:
+        Retry-After:
+          description: Через сколько секунд повторить.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    GoogleGrant:
+      type: object
+      required: [grantType, idToken]
+      properties:
+        grantType:
+          type: string
+          const: google
+        idToken:
+          type: string
+          description: ID-токен Google Sign-In, выданный клиенту KnitTrac.
+    RefreshGrant:
+      type: object
+      required: [grantType, refreshToken]
+      properties:
+        grantType:
+          type: string
+          const: refresh
+        refreshToken:
+          type: string
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Срок действия `accessToken`, секунды.
+          examples: [900]
+    Cursor:
+      type: string
+      maxLength: 200
+      description: Непрозрачная строка сервера; клиент её не разбирает.
+    RecordKey:
+      type: string
+      format: uuid
+      description: Устойчивый ключ записи, UUID v4 в нижнем регистре.
+    Version:
+      type: integer
+      format: int64
+      minimum: 1
+      description: Версия записи, растёт с каждой принятой правкой.
+    Timestamp:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Unix-время, миллисекунды.
+    PushRequest:
+      type: object
+      required: [changes]
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/LocalChange'
+    LocalChange:
+      type: object
+      required: [uuid, baseVersion, record]
+      properties:
+        uuid:
+          $ref: '#/components/schemas/RecordKey'
+        baseVersion:
+          type: [integer, 'null']
+          format: int64
+          minimum: 1
+          description: Версия, от которой сделана правка; null — сервер запись ещё не видел.
+        record:
+          $ref: '#/components/schemas/Record'
+    PushResponse:
+      type: object
+      required: [outcomes]
+      properties:
+        outcomes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushOutcome'
+    PushOutcome:
+      type: object
+      required: [uuid, status]
+      properties:
+        uuid:
+          $ref: '#/components/schemas/RecordKey'
+        status:
+          type: string
+          enum: [accepted, conflict, rejected]
+          description: |
+            `accepted` — сохранено, есть `version`; `conflict` — на сервере другая версия, есть
+            `serverChange`; `rejected` — запись нарушает правила, есть `problem`.
+        version:
+          $ref: '#/components/schemas/Version'
+        serverChange:
+          $ref: '#/components/schemas/RemoteChange'
+        problem:
+          $ref: '#/components/schemas/Problem'
+    PullResponse:
+      type: object
+      required: [changes, nextCursor, hasMore]
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RemoteChange'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+        hasMore:
+          type: boolean
+    RemoteChange:
+      type: object
+      required: [uuid, version, record]
+      properties:
+        uuid:
+          $ref: '#/components/schemas/RecordKey'
+        version:
+          $ref: '#/components/schemas/Version'
+        record:
+          $ref: '#/components/schemas/Record'
+    Record:
+      oneOf:
+        - $ref: '#/components/schemas/Project'
+        - $ref: '#/components/schemas/Session'
+        - $ref: '#/components/schemas/Pattern'
+        - $ref: '#/components/schemas/Tombstone'
+      discriminator:
+        propertyName: type
+        mapping:
+          project: '#/components/schemas/Project'
+          session: '#/components/schemas/Session'
+          pattern: '#/components/schemas/Pattern'
+          deleted: '#/components/schemas/Tombstone'
+    Tombstone:
+      type: object
+      description: Запись удалена.
+      required: [type, deletedType]
+      properties:
+        type:
+          type: string
+          const: deleted
+        deletedType:
+          type: string
+          enum: [project, session, pattern]
+    Project:
+      type: object
+      required: [type, name, category, createdAt, currentStitch]
+      properties:
+        type:
+          type: string
+          const: project
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        category:
+          type: string
+          enum: [KNITTING, CROCHET, BEADING, MACRAME, OTHER]
+        createdAt:
+          $ref: '#/components/schemas/Timestamp'
+        targetRowCount:
+          type: [integer, 'null']
+          minimum: 1
+        patternUuid:
+          type: [string, 'null']
+          format: uuid
+        currentRowNumber:
+          type: [integer, 'null']
+          minimum: 1
+          description: Отмеченный ряд схемы; null — вязание по схеме не начато.
+        currentStitch:
+          type: integer
+          minimum: 0
+    Session:
+      type: object
+      description: Сессия вязания. Нужны время, ряды или и то и другое.
+      required: [type, projectUuid, startedAt, endedAt, durationSeconds, rowCount]
+      properties:
+        type:
+          type: string
+          const: session
+        projectUuid:
+          $ref: '#/components/schemas/RecordKey'
+        startedAt:
+          $ref: '#/components/schemas/Timestamp'
+        endedAt:
+          $ref: '#/components/schemas/Timestamp'
+        durationSeconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Время без пауз.
+        rowCount:
+          type: integer
+          minimum: 0
+    Pattern:
+      type: object
+      description: Схема целиком. Номера рядов идут подряд с единицы.
+      required: [type, name, technique, direction, isReversible, rows, repeats, symbols]
+      properties:
+        type:
+          type: string
+          const: pattern
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        technique:
+          type: string
+          enum: [KNITTING, CROCHET, CROSS_STITCH, BEADING]
+        direction:
+          type: string
+          enum: [LTR, RTL, ALTERNATING]
+        isReversible:
+          type: boolean
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatternRow'
+        repeats:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatternRepeat'
+        symbols:
+          type: array
+          description: Только свои символы схемы; системные есть на каждом устройстве.
+          items:
+            $ref: '#/components/schemas/CustomSymbol'
+    PatternRow:
+      type: object
+      required: [rowNumber, operations]
+      properties:
+        rowNumber:
+          type: integer
+          minimum: 1
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatternOperation'
+    PatternOperation:
+      type: object
+      required: [columnStart, symbolCode]
+      properties:
+        columnStart:
+          type: integer
+          minimum: 0
+        symbolCode:
+          type: string
+        backSymbolCode:
+          type: [string, 'null']
+        colorHex:
+          type: [string, 'null']
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        columnSpan:
+          type: [integer, 'null']
+          minimum: 1
+          description: null — ширина символа по умолчанию.
+        rowSpan:
+          type: [integer, 'null']
+          minimum: 1
+          description: null — высота символа по умолчанию.
+        repeatCode:
+          type: [string, 'null']
+          description: Код раппорта этой же схемы.
+    PatternRepeat:
+      type: object
+      required: [code, stitchCount, rowCount]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        stitchCount:
+          type: integer
+          minimum: 1
+        rowCount:
+          type: integer
+          minimum: 1
+    CustomSymbol:
+      type: object
+      required: [code, displayName, textGlyph, defaultColumnSpan, defaultRowSpan]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        displayName:
+          type: string
+          minLength: 1
+        textGlyph:
+          type: string
+          minLength: 1
+        defaultColumnSpan:
+          type: integer
+          minimum: 1
+        defaultRowSpan:
+          type: integer
+          minimum: 1
+    Problem:
+      type: object
+      description: Ошибка по RFC 9457. Клиент выбирает текст по `code`, а не по `detail`.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          enum:
+            - token_invalid
+            - cursor_expired
+            - payload_invalid
+            - payload_too_large
+            - reference_missing
+            - rate_limited
