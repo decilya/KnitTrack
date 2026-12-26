@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.domain.entity.Span
@@ -85,7 +86,8 @@ class PatternRepositoryImplRoomTest {
                 db,
                 db.patternDao(),
                 db.symbolDao(),
-                db.patternRepeatDao()
+                db.patternRepeatDao(),
+                FakeTimeProvider()
             )
 
             val result = repository.getPatternById(PatternId.create(1L))
@@ -224,7 +226,8 @@ class PatternRepositoryImplRoomTest {
         db,
         db.patternDao(),
         db.symbolDao(),
-        db.patternRepeatDao()
+        db.patternRepeatDao(),
+        FakeTimeProvider()
     )
 
     private fun newPattern(): Pattern = Pattern(

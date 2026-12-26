@@ -156,6 +156,7 @@ fun PatternEditorScreen(
                 patterns = state.data.availablePatterns,
                 onSelect = { viewModel.onIntent(Intent.SelectPattern(it)) },
                 onCreate = { showCreateDialog = true },
+                onDelete = { viewModel.onIntent(Intent.DeletePattern(it)) },
                 modifier = Modifier.padding(padding)
             )
             pattern.content.rows.isEmpty() -> Text(

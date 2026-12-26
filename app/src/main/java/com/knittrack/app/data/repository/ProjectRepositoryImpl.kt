@@ -1,5 +1,7 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.data.local.entity.ProjectDetailsUpdate
+import com.knittrack.app.domain.model.ProjectDetails
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.ErrorCode
 
@@ -88,6 +90,28 @@ class ProjectRepositoryImpl @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "addProject failed: category=%s", project.category)
+        Result.Error(AppError.DatabaseError(e))
+    }
+
+    override suspend fun updateDetails(id: ProjectId, details: ProjectDetails): Result<Unit> = try {
+        val rows = projectDao.updateDetails(
+            ProjectDetailsUpdate(
+                id = id.value,
+                name = details.name.value,
+                category = details.category.name,
+                targetRowCount = details.targetRows?.value,
+                updatedAt = timeProvider.currentTimeMillis()
+            )
+        )
+        if (rows == 0) {
+            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${id.value}"))
+        } else {
+            Result.Success(Unit)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "updateDetails id=%d failed", id.value)
         Result.Error(AppError.DatabaseError(e))
     }
 

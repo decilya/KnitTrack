@@ -1,5 +1,15 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import com.knittrack.app.domain.service.GetProjectByIdService
+import com.knittrack.app.domain.service.UpdateProjectParams
+import com.knittrack.app.domain.service.UpdateProjectService
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RecordMetadata
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.core.common.SyncStatus
+import androidx.lifecycle.SavedStateHandle
 import io.mockk.every
 import kotlinx.coroutines.flow.flowOf
 import com.knittrack.app.domain.model.PatternSummary
@@ -29,6 +39,8 @@ import org.junit.Test
 class AddProjectViewModelTest : BaseTest() {
 
     private val addProjectService: AddProjectService = mockk()
+    private val updateProjectService: UpdateProjectService = mockk()
+    private val getProjectById: GetProjectByIdService = mockk()
     private val patterns = listOf(PatternSummary(PatternId.create(4L), PatternName.create("Рис")))
     private val getPatterns: GetAllPatternSummariesService = mockk {
         every { this@mockk.invoke(Unit) } returns flowOf(Result.Success(patterns))
@@ -38,8 +50,11 @@ class AddProjectViewModelTest : BaseTest() {
     /** Собирает ViewModel с тестовыми зависимостями. */
     @Before
     fun createViewModel() {
-        viewModel = AddProjectViewModel(addProjectService, getPatterns)
+        viewModel = form(SavedStateHandle())
     }
+
+    private fun form(route: SavedStateHandle) =
+        AddProjectViewModel(addProjectService, updateProjectService, getProjectById, getPatterns, route)
 
     private fun fillValidForm() {
         viewModel.onIntent(AddProjectContract.Intent.UpdateName("Шарф"))
@@ -93,5 +108,31 @@ class AddProjectViewModelTest : BaseTest() {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { addProjectService(match { it.patternId == patterns.single().id }) }
+    }
+
+    /** Правка начинается с нынешних значений и меняет этот же проект, а не создаёт новый. */
+    @Test
+    fun editedProjectIsUpdated() = runTest {
+        val id = ProjectId.create(9L)
+        coEvery { getProjectById(id) } returns Result.Success(
+            Project(
+                id = id,
+                name = ProjectName.create("Шрф"),
+                category = Category.CROCHET,
+                metadata = RecordMetadata(createdAt = 0L, updatedAt = 0L, syncStatus = SyncStatus.SYNCED),
+                totals = ProjectTotals(targetRows = RowCount.create(120))
+            )
+        )
+        coEvery { updateProjectService(any()) } returns Result.Success(Unit)
+        viewModel = form(SavedStateHandle(mapOf("projectId" to 9L)))
+        advanceUntilIdle()
+        assertEquals("Шрф", viewModel.state.value.projectName)
+
+        viewModel.onIntent(AddProjectContract.Intent.UpdateName("Шарф"))
+        viewModel.onIntent(AddProjectContract.Intent.SaveProject)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { updateProjectService(UpdateProjectParams(id, "Шарф", Category.CROCHET, 120)) }
+        coVerify(exactly = 0) { addProjectService(any()) }
     }
 }

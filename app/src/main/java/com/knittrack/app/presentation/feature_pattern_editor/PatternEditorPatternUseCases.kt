@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.domain.service.DeletePatternUseCase
 import com.knittrack.app.domain.service.CreatePatternUseCase
 import com.knittrack.app.domain.service.ExportPatternSvgUseCase
 import com.knittrack.app.domain.service.ExportPatternPdfUseCase
@@ -20,6 +21,7 @@ data class PatternEditorPatternUseCases @Inject constructor(
     val getPatternById: GetPatternByIdService,
     val getAllPatternSummaries: GetAllPatternSummariesService,
     val createPattern: CreatePatternUseCase,
+    val deletePattern: DeletePatternUseCase,
     val exportSvg: ExportPatternSvgUseCase,
     val exportPdf: ExportPatternPdfUseCase
 )

@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.core.common.FakeTimeProvider
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -39,7 +40,7 @@ class PatternRowNumberingRoomTest {
             .allowMainThreadQueries()
             .addCallback(DatabaseCallback)
             .build()
-        repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao())
+        repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())
         listOf(PATTERN_ID, OTHER_PATTERN_ID).forEach { id ->
             db.patternDao().insertPattern(
                 PatternEntity(id = id, name = "Схема $id", technique = "KNITTING", direction = "LTR", isReversible = false)

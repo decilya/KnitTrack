@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 536 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v12; формат бэкапа 1.4.
+**Метрики:** 547 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v12; формат бэкапа 1.4.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -600,7 +600,7 @@ domain — entity, model, repository, service.
 platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
 presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 536 тестов (debug; тот же набор гоняется и в release).
+app/src/test — 547 тестов (debug; тот же набор гоняется и в release).
 
 app/proguard-rules.pro — Gson, Coroutines, attributes (не пуст).
 

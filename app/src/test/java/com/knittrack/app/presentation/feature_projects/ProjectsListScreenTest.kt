@@ -24,16 +24,8 @@ import org.junit.Test
 class ProjectsListScreenTest : ComposeUiTestBase() {
 
     private val viewModel = mockk<ProjectsListViewModel>(relaxed = true)
-    private val events = mutableListOf<String>()
+    private val events = mutableListOf<ProjectsDestination>()
     private val strings = mutableMapOf<Int, String>()
-
-    private val navigator = ProjectsListNavigator(
-        onAdd = { events += "add:$it" },
-        onTimer = { events += "timer:$it" },
-        onStats = { events += "stats:$it" },
-        onSettings = { events += "settings" },
-        onPatternEditor = { events += "editor:$it" }
-    )
 
     private val project = ProjectsContract.ProjectUiModel(
         id = 7L,
@@ -47,9 +39,10 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         every { viewModel.state } returns MutableStateFlow(state)
         composeRule.setContent {
             listOf(R.string.action_stats, R.string.pattern_editor_open, R.string.error_retry, R.string.add_project,
-                R.string.project_menu, R.string.pattern_choose, R.string.pattern_none)
+                R.string.project_menu, R.string.pattern_choose, R.string.pattern_none,
+                R.string.project_edit, R.string.project_delete, R.string.action_delete)
                 .forEach { strings[it] = stringResource(it) }
-            ProjectsListScreen(navigator = navigator, viewModel = viewModel)
+            ProjectsListScreen(onNavigate = { events += it }, viewModel = viewModel)
         }
     }
 
@@ -65,7 +58,7 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
 
         composeRule.onNodeWithContentDescription(text(R.string.action_stats)).performClick()
 
-        assertEquals(listOf("stats:7"), events)
+        assertEquals(listOf(ProjectsDestination.Stats(7L)), events)
     }
 
     /** Тап по карточке открывает таймер проекта. */
@@ -75,7 +68,7 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
 
         composeRule.onNodeWithText("Свитер").performClick()
 
-        assertEquals(listOf("timer:7"), events)
+        assertEquals(listOf(ProjectsDestination.Counter(7L)), events)
     }
 
     /** Долгий тап открывает то же меню, что и кнопка: в нём есть редактор схемы. */
@@ -86,7 +79,7 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         composeRule.onNodeWithText("Свитер").performTouchInput { longClick() }
         composeRule.onNodeWithText(text(R.string.pattern_editor_open)).performClick()
 
-        assertEquals(listOf("editor:3"), events)
+        assertEquals(listOf(ProjectsDestination.PatternEditor(3L)), events)
     }
 
     /** Без схемы меню предлагает выбрать её, но не открыть; выбор уходит в ViewModel. */
@@ -127,5 +120,30 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
         composeRule.onNodeWithText(text(R.string.error_retry)).assertIsDisplayed().performClick()
 
         verify(exactly = 1) { viewModel.onAction(ProjectsContract.Action.Retry) }
+    }
+
+    /** Меню карточки ведёт к правке и к вопросу об удалении. */
+    @Test
+    fun menuOffersEditAndDelete() {
+        showScreen(loaded(project))
+
+        for (item in listOf(R.string.project_edit, R.string.project_delete)) {
+            composeRule.onNodeWithContentDescription(text(R.string.project_menu)).performClick()
+            composeRule.onNodeWithText(text(item)).performClick()
+        }
+
+        assertEquals(listOf(ProjectsDestination.EditProject(7L)), events)
+        verify(exactly = 1) { viewModel.onAction(ProjectsContract.Action.RequestDeletion(project)) }
+    }
+
+    /** Вопрос называет проект и число сессий, а удаляет только согласие. */
+    @Test
+    fun deletionDialogNamesLosses() {
+        showScreen(loaded(project).copy(deletion = ProjectsContract.ProjectDeletion(project, sessionCount = 3)))
+
+        composeRule.onNodeWithText("3", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.action_delete)).performClick()
+
+        verify(exactly = 1) { viewModel.onAction(ProjectsContract.Action.ConfirmDeletion) }
     }
 }

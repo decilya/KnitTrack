@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.feature_projects
 
-import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.presentation.common.DeleteDialog
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
@@ -23,17 +24,29 @@ import com.knittrack.app.R
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 
-/**
- * Переходы со списка проектов. Отдельный тип, чтобы сигнатура экрана
- * не превысила порог LongParameterList.
- */
-class ProjectsListNavigator(
-    val onAdd: (ProjectsContract.AddMode) -> Unit,
-    val onTimer: (Long) -> Unit,
-    val onStats: (Long) -> Unit,
-    val onSettings: () -> Unit,
-    val onPatternEditor: (Long) -> Unit
-)
+/** Куда можно уйти со списка проектов. */
+sealed interface ProjectsDestination {
+    /** Создание проекта. */
+    data object NewProject : ProjectsDestination
+
+    /** Список схем. */
+    data object Patterns : ProjectsDestination
+
+    /** Настройки. */
+    data object Settings : ProjectsDestination
+
+    /** Счётчик проекта. */
+    data class Counter(val projectId: Long) : ProjectsDestination
+
+    /** Статистика проекта. */
+    data class Stats(val projectId: Long) : ProjectsDestination
+
+    /** Правка проекта. */
+    data class EditProject(val projectId: Long) : ProjectsDestination
+
+    /** Редактор схемы. */
+    data class PatternEditor(val patternId: Long) : ProjectsDestination
+}
 
 /**
  * Экран списка проектов.
@@ -46,7 +59,7 @@ class ProjectsListNavigator(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsListScreen(
-    navigator: ProjectsListNavigator,
+    onNavigate: (ProjectsDestination) -> Unit,
     viewModel: ProjectsListViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,7 +79,7 @@ fun ProjectsListScreen(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = {
-                        navigator.onSettings()
+                        onNavigate(ProjectsDestination.Settings)
                     }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -97,14 +110,14 @@ fun ProjectsListScreen(
                         text = { Text(stringResource(R.string.add_mode_project)) },
                         onClick = {
                             addMenu = false
-                            navigator.onAdd(ProjectsContract.AddMode.PROJECT)
+                            onNavigate(ProjectsDestination.NewProject)
                         }
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.add_mode_pattern)) },
                         onClick = {
                             addMenu = false
-                            navigator.onAdd(ProjectsContract.AddMode.PATTERN)
+                            onNavigate(ProjectsDestination.Patterns)
                         }
                     )
                 }
@@ -139,7 +152,7 @@ fun ProjectsListScreen(
                     icon = Icons.Default.Inbox,
                     title = stringResource(R.string.no_projects_yet),
                     description = stringResource(R.string.no_projects_description),
-                    action = EmptyStateAction(stringResource(R.string.add_project)) { navigator.onAdd(ProjectsContract.AddMode.PROJECT) },
+                    action = EmptyStateAction(stringResource(R.string.add_project)) { onNavigate(ProjectsDestination.NewProject) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -158,16 +171,31 @@ fun ProjectsListScreen(
                             project = projectUi,
                             modifier = Modifier.animateItem(),
                             patterns = state.patterns,
-                            navigator = navigator,
-                            onAttach = { patternId ->
-                                viewModel.onAction(
-                                    ProjectsContract.Action.AttachPattern(ProjectId.create(projectUi.id), patternId)
-                                )
-                            }
+                            onNavigate = onNavigate,
+                            onAction = viewModel::onAction
                         )
                     }
                 }
             }
         }
     }
+    state.deletion?.let { ProjectDeletionDialog(it, viewModel::onAction) }
+}
+
+/** Спрашивает подтверждение и называет число сессий, которые пропадут. */
+@Composable
+private fun ProjectDeletionDialog(
+    deletion: ProjectsContract.ProjectDeletion,
+    onAction: (ProjectsContract.Action) -> Unit
+) {
+    DeleteDialog(
+        title = stringResource(R.string.project_delete_title, deletion.project.title()),
+        text = if (deletion.sessionCount == 0) {
+            stringResource(R.string.project_delete_empty)
+        } else {
+            pluralStringResource(R.plurals.project_delete_sessions, deletion.sessionCount, deletion.sessionCount)
+        },
+        onConfirm = { onAction(ProjectsContract.Action.ConfirmDeletion) },
+        onDismiss = { onAction(ProjectsContract.Action.CancelDeletion) }
+    )
 }

@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.repository
 
+import com.knittrack.app.domain.model.ProjectDetails
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternRowId
@@ -24,7 +25,10 @@ interface ProjectRepository {
     /** Добавляет проект и возвращает его id. */
     suspend fun addProject(project: Project): Result<ProjectId>
 
-    /** Удаляет проект. */
+    /** Меняет название, категорию и цель; счёт и схема остаются. */
+    suspend fun updateDetails(id: ProjectId, details: ProjectDetails): Result<Unit>
+
+    /** Удаляет проект вместе с его сессиями. */
     suspend fun deleteProject(id: ProjectId): Result<Unit>
 
     /** Сохраняет текущий ряд и петлю. */

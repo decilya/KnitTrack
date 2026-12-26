@@ -56,6 +56,7 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         composeRule.setContent {
             listOf(
                 R.string.pattern_editor_create,
+                R.string.action_delete,
                 R.string.pattern_editor_load_error,
                 R.string.error_retry,
                 R.string.pattern_editor_create_title,
@@ -92,6 +93,20 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         composeRule.onNodeWithText("Рис").performClick()
 
         verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.SelectPattern(rice.id)) }
+    }
+
+    /** Схема удаляется из списка, но только после согласия. */
+    @Test
+    fun catalogDeletesAfterConfirmation() {
+        val rice = PatternSummary(PatternId.create(5L), PatternName.create("Рис"))
+        val delete = PatternEditorContract.Intent.DeletePattern(rice.id)
+        showScreen(idle.copy(data = PatternEditorContract.DataState(availablePatterns = listOf(rice))))
+
+        composeRule.onNodeWithContentDescription("Рис", substring = true).performClick()
+        verify(exactly = 0) { viewModel.onIntent(delete) }
+        composeRule.onNodeWithText(text(R.string.action_delete)).performClick()
+
+        verify(exactly = 1) { viewModel.onIntent(delete) }
     }
 
     /** Новую схему можно завести из меню в заголовке, даже когда уже открыта другая. */

@@ -1,5 +1,12 @@
 package com.knittrack.app.presentation.feature_add_project
 
+import com.knittrack.app.domain.service.UpdateProjectParams
+import com.knittrack.app.domain.service.UpdateProjectService
+import com.knittrack.app.domain.service.GetProjectByIdService
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.Project
+import androidx.lifecycle.SavedStateHandle
 import timber.log.Timber
 import com.knittrack.app.domain.service.GetAllPatternSummariesService
 import com.knittrack.app.domain.model.PatternSummary
@@ -22,10 +29,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** MVI-контракт экрана создания проекта. */
+/** MVI-контракт формы проекта: создание и правка. */
 object AddProjectContract {
     /** Состояние формы. */
     data class State(
+        val isEditing: Boolean = false,
         val projectName: String = "",
         val selectedCategory: Category? = null,
         val categories: List<Category> = Category.values().toList(),
@@ -55,20 +63,25 @@ object AddProjectContract {
     /** Одноразовые события экрана. */
     sealed class Effect {
         /** Проект сохранён. */
-        object ProjectAdded : Effect()
+        object ProjectSaved : Effect()
         /** Показать сообщение об ошибке. */
         data class ShowError(@StringRes val messageResId: Int) : Effect()
     }
 }
 
-/** ViewModel формы создания проекта. */
+/** ViewModel формы проекта. С projectId в маршруте правит этот проект, без него создаёт новый. */
 @HiltViewModel
 class AddProjectViewModel @Inject constructor(
     private val addProjectService: AddProjectService,
-    private val getAllPatternSummaries: GetAllPatternSummariesService
+    private val updateProjectService: UpdateProjectService,
+    private val getProjectById: GetProjectByIdService,
+    private val getAllPatternSummaries: GetAllPatternSummariesService,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val editedId = savedStateHandle.get<Long>("projectId")?.let(ProjectId::createOrNull)
     
-    private val _state = MutableStateFlow(AddProjectContract.State())
+    private val _state = MutableStateFlow(AddProjectContract.State(isEditing = editedId != null))
     val state: StateFlow<AddProjectContract.State> = _state.asStateFlow()
     
     private val _effect = Channel<AddProjectContract.Effect>(Channel.BUFFERED)
@@ -76,7 +89,27 @@ class AddProjectViewModel @Inject constructor(
     
     init {
         observePatterns()
+        editedId?.let(::loadProject)
     }
+
+    private fun loadProject(id: ProjectId) {
+        viewModelScope.launch {
+            when (val result = getProjectById(id)) {
+                is Result.Success -> _state.update { it.filledFrom(result.data) }
+                is Result.Error -> {
+                    Timber.e(result.error.cause, "Failed to load project for editing")
+                    _effect.send(AddProjectContract.Effect.ShowError(R.string.error_project_not_found))
+                }
+            }
+        }
+    }
+
+    /** Безымянный проект открывается с пустым названием: служебное имя человек не вводил. */
+    private fun AddProjectContract.State.filledFrom(project: Project) = copy(
+        projectName = if (project.name == ProjectName.DEFAULT) "" else project.name.value,
+        selectedCategory = project.category,
+        targetRowCount = project.totals.targetRows?.value
+    )
 
     /** Без списка схем проект всё равно можно создать, поэтому ошибка только в журнале. */
     private fun observePatterns() {
@@ -120,9 +153,9 @@ class AddProjectViewModel @Inject constructor(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             try {
-                val result = addProjectService(params)
+                val result = save(params)
                 if (result is Result.Success) {
-                    _effect.send(AddProjectContract.Effect.ProjectAdded)
+                    _effect.send(AddProjectContract.Effect.ProjectSaved)
                 } else {
                     _effect.send(AddProjectContract.Effect.ShowError(R.string.error_project_save))
                 }
@@ -131,6 +164,13 @@ class AddProjectViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun save(params: AddProjectParams): Result<*> =
+        if (editedId == null) {
+            addProjectService(params)
+        } else {
+            updateProjectService(UpdateProjectParams(editedId, params.name, params.category, params.targetRowCount))
+        }
 
     /**
      * Проверяет имя и категорию. При ошибке пишет её в state и возвращает null.

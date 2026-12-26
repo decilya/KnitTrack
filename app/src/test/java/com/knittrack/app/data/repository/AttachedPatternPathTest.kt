@@ -42,7 +42,7 @@ class AttachedPatternPathTest {
             .build()
         try {
             val dispatcher = UnconfinedTestDispatcher(testScheduler)
-            val patterns = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao())
+            val patterns = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())
             val projects = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())
             val moveChartRow = MoveChartRowUseCase(projects, patterns, dispatcher)
 

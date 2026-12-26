@@ -6,6 +6,8 @@ sealed class Screen(val route: String) {
     object ProjectsList : Screen("projects_list")
     /** Создание проекта. */
     object AddProject : Screen("add_project")
+    /** Правка проекта. */
+    object EditProject : Screen("edit_project")
     /** Таймер вязания. */
     object Timer : Screen("timer")
     /** Статистика. */

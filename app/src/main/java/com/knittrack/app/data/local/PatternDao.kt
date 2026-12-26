@@ -1,5 +1,6 @@
 package com.knittrack.app.data.local
 
+import androidx.room.Transaction
 import androidx.room.*
 import com.knittrack.app.data.local.entity.PatternEntity
 import com.knittrack.app.domain.model.PatternImport
@@ -230,6 +231,26 @@ interface PatternDao {
     /** Меняет номер ряда. */
     @Query("UPDATE pattern_rows SET row_number = :newNumber WHERE id = :rowId")
     suspend fun updateRowNumber(rowId: Long, newNumber: Int): Int
+
+    /** Удаляет операции всех рядов схемы. */
+    @Query("DELETE FROM pattern_operations WHERE pattern_row_id IN (SELECT id FROM pattern_rows WHERE pattern_id = :patternId)")
+    suspend fun deleteOperationsOfPattern(patternId: Long)
+
+    /** Удаляет схему; ряды, раппорты и свои символы уходят каскадом. */
+    @Query("DELETE FROM patterns WHERE id = :patternId")
+    suspend fun deletePatternById(patternId: Long): Int
+
+    /**
+     * Удаляет схему целиком. Операции — первыми: каскад удаляет свои символы схемы,
+     * а символ, на который ссылается операция, база удалить не даёт.
+     *
+     * @return 0, если схемы не было.
+     */
+    @Transaction
+    suspend fun deletePatternWithContent(patternId: Long): Int {
+        deleteOperationsOfPattern(patternId)
+        return deletePatternById(patternId)
+    }
 
     /** Удаляет ряд. */
     @Query("DELETE FROM pattern_rows WHERE id = :rowId")

@@ -227,4 +227,19 @@
     <string name="chart_note_wrong_side">Символы показывают лицевую сторону. В рядах → (изнаночных) вяжите наоборот: лицевые петли — изнаночными, изнаночные — лицевыми.</string>
     <string name="session_rows_label">За эту сессию: %1$d</string>
     <string name="pattern_row_wrong_side">Изнаночный ряд: лицевые петли вяжите изнаночными, изнаночные — лицевыми</string>
+    <string name="project_edit">Изменить проект</string>
+    <string name="project_delete">Удалить проект</string>
+    <string name="project_delete_title">Удалить проект «%1$s»?</string>
+    <string name="project_delete_empty">Это нельзя отменить.</string>
+    <plurals name="project_delete_sessions">
+        <item quantity="one">Вместе с ним удалится %1$d сессия. Это нельзя отменить.</item>
+        <item quantity="few">Вместе с ним удалятся %1$d сессии. Это нельзя отменить.</item>
+        <item quantity="many">Вместе с ним удалятся %1$d сессий. Это нельзя отменить.</item>
+        <item quantity="other">Вместе с ним удалится %1$d сессии. Это нельзя отменить.</item>
+    </plurals>
+    <string name="error_project_delete">Не удалось удалить проект</string>
+    <string name="pattern_delete">Удалить схему «%1$s»</string>
+    <string name="pattern_delete_title">Удалить схему «%1$s»?</string>
+    <string name="pattern_delete_text">Проекты с этой схемой останутся, их ряды не изменятся. Удаление нельзя отменить.</string>
+    <string name="action_delete">Удалить</string>
 </resources>

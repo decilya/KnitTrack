@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_projects
 
+import com.knittrack.app.domain.service.DeleteProjectService
+import com.knittrack.app.domain.service.CountProjectSessionsService
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.channels.Channel
@@ -33,9 +35,6 @@ import javax.inject.Inject
  */
 object ProjectsContract {
 
-    /** Что создаётся из списка. */
-    enum class AddMode { PROJECT, PATTERN }
-
     /**
      * UI-модель проекта для отображения в списке.
      *
@@ -53,13 +52,17 @@ object ProjectsContract {
         val patternName: String? = null
     )
 
+    /** Проект, удаление которого ждёт подтверждения, и сколько сессий пропадёт. */
+    data class ProjectDeletion(val project: ProjectUiModel, val sessionCount: Int)
+
     /** Состояние списка. */
     data class State(
         val projects: List<ProjectUiModel> = emptyList(),
         val patterns: List<PatternSummary> = emptyList(),
         val isLoading: Boolean = true,
         /** @StringRes id сообщения об ошибке. null — ошибки нет. */
-        val errorRes: Int? = null
+        val errorRes: Int? = null,
+        val deletion: ProjectDeletion? = null
     )
 
     /** Действия пользователя. */
@@ -69,6 +72,15 @@ object ProjectsContract {
 
         /** Привязать схему к проекту; null — отвязать. */
         data class AttachPattern(val projectId: ProjectId, val patternId: PatternId?) : Action()
+
+        /** Спросить, удалять ли проект. */
+        data class RequestDeletion(val project: ProjectUiModel) : Action()
+
+        /** Удалить проект, о котором спросили. */
+        data object ConfirmDeletion : Action()
+
+        /** Оставить проект. */
+        data object CancelDeletion : Action()
     }
 
     /** Одноразовые события экрана. */
@@ -88,7 +100,9 @@ object ProjectsContract {
 class ProjectsListViewModel @Inject constructor(
     private val getAllProjectsService: GetAllProjectsService,
     private val getAllPatternSummaries: GetAllPatternSummariesService,
-    private val attachPatternService: AttachPatternService
+    private val attachPatternService: AttachPatternService,
+    private val countSessions: CountProjectSessionsService,
+    private val deleteProject: DeleteProjectService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ProjectsContract.State())
@@ -145,17 +159,42 @@ class ProjectsListViewModel @Inject constructor(
         when (action) {
             is ProjectsContract.Action.Retry -> retry()
             is ProjectsContract.Action.AttachPattern -> attachPattern(action)
+            is ProjectsContract.Action.RequestDeletion -> requestDeletion(action.project)
+            is ProjectsContract.Action.ConfirmDeletion -> confirmDeletion()
+            is ProjectsContract.Action.CancelDeletion -> _state.update { it.copy(deletion = null) }
         }
     }
 
     private fun attachPattern(action: ProjectsContract.Action.AttachPattern) {
         viewModelScope.launch {
             val result = attachPatternService(AttachPatternParams(action.projectId, action.patternId))
-            if (result is Result.Error) {
-                Timber.e(result.error.cause, "Failed to attach pattern")
-                _effect.send(ProjectsContract.Effect.ShowError(R.string.error_attach_pattern))
+            if (result is Result.Error) showError(result, R.string.error_attach_pattern)
+        }
+    }
+
+    /** Без числа теряемых сессий вопрос не задаётся: согласие было бы вслепую. */
+    private fun requestDeletion(project: ProjectsContract.ProjectUiModel) {
+        viewModelScope.launch {
+            when (val sessions = countSessions(ProjectId.create(project.id))) {
+                is Result.Success ->
+                    _state.update { it.copy(deletion = ProjectsContract.ProjectDeletion(project, sessions.data)) }
+                is Result.Error -> showError(sessions, R.string.error_project_delete)
             }
         }
+    }
+
+    private fun confirmDeletion() {
+        val deletion = _state.value.deletion ?: return
+        _state.update { it.copy(deletion = null) }
+        viewModelScope.launch {
+            val result = deleteProject(ProjectId.create(deletion.project.id))
+            if (result is Result.Error) showError(result, R.string.error_project_delete)
+        }
+    }
+
+    private suspend fun showError(result: Result.Error, @StringRes message: Int) {
+        Timber.e(result.error.cause, "Project action failed")
+        _effect.send(ProjectsContract.Effect.ShowError(message))
     }
 
     /**

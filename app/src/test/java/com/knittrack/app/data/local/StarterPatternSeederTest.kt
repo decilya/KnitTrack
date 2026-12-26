@@ -142,7 +142,7 @@ class StarterPatternSeederTest {
         Room.databaseBuilder(context, AppDatabase::class.java, dbName).addMigrations(MIGRATION_11_12).build()
 
     private suspend fun loadPatterns(db: AppDatabase): List<Pattern> {
-        val repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao())
+        val repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())
         return db.patternDao().getAllPatterns().map { entity ->
             when (val loaded = repository.getPatternById(PatternId.create(entity.id))) {
                 is Result.Success -> loaded.data

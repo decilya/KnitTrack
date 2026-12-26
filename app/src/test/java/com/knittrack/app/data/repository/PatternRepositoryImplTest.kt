@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.data.local.AppDatabase
@@ -42,7 +43,7 @@ class PatternRepositoryImplTest {
     private val patternDao: PatternDao = mockk()
     private val symbolDao: SymbolDao = mockk()
     private val patternRepeatDao: PatternRepeatDao = mockk()
-    private val repository = PatternRepositoryImpl(database, patternDao, symbolDao, patternRepeatDao)
+    private val repository = PatternRepositoryImpl(database, patternDao, symbolDao, patternRepeatDao, FakeTimeProvider())
 
     private fun stubPatternShell() {
         coEvery { patternDao.getPatternById(1L) } returns entity

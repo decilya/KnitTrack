@@ -66,6 +66,7 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
         getPatternById = getPatternByIdService,
         getAllPatternSummaries = getAllPatternSummariesService,
         createPattern = createPatternUseCase,
+        deletePattern = mockk(),
         exportSvg = exportPatternSvgUseCase,
         exportPdf = exportPatternPdfUseCase
     )

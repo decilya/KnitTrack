@@ -21,13 +21,13 @@ import com.knittrack.app.presentation.common.labelRes
 import com.knittrack.app.R
 import kotlinx.coroutines.flow.collectLatest
 
-/** Экран создания проекта. */
+/** Форма проекта: создание и правка. Схему после создания меняют на карточке. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddProjectScreen(
     viewModel: AddProjectViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onProjectAdded: () -> Unit
+    onProjectSaved: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     
@@ -35,7 +35,7 @@ fun AddProjectScreen(
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
-                is AddProjectContract.Effect.ProjectAdded -> onProjectAdded()
+                is AddProjectContract.Effect.ProjectSaved -> onProjectSaved()
                 is AddProjectContract.Effect.ShowError ->
                     Toast.makeText(context, context.getString(effect.messageResId), Toast.LENGTH_SHORT).show()
             }
@@ -45,7 +45,7 @@ fun AddProjectScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.add_project)) },
+                title = { Text(stringResource(if (state.isEditing) R.string.project_edit else R.string.add_project)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -123,7 +123,7 @@ fun AddProjectScreen(
                 supportingText = state.targetRowCountError?.let { { Text(stringResource(it)) } }
             )
             
-            PatternField(state, viewModel::onIntent)
+            if (!state.isEditing) PatternField(state, viewModel::onIntent)
 
             Spacer(modifier = Modifier.height(16.dp))
             

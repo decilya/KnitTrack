@@ -83,4 +83,10 @@ interface PatternRepository {
      * Ряды собирает реализация: у новых рядов ещё нет id.
      */
     suspend fun addPattern(pattern: Pattern, rowCount: RowCount): Result<PatternId>
+
+    /**
+     * Удаляет схему с рядами и своими символами. Проекты остаются без схемы,
+     * их счётчики рядов не меняются.
+     */
+    suspend fun deletePattern(id: PatternId): Result<Unit>
 }

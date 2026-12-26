@@ -101,24 +101,29 @@ class PatternEditorViewModel @Inject constructor(
             is PatternEditorContract.Intent.ToggleMode -> toggleMode()
             is PatternEditorContract.Intent.AddOperation -> addOperation(intent)
             is PatternEditorContract.Intent.CreatePattern -> createPattern(intent.params)
+            is PatternEditorContract.Intent.DeletePattern -> deletePattern(intent.patternId)
             PatternEditorContract.Intent.UndoLastOperation, PatternEditorContract.Intent.RedoOperation -> changeHistory(intent)
             is PatternEditorContract.Intent.ShowEditTutorial -> showEditTutorialManually()
             is PatternEditorContract.Intent.DismissEditTutorial -> dismissEditTutorial()
             is PatternEditorContract.Intent.Retry -> retry()
             is PatternEditorContract.Intent.ExportSvg -> exportSvg(intent.outputStream)
             is PatternEditorContract.Intent.ExportPdf -> exportPdf(intent.outputStream)
-            is PatternEditorContract.Intent.OpenLegendEditor -> _state.update { it.copy(ui = it.ui.copy(isLegendEditorOpen = true)) }
-            is PatternEditorContract.Intent.CloseLegendEditor -> _state.update { it.copy(ui = it.ui.copy(isLegendEditorOpen = false)) }
+            is PatternEditorContract.Intent.Dialog -> _state.update { it.copy(ui = it.ui.after(intent)) }
             is PatternEditorContract.Intent.AddSymbol -> addSymbol(intent)
             is PatternEditorContract.Intent.DeleteSymbol -> deleteSymbol(intent.code)
-            is PatternEditorContract.Intent.EditOperation -> _state.update { it.copy(ui = it.ui.copy(editingOperation = intent.operation)) }
-            is PatternEditorContract.Intent.EditRow -> _state.update { it.copy(ui = it.ui.copy(editingRow = intent.row)) }
-            is PatternEditorContract.Intent.DismissEditor -> _state.update { it.copy(ui = it.ui.copy(editingOperation = null, editingRow = null)) }
             is PatternEditorContract.Intent.UpdateOperation -> updateOperation(intent)
             is PatternEditorContract.Intent.DeleteOperationFromDialog -> deleteOperationFromDialog(intent.operation)
             is PatternEditorContract.Intent.UpdateRowNumber -> updateRowNumber(intent)
             is PatternEditorContract.Intent.DeleteRow -> deleteRow(intent.rowId)
         }
+    }
+
+    private fun PatternEditorContract.UiState.after(intent: PatternEditorContract.Intent.Dialog) = when (intent) {
+        is PatternEditorContract.Intent.OpenLegendEditor -> copy(isLegendEditorOpen = true)
+        is PatternEditorContract.Intent.CloseLegendEditor -> copy(isLegendEditorOpen = false)
+        is PatternEditorContract.Intent.EditOperation -> copy(editingOperation = intent.operation)
+        is PatternEditorContract.Intent.EditRow -> copy(editingRow = intent.row)
+        is PatternEditorContract.Intent.DismissEditor -> copy(editingOperation = null, editingRow = null)
     }
 
     private fun observePatternSummaries() {
@@ -266,6 +271,10 @@ class PatternEditorViewModel @Inject constructor(
             loadPattern(id)
         }
     }
+
+    /** Удаляет схему из списка; сам список обновится из базы. */
+    private fun deletePattern(id: PatternId) =
+        executeWithSaving("Failed to delete pattern", { patternUseCases.deletePattern(id) }) {}
 
     /** Повторная попытка после ошибки загрузки. */
     private fun retry() {

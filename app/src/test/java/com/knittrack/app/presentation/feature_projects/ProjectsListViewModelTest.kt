@@ -1,5 +1,7 @@
 package com.knittrack.app.presentation.feature_projects
 
+import com.knittrack.app.domain.service.DeleteProjectService
+import com.knittrack.app.domain.service.CountProjectSessionsService
 import io.mockk.every
 import kotlinx.coroutines.flow.first
 import com.knittrack.app.domain.model.PatternSummary
@@ -57,6 +59,8 @@ class ProjectsListViewModelTest {
     private lateinit var getAllProjectsService: GetAllProjectsService
     private lateinit var viewModel: ProjectsListViewModel
     private val attachPattern: AttachPatternService = mockk()
+    private val countSessions: CountProjectSessionsService = mockk()
+    private val deleteProject: DeleteProjectService = mockk()
     private val getPatterns: GetAllPatternSummariesService = mockk {
         every { this@mockk.invoke(Unit) } returns
             flowOf(Result.Success(listOf(PatternSummary(PatternId.create(7L), PatternName.create("Рис")))))
@@ -109,7 +113,7 @@ class ProjectsListViewModelTest {
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
 
         // Act
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         // Assert: State.projects — список UI-моделей, а не доменных сущностей
         val state = viewModel.state.value
@@ -126,7 +130,7 @@ class ProjectsListViewModelTest {
         coEvery { getAllProjectsService(Unit) } returns
             flowOf(Result.Error(AppError.UnknownError(cause)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         val state = viewModel.state.value
         assertEquals(R.string.error_load_projects, state.errorRes)
@@ -143,7 +147,7 @@ class ProjectsListViewModelTest {
         coEvery { getAllProjectsService(Unit) } returns
             flowOf(Result.Error(AppError.UnknownError(cause)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
         assertEquals(R.string.error_load_projects, viewModel.state.value.errorRes)
 
         // Следующий вызов вернёт успех
@@ -191,7 +195,7 @@ class ProjectsListViewModelTest {
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         val uiModel = viewModel.state.value.projects.single()
         assertEquals(30, uiModel.totalRows)
@@ -209,7 +213,7 @@ class ProjectsListViewModelTest {
             awaitClose { activeCollectors.decrementAndGet() }
         }
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
         advanceUntilIdle()
         assertEquals(1, activeCollectors.get())
 
@@ -239,7 +243,7 @@ class ProjectsListViewModelTest {
         )
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(mockProject)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         val uiModel = viewModel.state.value.projects.single()
         assertEquals(7L, uiModel.patternId)
@@ -254,7 +258,7 @@ class ProjectsListViewModelTest {
             Result.Success(emptyList())
         )
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         assertNull(viewModel.state.value.errorRes)
     }
@@ -271,7 +275,7 @@ class ProjectsListViewModelTest {
         every { getPatterns(Unit) } returns flowOf(Result.Error(AppError.UnknownError(RuntimeException("db"))))
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(listOf(project)))
 
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         assertEquals("Шапка", viewModel.state.value.projects.single().name)
         assertNull(viewModel.state.value.errorRes)
@@ -283,10 +287,29 @@ class ProjectsListViewModelTest {
         val params = AttachPatternParams(ProjectId.create(4L), PatternId.create(7L))
         coEvery { getAllProjectsService(Unit) } returns flowOf(Result.Success(emptyList()))
         coEvery { attachPattern(params) } returns Result.Error(AppError.UnknownError(RuntimeException("db")))
-        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
         viewModel.onAction(ProjectsContract.Action.AttachPattern(params.projectId, params.patternId))
 
         assertEquals(ProjectsContract.Effect.ShowError(R.string.error_attach_pattern), viewModel.effect.first())
+    }
+
+    /** Удаление идёт только после вопроса с числом теряемых сессий и только один раз. */
+    @Test
+    fun deletionIsConfirmedOnce() = runTest {
+        val project = ProjectsContract.ProjectUiModel(4L, "Шарф", isUntitled = false, categoryRes = R.string.category_knitting)
+        every { getAllProjectsService(Unit) } returns flowOf(Result.Success(emptyList()))
+        coEvery { countSessions(ProjectId.create(4L)) } returns Result.Success(3)
+        coEvery { deleteProject(any()) } returns Result.Success(Unit)
+        viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
+
+        viewModel.onAction(ProjectsContract.Action.ConfirmDeletion)
+        viewModel.onAction(ProjectsContract.Action.RequestDeletion(project))
+        assertEquals(ProjectsContract.ProjectDeletion(project, 3), viewModel.state.value.deletion)
+
+        repeat(2) { viewModel.onAction(ProjectsContract.Action.ConfirmDeletion) }
+
+        coVerify(exactly = 1) { deleteProject(ProjectId.create(4L)) }
+        assertNull(viewModel.state.value.deletion)
     }
 }

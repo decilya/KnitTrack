@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_projects
 
+import com.knittrack.app.domain.entity.ProjectId
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -36,15 +37,15 @@ import com.knittrack.app.presentation.common.PatternPickerDialog
  * Карточка проекта: тап открывает счётчик, меню — схему проекта.
  *
  * @param patterns Схемы, которые можно привязать.
- * @param onAttach Выбор схемы; null — отвязать.
+ * @param onAction Действие над проектом: сменить схему или удалить.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProjectCard(
     project: ProjectsContract.ProjectUiModel,
     patterns: List<PatternSummary>,
-    navigator: ProjectsListNavigator,
-    onAttach: (PatternId?) -> Unit,
+    onNavigate: (ProjectsDestination) -> Unit,
+    onAction: (ProjectsContract.Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -53,13 +54,13 @@ internal fun ProjectCard(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = { navigator.onTimer(project.id) },
+                onClick = { onNavigate(ProjectsDestination.Counter(project.id)) },
                 onLongClick = { menuExpanded = true }
             )
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             ProjectSummary(project, Modifier.weight(1f))
-            IconButton(onClick = { navigator.onStats(project.id) }) {
+            IconButton(onClick = { onNavigate(ProjectsDestination.Stats(project.id)) }) {
                 Icon(Icons.Default.Assessment, contentDescription = stringResource(R.string.action_stats))
             }
             Box {
@@ -69,8 +70,14 @@ internal fun ProjectCard(
                 ProjectMenu(
                     expanded = menuExpanded,
                     onDismiss = { menuExpanded = false },
-                    onChoosePattern = { choosingPattern = true },
-                    onOpenPattern = project.patternId?.let { id -> { navigator.onPatternEditor(id) } }
+                    items = listOfNotNull(
+                        R.string.project_edit to { onNavigate(ProjectsDestination.EditProject(project.id)) },
+                        R.string.pattern_choose to { choosingPattern = true },
+                        project.patternId?.let { id ->
+                            R.string.pattern_editor_open to { onNavigate(ProjectsDestination.PatternEditor(id)) }
+                        },
+                        R.string.project_delete to { onAction(ProjectsContract.Action.RequestDeletion(project)) }
+                    )
                 )
             }
         }
@@ -81,47 +88,40 @@ internal fun ProjectCard(
             selected = project.patternId?.let(PatternId::createOrNull),
             onSelect = {
                 choosingPattern = false
-                onAttach(it)
+                onAction(ProjectsContract.Action.AttachPattern(ProjectId.create(project.id), it))
             },
             onDismiss = { choosingPattern = false }
         )
     }
 }
 
-/** Меню карточки. [onOpenPattern] равен null, если схемы у проекта нет. */
+/** Меню карточки: подпись и действие каждого пункта. */
 @Composable
-private fun ProjectMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onChoosePattern: () -> Unit,
-    onOpenPattern: (() -> Unit)?
-) {
+private fun ProjectMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<Pair<Int, () -> Unit>>) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.pattern_choose)) },
-            onClick = {
-                onDismiss()
-                onChoosePattern()
-            }
-        )
-        if (onOpenPattern != null) {
+        items.forEach { (label, action) ->
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.pattern_editor_open)) },
+                text = { Text(stringResource(label)) },
                 onClick = {
                     onDismiss()
-                    onOpenPattern()
+                    action()
                 }
             )
         }
     }
 }
 
+/** Название проекта; безымянный подписан на языке интерфейса. */
+@Composable
+internal fun ProjectsContract.ProjectUiModel.title(): String =
+    if (isUntitled) stringResource(R.string.project_untitled) else name
+
 /** Название, категория, схема и сколько связано. */
 @Composable
 private fun ProjectSummary(project: ProjectsContract.ProjectUiModel, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
-            text = if (project.isUntitled) stringResource(R.string.project_untitled) else project.name,
+            text = project.title(),
             style = MaterialTheme.typography.titleMedium
         )
         Text(

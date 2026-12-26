@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.common.ErrorCode
 
 import android.database.sqlite.SQLiteConstraintException
@@ -49,7 +50,8 @@ class PatternRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val patternDao: PatternDao,
     private val symbolDao: SymbolDao,
-    private val patternRepeatDao: PatternRepeatDao
+    private val patternRepeatDao: PatternRepeatDao,
+    private val timeProvider: TimeProvider
 ) : PatternRepository {
 
     /**
@@ -334,6 +336,24 @@ class PatternRepositoryImpl @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "addPattern failed")
+        Result.Error(AppError.DatabaseError(e))
+    }
+
+    override suspend fun deletePattern(id: PatternId): Result<Unit> = try {
+        val deleted = database.withTransaction {
+            // Сначала проекты: иначе триггер не даст удалить ряд, на котором посчитаны петли.
+            database.projectDao().detachPattern(id.value, timeProvider.currentTimeMillis())
+            patternDao.deletePatternWithContent(id.value)
+        }
+        if (deleted == 0) {
+            Result.Error(AppError.NotFoundError(ErrorCode.PATTERN_NOT_FOUND, "id=${id.value}"))
+        } else {
+            Result.Success(Unit)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "deletePattern id=%d failed", id.value)
         Result.Error(AppError.DatabaseError(e))
     }
 

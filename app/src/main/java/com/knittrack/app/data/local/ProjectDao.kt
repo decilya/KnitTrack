@@ -1,5 +1,6 @@
 package com.knittrack.app.data.local
 
+import com.knittrack.app.data.local.entity.ProjectDetailsUpdate
 import androidx.room.*
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.data.local.entity.ProjectEntity
@@ -50,6 +51,22 @@ interface ProjectDao {
      */
     @Update
     suspend fun updateProject(project: ProjectEntity): Int
+
+    /** Меняет сведения о проекте. @return 0, если проекта нет. */
+    @Update(entity = ProjectEntity::class)
+    suspend fun updateDetails(details: ProjectDetailsUpdate): Int
+
+    /** Отвязывает схему от всех проектов и сбрасывает место в ней; счётчики рядов остаются. */
+    @Query("""
+        UPDATE projects
+        SET pattern_id = NULL,
+            current_pattern_row_id = NULL,
+            current_stitch = 0,
+            updated_at = :updatedAt,
+            sync_status = :pendingStatus
+        WHERE pattern_id = :patternId
+    """)
+    suspend fun detachPattern(patternId: Long, updatedAt: Long, pendingStatus: String = SyncStatus.PENDING.name): Int
 
     /** Сбрасывает прогресс проектов, остановившихся на ряду, который сейчас удалят. */
     @Query("UPDATE projects SET current_pattern_row_id = NULL, current_stitch = 0 WHERE current_pattern_row_id = :rowId")

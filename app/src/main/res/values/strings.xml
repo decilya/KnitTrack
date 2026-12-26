@@ -226,4 +226,17 @@
     <string name="chart_note_wrong_side">Symbols show the right side of the work. In → rows (wrong side) do the opposite: purl the knit stitches and knit the purl stitches.</string>
     <string name="session_rows_label">This session: %1$d</string>
     <string name="pattern_row_wrong_side">Wrong-side row: purl the knit stitches and knit the purl stitches</string>
+    <string name="project_edit">Edit project</string>
+    <string name="project_delete">Delete project</string>
+    <string name="project_delete_title">Delete project “%1$s”?</string>
+    <string name="project_delete_empty">This cannot be undone.</string>
+    <plurals name="project_delete_sessions">
+        <item quantity="one">%1$d session will be deleted with it. This cannot be undone.</item>
+        <item quantity="other">%1$d sessions will be deleted with it. This cannot be undone.</item>
+    </plurals>
+    <string name="error_project_delete">Failed to delete the project</string>
+    <string name="pattern_delete">Delete pattern “%1$s”</string>
+    <string name="pattern_delete_title">Delete pattern “%1$s”?</string>
+    <string name="pattern_delete_text">Projects that use it stay, and their rows do not change. This cannot be undone.</string>
+    <string name="action_delete">Delete</string>
 </resources>

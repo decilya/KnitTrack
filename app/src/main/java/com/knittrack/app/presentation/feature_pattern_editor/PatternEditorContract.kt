@@ -80,6 +80,8 @@ object PatternEditorContract {
      * Действия пользователя.
      */
     sealed class Intent {
+        /** Открыть или закрыть окно редактора; схема не меняется. */
+        sealed class Dialog : Intent()
         /** Загрузить схему по id (первый вход / restore). */
         data class LoadPattern(val patternId: PatternId) : Intent()
         /** Переключить схему через селектор. */
@@ -99,17 +101,19 @@ object PatternEditorContract {
         ) : Intent()
         /** Создать новую схему. */
         data class CreatePattern(val params: CreatePatternParams) : Intent()
+        /** Удалить схему из списка. */
+        data class DeletePattern(val patternId: PatternId) : Intent()
         /** Снять последнюю операцию со стека undo. */
         object UndoLastOperation : Intent()
 
         /** Повторить отменённую операцию. */
         object RedoOperation : Intent()
         /** Открыть диалог редактирования операции. */
-        data class EditOperation(val operation: PatternOperation) : Intent()
+        data class EditOperation(val operation: PatternOperation) : Dialog()
         /** Открыть диалог редактирования ряда. */
-        data class EditRow(val row: com.knittrack.app.domain.entity.PatternRow) : Intent()
+        data class EditRow(val row: com.knittrack.app.domain.entity.PatternRow) : Dialog()
         /** Закрыть диалог редактирования. */
-        object DismissEditor : Intent()
+        object DismissEditor : Dialog()
         /** Обновить операцию. */
         data class UpdateOperation(
             val oldOperation: PatternOperation,
@@ -133,13 +137,13 @@ object PatternEditorContract {
          * Открыть [LegendEditorSheet].
          * Sheet показывает системные (read-only) и кастомные (с кнопкой удаления) символы.
          */
-        object OpenLegendEditor : Intent()
+        object OpenLegendEditor : Dialog()
 
         /**
          * Закрыть [LegendEditorSheet].
          * Свайп вниз или крестик.
          */
-        object CloseLegendEditor : Intent()
+        object CloseLegendEditor : Dialog()
 
         /**
          * Добавить кастомный символ в легенду схемы.
