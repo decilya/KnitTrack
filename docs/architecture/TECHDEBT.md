@@ -244,7 +244,8 @@
 | TD-PT-12 | [§10](./pattern-tracker-v8.0.md#10-монетизация) | После v8.0 | Аналитика premium-конверсии |
 | TD-PT-13 | [§10](./pattern-tracker-v8.0.md#10-монетизация) | TBD | RU-платежи (вне GP Billing) |
 | TD-PT-14 | [§1](./pattern-tracker-v8.0.md#1-общая-информация) | До релиза | FGS type `specialUse`: property для Play Console |
-| TD-PT-15 | [§10](./pattern-tracker-v8.0.md#10-монетизация) | TBD | Включение рекламы + позиционирование |
+| TD-PT-15 | [§10](./pattern-tracker-v8.0.md#10-монетизация) | Закрыт | Рекламы не будет: решение владельца 24 от 26.12.2026 |
+| TD-PT-16 | [HANDOVER §3.1](../../HANDOVER.md) | Заблокировано редактором раппортов | Двойная вибрация на завершении раппорта (решение 18) |
 
 ## Техдолг по ревью сессии 18.10.2026
 
@@ -555,7 +556,7 @@ overlap detection, iteration order), затем для каждой реализ
   требуют `rowSpan` (шишечки) и/или `colorHex` (colorwork).
 
 - [ ] **P3 (infra):** Обновление стека до Kotlin 2.1.0 (K2 Compiler). Требует синхронного обновления Compose Compiler, KSP, Hilt и Firebase BoM (до 34+). Несет риски регрессии.
-- [ ] **P3 (ci):** Настроить передачу `google-services.json` в CI (через secrets) или сборку без Crashlytics в PR (сейчас используется `missingGoogleServicesStrategy = WARN`).
+- [ ] **P3 (ci):** Настроить передачу `google-services.json` в CI (решение владельца: секрет репозитория в base64, Crashlytics не отключать; сейчас используется `missingGoogleServicesStrategy = WARN`).
 - [x] **P1 (CI):** Добавлен `assembleDebugAndroidTest` в workflow (чтобы androidTest не гнил). **(Закрыто 16.11.2026)**
 - [x] **P1 (targetSdk):** Обновлен до 35, включен `enableEdgeToEdge`, `TimerScreen` обернут в `systemBarsPadding`. **(Закрыто 16.11.2026)**
 - [x] **P1 (Canvas):** Добавлена отрисовка глифов символов на Canvas (было: только прямоугольники). **(Закрыто 16.11.2026)**

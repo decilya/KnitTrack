@@ -1,18 +1,16 @@
 # KnitTrac – Техническое задание и Архитектурная Спецификация
 
-> Исторический документ: исходное ТЗ. Реклама не реализована, имена классов и структура пакетов
-> изменились. Текущее состояние — `docs/architecture/PROJECT_MAP.md`, план — `HANDOVER.md §3`.
+> Исторический документ: исходное ТЗ. Имена классов и структура пакетов изменились; монетизация
+> приведена к решению владельца от 26.12.2026. Текущее состояние — `docs/architecture/PROJECT_MAP.md`, план — `HANDOVER.md §3`.
 
 ## 1. Общие сведения
 - **Название:** KnitTrac
 - **Цель:** Android-приложение для учёта времени, проектов и статистики рукоделия (вязание, бисероплетение, макраме) с возможностью переноса данных.
 - **Целевая аудитория:** Женщины 25–55 лет (фокус на «процессников», ценящих спокойствие, ASMR-таймер и визуализацию прогресса).
 - **Монетизация:**
-   - Freemium с ненавязчивой рекламой (баннеры, межстраничные). Реклама не показывается во время активного таймера.
-   - Подписка ($5/мес или $50/год) – отключает всю рекламу, даёт неограниченное количество проектов и расширенную статистику.
+   - В v1.0 нет ни рекламы, ни подписки.
+   - Подписка рассматривается после релиза, если понадобится.
 - **Мультиязычность:** Русский и английский. Легко добавлять новые языки.
-- **Платёжная система:** Yandex Pay SDK (замена Google Play Billing).
-- **Рекламная сеть:** Yandex Mobile Ads SDK (замена AdMob).
 
 ## 2. Технологический стек
 - **Язык:** Kotlin 1.9.22+
@@ -24,10 +22,8 @@
 - **Графики:** `co.yml:ycharts`.
 - **Сериализация:** Gson.
 - **Логирование:** Timber.
-- **Хранение настроек:** DataStore Preferences (язык, статус подписки).
+- **Хранение настроек:** DataStore Preferences.
 - **Локализация:** `strings.xml` (ru/en).
-- **Реклама:** Yandex Mobile Ads SDK (8.3.0) – через интерфейс `AdManager`.
-- **Платежи:** Yandex Pay SDK – через интерфейс `PaymentManager`.
 - **Тестирование:** JUnit 4, MockK, Turbine, kotlinx-coroutines-test.
 
 ## 3. Архитектура и слои (MVC + Clean Architecture)
@@ -37,8 +33,6 @@
 4. **Repository Layer:** интерфейсы в `domain/repository/`, реализации в `data/repository/` – абстрагируют источники данных.
 5. **Model:** `domain/entity/` (Project, Session, Category – enum без `displayName`).
 6. **Локализация:** `core/localization/LocaleManager` – управление языком через DataStore.
-7. **Реклама:** `platform/ads/AdManager` – интерфейс, реализация `AdManagerImpl` через Yandex Ads. Заглушка `NoOpAdManager`.
-8. **Платежи:** `platform/payments/PaymentManager` – интерфейс, реализация `PaymentManagerImpl` через Yandex Pay. Заглушка для MVP.
 
 ## 4. Жёсткие архитектурные правила (НЕ НАРУШАТЬ)
 1. **SRP и DIP:** В конструктор сервиса внедряются ТОЛЬКО интерфейсы репозиториев и `@IoDispatcher`.
@@ -63,15 +57,6 @@
    - Все UI-строки – в `res/values/strings.xml` (ru) и `res/values-en/strings.xml` (en).
    - `Category` – enum БЕЗ `displayName`. Названия через `LocaleManager.getLocalizedCategoryName()`.
    - Переключение языка – через экран настроек, вызывающий `LocaleManager.setLanguage()` и `recreate()`.
-13. **Реклама (Yandex Ads):**
-   - `AdManager` – интерфейс с методами `initialize`, `showBanner`, `hideBanner`, `showInterstitial`, `showRewarded`, флаги загрузки.
-   - Реализация – через Yandex Mobile Ads SDK.
-   - Если `isPremium == true` – реклама отключается (`AdManager.isAdsEnabled = false`).
-   - Во время работы таймера реклама НЕ показывается.
-14. **Платежи (Yandex Pay):**
-   - `PaymentManager` – интерфейс с методами `isReady()`, `purchaseSubscription(productId)`, `checkSubscriptionStatus()`.
-   - Реализация – через Yandex Pay SDK.
-   - На Этапе 1 – заглушка, на Этапе 4 – реальная интеграция.
 
 ## 5. Структура проекта
 ```
@@ -91,16 +76,14 @@ com.example.knittrack
 │ └── repository/
 ├── platform/
 │ ├── service/ # TimerManager, TimerForegroundService
-│ ├── di/ # TimerModule
-│ ├── ads/ # AdManager, AdManagerImpl, NoOpAdManager
-│ └── payments/ # PaymentManager, PaymentManagerImpl, NoOpPaymentManager
+│ └── di/ # TimerModule
 └── presentation/
 ├── theme/
 ├── navigation/
 ├── feature_timer/
 ├── feature_projects/
 ├── feature_stats/
-└── feature_settings/ # язык + подписка
+└── feature_settings/
 ```
 
 
@@ -108,8 +91,8 @@ com.example.knittrack
 
 | Этап | Задачи | Критерии готовности |
 |------|--------|----------------------|
-| **1. Фундамент** | Gradle (KSP, Hilt, DataStore, Yandex Ads, Yandex Pay), Core, Domain, Data/Room, сервисы + тесты, локализация, AdManager (Yandex Ads), PaymentManager (заглушка), настройки (язык, подписка). | Проект компилируется. Все юнит-тесты проходят. AdManager и PaymentManager работают (заглушки). |
+| **1. Фундамент** | Gradle (KSP, Hilt, DataStore), Core, Domain, Data/Room, сервисы + тесты, локализация, настройки (язык). | Проект компилируется. Все юнит-тесты проходят. |
 | **2. Таймер** | TimerManager, TimerForegroundService, MVI для таймера (TimerContract, TimerViewModel, TimerScreen). | Таймер работает в фоне >10 мин, уведомление обновляется, пауза не сбрасывает время. |
 | **3. Статистика и бэкап** | Сервисы статистики, YCharts, SAF экспорт/импорт JSON. | График отображается, экспорт/импорт работают, ошибки логируются. |
-| **4. Навигация, проекты и подписка** | AppNavHost, Projects экран, выбор проекта, настройки (подписка), интеграция реальной рекламы и платежей. | Реклама отображается для бесплатных пользователей, отключается при подписке. Платежи работают. |
+| **4. Навигация и проекты** | AppNavHost, Projects экран, выбор проекта, настройки. | Выбор проекта и настройки работают. |
 | **5. Тестирование и релиз** | Инструментальные тесты, ручное QA, релизный AAB. | Приложение стабильно, все тесты проходят. 

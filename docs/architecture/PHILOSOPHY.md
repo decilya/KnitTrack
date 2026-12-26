@@ -42,7 +42,7 @@
     DAO / DataStore / Gson / файлы (data/local, data/dto, data/mapper)
 
     Platform (platform/*) — Android-адаптеры: ForegroundService,
-    SystemTimeProvider, NotificationPermissionChecker, NoOp-платежи/реклама.
+    SystemTimeProvider, NotificationPermissionChecker, NoOp-платежи.
     Core (core/*) — Result, AppError, SyncStatus, TimeProvider (интерфейс),
     квалификаторы DI, локализация-менеджеры.
 
