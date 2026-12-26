@@ -2,6 +2,7 @@ package com.knittrack.app.data.repository
 
 import com.knittrack.app.core.common.ErrorCode
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.Flow
@@ -166,10 +167,14 @@ class PatternRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addSymbol(symbol: Symbol): Result<Unit> = try {
-        symbolDao.insertSymbol(symbol.toEntity())
+        symbolDao.insertSymbolOrThrow(symbol.toEntity())
         Result.Success(Unit)
     } catch (e: CancellationException) {
         throw e
+    } catch (e: SQLiteConstraintException) {
+        // Код уникален на всю базу, а легенда схемы чужих символов не показывает.
+        Timber.w(e, "addSymbol code=%s: код занят", symbol.code)
+        Result.Error(AppError.ValidationError(ErrorCode.SYMBOL_ALREADY_EXISTS, "code=${symbol.code}"))
     } catch (e: Exception) {
         Timber.e(e, "addSymbol code=%s failed", symbol.code)
         Result.Error(AppError.DatabaseError(e))
@@ -199,9 +204,6 @@ class PatternRepositoryImpl @Inject constructor(
             entities.map { it.toSummary() }
         }
 
-    /**
-     * Вставляет операцию в ряд через пакетный [PatternDao.insertOperations].
-     */
     override suspend fun getRowCount(patternId: PatternId): Result<Int> = try {
         Result.Success(patternDao.getRowCount(patternId.value))
     } catch (e: CancellationException) {
@@ -236,23 +238,9 @@ class PatternRepositoryImpl @Inject constructor(
         newRowNumber: RowNumber
     ): Result<Unit> = try {
         database.withTransaction {
-            val oldRowNumber = patternDao.getRowNumber(rowId.value)
+            val row = patternDao.findRow(rowId.value)
                 ?: return@withTransaction Result.Error(AppError.NotFoundError(ErrorCode.ROW_NOT_FOUND))
-
-            if (oldRowNumber == newRowNumber.value) {
-                return@withTransaction Result.Success(Unit)
-            }
-
-            patternDao.updateRowNumber(rowId.value, TEMP_ROW_NUMBER)
-
-            if (oldRowNumber < newRowNumber.value) {
-                patternDao.shiftRowNumbersDown(patternId.value, oldRowNumber, newRowNumber.value)
-            } else {
-                patternDao.shiftRowNumbersUp(patternId.value, newRowNumber.value, oldRowNumber)
-            }
-
-            patternDao.updateRowNumber(rowId.value, newRowNumber.value)
-
+            if (row.rowNumber != newRowNumber.value) patternDao.moveRow(row, newRowNumber.value)
             Result.Success(Unit)
         }
     } catch (e: CancellationException) {
@@ -263,17 +251,14 @@ class PatternRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteRow(rowId: PatternRowId): Result<Unit> = try {
-        val deletedRows = database.withTransaction {
-            // 1. Сбрасываем прогресс в проектах, которые стоят на этом ряду,
-            // чтобы не сработал триггер и не упало удаление.
-            database.projectDao().clearProgressForRow(rowId.value)
-            // 2. Удаляем сам ряд (операции удалятся каскадно).
-            patternDao.deleteRow(rowId.value)
-        }
-        
-        if (deletedRows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.ROW_NOT_FOUND, "id=${rowId.value}"))
-        } else {
+        database.withTransaction {
+            val row = patternDao.findRow(rowId.value)
+                ?: return@withTransaction Result.Error(
+                    AppError.NotFoundError(ErrorCode.ROW_NOT_FOUND, "id=${rowId.value}")
+                )
+            // Сначала прогресс проектов на этом ряду: иначе триггер не даст удалить ряд.
+            database.projectDao().clearProgressForRow(row.id)
+            patternDao.deleteRowAndCloseGap(row)
             Result.Success(Unit)
         }
     } catch (e: CancellationException) {
@@ -284,17 +269,8 @@ class PatternRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateOperation(operation: PatternOperation): Result<Unit> = try {
-        val rows = patternDao.updateOperation(
-            rowId = operation.patternRowId.value,
-            columnStart = operation.columnStart.value,
-            symbolCode = operation.symbol.code,
-            backSymbolCode = operation.backSymbol?.code,
-            colorHex = operation.colorHex,
-            columnSpanOverride = operation.columnSpanOverride?.value,
-                rowSpanOverride = operation.rowSpanOverride?.value,
-            repeatCode = operation.repeatCode
-        )
-        
+        val rows = patternDao.updateOperation(operation.toEntity())
+
         // Если 0 строк, значит операции с таким PK не было
         if (rows == 0) {
             Result.Error(AppError.NotFoundError(ErrorCode.OPERATION_NOT_FOUND, "rowId=${operation.patternRowId.value}, col=${operation.columnStart.value}"))
@@ -309,7 +285,7 @@ class PatternRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addOperation(operation: PatternOperation): Result<Unit> = try {
-        patternDao.insertOperations(listOf(operation.toEntity()))
+        patternDao.insertOperationOrThrow(operation.toEntity())
         Result.Success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -365,21 +341,4 @@ class PatternRepositoryImpl @Inject constructor(
         (1..count).map { index ->
             PatternRowEntity(id = 0L, patternId = patternId, rowNumber = index)
         }
-
-    private companion object {
-        /**
-         * Временный номер ряда, чтобы освободить старую позицию при перемещении.
-         * Должен быть достаточно большим, чтобы не пересечься с реальными рядами.
-         */
-        /**
-         * Временный row_number для двухшагового перемещения ряда.
-         *
-         * `Int.MAX_VALUE` гарантированно больше любого валидного
-         * row_number (1..rowCount) — shift-запросы `shiftRowNumbersDown/Up`
-         * с условием `row_number <= :new` / `row_number < :old` его
-         * не затрагивают, что исключает UNIQUE-конфликт в промежуточном
-         * состоянии (P2-5, 02.11.2026: заменён с magic `999_999`).
-         */
-        const val TEMP_ROW_NUMBER = Int.MAX_VALUE
-    }
 }

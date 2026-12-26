@@ -246,7 +246,7 @@ class PatternRepositoryImplTest {
      */
     @Test
     fun addOperation_success() = runTest {
-        coEvery { patternDao.insertOperations(any()) } returns Unit
+        coEvery { patternDao.insertOperationOrThrow(any()) } returns Unit
 
         val op = PatternOperation(
             patternRowId = PatternRowId.create(10L),
@@ -269,7 +269,7 @@ class PatternRepositoryImplTest {
      */
     @Test
     fun addOperation_sqlException() = runTest {
-        coEvery { patternDao.insertOperations(any()) } throws SQLException("boom")
+        coEvery { patternDao.insertOperationOrThrow(any()) } throws SQLException("boom")
 
         val op = PatternOperation(
             patternRowId = PatternRowId.create(10L),

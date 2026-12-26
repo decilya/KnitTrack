@@ -37,8 +37,8 @@ internal fun PatternCanvas(
     callbacks: PatternEditorCallbacks,
     modifier: Modifier = Modifier
 ) {
-    var scale by rememberSaveable { mutableStateOf(1f) }
-    var offset by rememberSaveable(stateSaver = offsetSaver) { mutableStateOf(Offset.Zero) }
+    var scale by rememberSaveable(pattern.id.value) { mutableStateOf(1f) }
+    var offset by rememberSaveable(pattern.id.value, stateSaver = offsetSaver) { mutableStateOf(Offset.Zero) }
     val painter = rememberCanvasPainter(pattern)
     val haptic = LocalHapticFeedback.current
 

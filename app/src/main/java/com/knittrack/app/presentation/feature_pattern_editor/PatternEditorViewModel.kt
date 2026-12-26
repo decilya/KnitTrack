@@ -29,21 +29,6 @@ import com.knittrack.app.domain.service.AddSymbolParams
 import com.knittrack.app.domain.service.DeleteSymbolParams
 
 /**
- * ViewModel экрана Pattern Editor (7f-B).
- *
- * Загружает список схем (для селектора), выбранную схему (по id), оркестрирует
- * добавление операций. Валидация (legend, repeat, overlap) — в
- * [com.knittrack.app.domain.service.AddPatternOperationService].
- *
- * State management:
- * - `patternId`, `selectedRowId`, `selectedColumn`, `selectedSymbolCode`,
- *   `isStickyMode` — через [SavedStateHandle] (переживают process death).
- * - `zoom`, `pan` — в Composable через `rememberSaveable` (UI-only, не VM).
- *
- * @see PatternEditorContract
- */
-@HiltViewModel
-/**
  * ViewModel экрана Pattern Editor (7f-B, расширен 7f-D-6/7, декомпозиция P1-A 02.11.2026).
  *
  * UseCase разбиты на 4 группы по причине изменения (SRP, P1-A):
@@ -58,6 +43,7 @@ import com.knittrack.app.domain.service.DeleteSymbolParams
  * 5 параметров (< порога Detekt LongParameterList = 6) — @Suppress("LongParameterList")
  * не нужен. Domain не меняется.
  */
+@HiltViewModel
 class PatternEditorViewModel @Inject constructor(
     private val patternUseCases: PatternEditorPatternUseCases,
     private val operationUseCases: PatternEditorOperationUseCases,
@@ -83,9 +69,9 @@ class PatternEditorViewModel @Inject constructor(
     private val _effect = Channel<PatternEditorContract.Effect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
-    /** Job активной загрузки — отменяется при повторном loadPattern. */
     private val historyEditor = OperationHistoryEditor(operationUseCases)
 
+    /** Job активной загрузки — отменяется при повторном loadPattern. */
     private var loadJob: Job? = null
     private var summariesJob: Job? = null
 
@@ -242,9 +228,10 @@ class PatternEditorViewModel @Inject constructor(
         _state.update { it.copy(selection = it.selection.copy(isStickyMode = next)) }
     }
 
+    /** Одна правка за раз; сбой пишет в журнал как [failureMessage] и показывает пользователю. */
     private fun <T> executeWithSaving(
+        failureMessage: String,
         block: suspend () -> Result<T>,
-        onError: (AppError) -> Unit = { showError(it) },
         onSuccess: suspend (T) -> Unit
     ) {
         if (_state.value.data.isSaving) return
@@ -253,7 +240,10 @@ class PatternEditorViewModel @Inject constructor(
             try {
                 when (val result = block()) {
                     is Result.Success -> onSuccess(result.data)
-                    is Result.Error -> onError(result.error)
+                    is Result.Error -> {
+                        Timber.e(result.error.cause, failureMessage)
+                        showError(result.error)
+                    }
                 }
             } finally {
                 _state.update { it.copy(data = it.data.copy(isSaving = false)) }
@@ -262,14 +252,10 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private fun createPattern(params: CreatePatternParams) {
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to create pattern"); showError(e) },
-            block = { patternUseCases.createPattern(params) },
-            onSuccess = { id ->
-                _state.update { it.copy(data = it.data.copy(history = OperationHistory())) }
-                loadPattern(id)
-            }
-        )
+        executeWithSaving("Failed to create pattern", { patternUseCases.createPattern(params) }) { id ->
+            _state.update { it.copy(data = it.data.copy(history = OperationHistory())) }
+            loadPattern(id)
+        }
     }
 
     /** Повторная попытка после ошибки загрузки. */
@@ -299,15 +285,11 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private fun runHistory(action: HistoryAction) {
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to change operation history"); showError(e) },
-            block = action,
-            onSuccess = { step ->
-                updateHistory(step.update)
-                step.effect?.let { _effect.send(it) }
-                loadPattern(step.patternId)
-            }
-        )
+        executeWithSaving("Failed to change operation history", action) { step ->
+            updateHistory(step.update)
+            step.effect?.let { _effect.send(it) }
+            loadPattern(step.patternId)
+        }
     }
 
     private fun updateHistory(change: (OperationHistory) -> OperationHistory) {
@@ -315,55 +297,42 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private fun updateOperation(intent: PatternEditorContract.Intent.UpdateOperation) {
-        val context = resolveUpdateContext(_state.value, intent) 
+        val context = resolveUpdateContext(_state.value, intent)
             ?: return showError(R.string.pattern_editor_operation_not_found)
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to update operation"); showError(e) },
-            block = { operationUseCases.updatePatternOperation(context.params) },
-            onSuccess = {
-                _state.update { it.copy(ui = it.ui.copy(editingOperation = null)) }
-                loadPattern(context.patternId)
-            }
-        )
+        executeWithSaving("Failed to update operation", { operationUseCases.updatePatternOperation(context.params) }) { updated ->
+            _state.update { it.copy(ui = it.ui.copy(editingOperation = null)) }
+            updateHistory { it.replace(updated) }
+            loadPattern(context.patternId)
+        }
     }
 
     private fun deleteOperationFromDialog(operation: PatternOperation) {
         val patternId = _state.value.data.currentPatternId ?: return
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to delete operation"); showError(e) },
-            block = { operationUseCases.deleteOperation(DeleteOperationParams(operation.patternRowId, operation.columnStart)) },
-            onSuccess = {
-                _state.update { it.copy(ui = it.ui.copy(editingOperation = null)) }
-                loadPattern(patternId)
-            }
-        )
+        val params = DeleteOperationParams(operation.patternRowId, operation.columnStart)
+        executeWithSaving("Failed to delete operation", { operationUseCases.deleteOperation(params) }) {
+            _state.update { it.copy(ui = it.ui.copy(editingOperation = null)) }
+            updateHistory { it.forget(operation) }
+            loadPattern(patternId)
+        }
     }
 
     private fun updateRowNumber(intent: PatternEditorContract.Intent.UpdateRowNumber) {
         val patternId = _state.value.data.currentPatternId ?: return
         val params = UpdatePatternRowNumberParams(patternId, intent.rowId, intent.newRowNumber)
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to update row number"); showError(e) },
-            block = { rowUseCases.updatePatternRowNumber(params) },
-            onSuccess = {
-                _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
-                loadPattern(patternId)
-            }
-        )
+        executeWithSaving("Failed to update row number", { rowUseCases.updatePatternRowNumber(params) }) {
+            _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
+            loadPattern(patternId)
+        }
     }
 
     private fun deleteRow(rowId: PatternRowId) {
         val patternId = _state.value.data.currentPatternId ?: return
         val params = DeletePatternRowParams(patternId, rowId)
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to delete row"); showError(e) },
-            block = { rowUseCases.deletePatternRow(params) },
-            onSuccess = {
-                _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
-                updateHistory(OperationHistory::discardRedo)
-                loadPattern(patternId)
-            }
-        )
+        executeWithSaving("Failed to delete row", { rowUseCases.deletePatternRow(params) }) {
+            _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
+            updateHistory { it.forgetRow(rowId) }
+            loadPattern(patternId)
+        }
     }
 
     private fun addSymbol(intent: PatternEditorContract.Intent.AddSymbol) {
@@ -375,21 +344,13 @@ class PatternEditorViewModel @Inject constructor(
             textGlyph = intent.textGlyph,
             defaultColumnSpan = intent.defaultColumnSpan
         )
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to add symbol"); showError(e) },
-            block = { symbolUseCases.addSymbol(params) },
-            onSuccess = { loadPattern(patternId) }
-        )
+        executeWithSaving("Failed to add symbol", { symbolUseCases.addSymbol(params) }) { loadPattern(patternId) }
     }
 
     private fun deleteSymbol(code: String) {
         val patternId = _state.value.data.currentPatternId ?: return
         val params = DeleteSymbolParams(patternId = patternId, code = code)
-        executeWithSaving(
-            onError = { e -> Timber.e(e.cause, "Failed to delete symbol"); showError(e) },
-            block = { symbolUseCases.deleteSymbol(params) },
-            onSuccess = { loadPattern(patternId) }
-        )
+        executeWithSaving("Failed to delete symbol", { symbolUseCases.deleteSymbol(params) }) { loadPattern(patternId) }
     }
 
     private fun showError(@StringRes res: Int) {
@@ -409,11 +370,6 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     /**
-     * Закрывает туториал и сохраняет флаг в DataStore.
-     * Если сохранение упало — туториал всё равно скрыт в текущей сессии
-     * (UI не должен зависать), ошибка логируется в SettingsRepositoryImpl.
-     */
-    /**
      * Открывает туториал вручную (иконка `?` в TopAppBar).
      *
      * Устанавливает tutorialManuallyRequested = true, чтобы collect из
@@ -424,6 +380,10 @@ class PatternEditorViewModel @Inject constructor(
         _state.update { it.copy(ui = it.ui.copy(showEditTutorial = true, tutorialManuallyRequested = true)) }
     }
 
+    /**
+     * Закрывает туториал и сохраняет флаг в DataStore. При сбое записи
+     * туториал всё равно скрыт до конца сеанса.
+     */
     private fun dismissEditTutorial() {
         _state.update { it.copy(ui = it.ui.copy(showEditTutorial = false, tutorialManuallyRequested = false)) }
         viewModelScope.launch {

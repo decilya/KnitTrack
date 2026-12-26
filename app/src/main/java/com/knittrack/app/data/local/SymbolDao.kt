@@ -36,13 +36,8 @@ interface SymbolDao {
     @Query("SELECT * FROM symbols ORDER BY code ASC")
     suspend fun getAllSymbols(): List<SymbolEntity>
 
-    /** Вставляет символ с заменой. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSymbol(symbol: SymbolEntity)
-
     /**
      * Вставка символа. ABORT при конфликте по PK (code).
-     * Используется только внутри [upsertSymbols].
      */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSymbolOrThrow(symbol: SymbolEntity)

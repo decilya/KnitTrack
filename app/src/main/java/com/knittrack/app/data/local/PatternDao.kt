@@ -8,6 +8,9 @@ import com.knittrack.app.data.local.entity.PatternRowEntity
 import com.knittrack.app.data.local.entity.PatternOperationEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Номер переносимого ряда на время сдвига соседей; настоящие номера начинаются с 1. */
+private const val DETACHED_ROW_NUMBER = 0
+
 /** DAO для работы со схемами, их рядами и операциями. */
 @Dao
 interface PatternDao {
@@ -180,14 +183,9 @@ interface PatternDao {
     @Query("SELECT * FROM pattern_rows WHERE pattern_id = :patternId ORDER BY row_number ASC")
     suspend fun getRowsForPattern(patternId: Long): List<PatternRowEntity>
 
-    /** Вставляет операции с заменой. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertOperations(operations: List<PatternOperationEntity>)
-
     /**
      * Вставка операции. ABORT при конфликте по композитному PK
      * (pattern_row_id, column_start) или RESTRICT-FK на symbols.
-     * Используется только внутри [upsertOperations].
      */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertOperationOrThrow(operation: PatternOperationEntity)
@@ -195,14 +193,10 @@ interface PatternDao {
     /**
      * Обновление операции по композитному PK.
      *
-     * В отличие от [updateOperation] (8 параметров, только неключевые
-     * колонки) обновляет всю сущность через @Update. Используется
-     * только внутри [upsertOperations].
-     *
-     * @return количество затронутых строк.
+     * @return количество затронутых строк: 0 — операции не было.
      */
     @Update
-    suspend fun updateOperationEntity(operation: PatternOperationEntity): Int
+    suspend fun updateOperation(operation: PatternOperationEntity): Int
 
     /**
      * Upsert списка операций для импорта (UPDATE по PK; при 0 — INSERT ABORT).
@@ -213,16 +207,17 @@ interface PatternDao {
     @Transaction
     suspend fun upsertOperations(operations: List<PatternOperationEntity>) {
         for (op in operations) {
-            if (updateOperationEntity(op) == 0) insertOperationOrThrow(op)
+            if (updateOperation(op) == 0) insertOperationOrThrow(op)
         }
     }
 
-    /**
-     * Удаляет операцию по композитному ключу ряда и колонки.
-     * @return Количество удаленных строк.
-     */
+    /** Число рядов схемы. */
     @Query("SELECT COUNT(*) FROM pattern_rows WHERE pattern_id = :patternId")
     suspend fun getRowCount(patternId: Long): Int
+
+    /** Ряд по id или null. */
+    @Query("SELECT * FROM pattern_rows WHERE id = :rowId")
+    suspend fun findRow(rowId: Long): PatternRowEntity?
 
     /** Номер ряда или null. */
     @Query("SELECT row_number FROM pattern_rows WHERE id = :rowId")
@@ -236,52 +231,57 @@ interface PatternDao {
     @Query("UPDATE pattern_rows SET row_number = :newNumber WHERE id = :rowId")
     suspend fun updateRowNumber(rowId: Long, newNumber: Int): Int
 
-    /** Уменьшает номера рядов в диапазоне (old, new]. */
-    @Query("UPDATE pattern_rows SET row_number = row_number - 1 WHERE pattern_id = :patternId AND row_number > :oldNumber AND row_number <= :newNumber")
-    suspend fun shiftRowNumbersDown(patternId: Long, oldNumber: Int, newNumber: Int): Int
-
-    /** Увеличивает номера рядов в диапазоне [new, old). */
-    @Query("UPDATE pattern_rows SET row_number = row_number + 1 WHERE pattern_id = :patternId AND row_number >= :newNumber AND row_number < :oldNumber")
-    suspend fun shiftRowNumbersUp(patternId: Long, newNumber: Int, oldNumber: Int): Int
-
-
     /** Удаляет ряд. */
     @Query("DELETE FROM pattern_rows WHERE id = :rowId")
     suspend fun deleteRow(rowId: Long): Int
 
+    /** Сдвигает номера [first]..[last] на [delta], временно делая их отрицательными. */
+    @Query(
+        "UPDATE pattern_rows SET row_number = -(row_number + :delta) " +
+            "WHERE pattern_id = :patternId AND row_number BETWEEN :first AND :last"
+    )
+    suspend fun shiftToNegative(patternId: Long, first: Int, last: Int, delta: Int): Int
+
+    /** Возвращает номерам после [shiftToNegative] положительный знак. */
+    @Query("UPDATE pattern_rows SET row_number = -row_number WHERE pattern_id = :patternId AND row_number < 0")
+    suspend fun restoreShiftedNumbers(patternId: Long): Int
+
+    /**
+     * Сдвигает номера рядов [first]..[last] на [delta].
+     *
+     * SQLite проверяет UNIQUE `(pattern_id, row_number)` на каждой строке, а не
+     * в конце запроса: сдвиг одним UPDATE натыкается на ещё не сдвинутый ряд.
+     * Поэтому номера проходят через свободный отрицательный диапазон.
+     */
+    @Transaction
+    suspend fun shiftRowNumbers(patternId: Long, first: Int, last: Int, delta: Int) {
+        shiftToNegative(patternId, first, last, delta)
+        restoreShiftedNumbers(patternId)
+    }
+
+    /** Переносит [row] на номер [to], сдвигая ряды между ними. */
+    @Transaction
+    suspend fun moveRow(row: PatternRowEntity, to: Int) {
+        val from = row.rowNumber
+        updateRowNumber(row.id, DETACHED_ROW_NUMBER)
+        if (from < to) {
+            shiftRowNumbers(row.patternId, from + 1, to, delta = -1)
+        } else {
+            shiftRowNumbers(row.patternId, to, from - 1, delta = 1)
+        }
+        updateRowNumber(row.id, to)
+    }
+
+    /** Удаляет ряд и закрывает пропуск в нумерации следующих. */
+    @Transaction
+    suspend fun deleteRowAndCloseGap(row: PatternRowEntity) {
+        deleteRow(row.id)
+        shiftRowNumbers(row.patternId, row.rowNumber + 1, Int.MAX_VALUE, delta = -1)
+    }
+
     /** Удаляет операцию в колонке ряда. */
     @Query("DELETE FROM pattern_operations WHERE pattern_row_id = :rowId AND column_start = :columnStart")
     suspend fun deleteOperation(rowId: Long, columnStart: Int): Int
-
-    /**
-     * Обновляет параметры существующей операции.
-     * Не меняет первичный ключ (pattern_row_id, column_start).
-     * 
-     * @return Количество обновленных строк (0, если операции не было).
-     */
-    @Suppress("LongParameterList")
-    @Query(
-        """
-        UPDATE pattern_operations
-        SET symbol_code = :symbolCode,
-            back_symbol_code = :backSymbolCode,
-            color_hex = :colorHex,
-            column_span_override = :columnSpanOverride,
-            row_span_override = :rowSpanOverride,
-            repeat_code = :repeatCode
-        WHERE pattern_row_id = :rowId AND column_start = :columnStart
-        """
-    )
-    suspend fun updateOperation(
-        rowId: Long,
-        columnStart: Int,
-        symbolCode: String,
-        backSymbolCode: String?,
-        colorHex: String?,
-        columnSpanOverride: Int?,
-        rowSpanOverride: Int?,
-        repeatCode: String?
-    ): Int
 
     /** Занятые колонки ряда. */
     @Query("""

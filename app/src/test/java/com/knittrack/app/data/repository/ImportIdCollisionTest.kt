@@ -281,7 +281,7 @@ class ImportIdCollisionTest {
             symbol = symbol,
             repeatCode = "A"
         )
-        db.patternDao().insertOperations(listOf(operation.toEntity()))
+        db.patternDao().upsertOperations(listOf(operation.toEntity()))
         if (withProject) db.projectDao().insertProject(linkedProject(rowId).toEntity())
     }
 

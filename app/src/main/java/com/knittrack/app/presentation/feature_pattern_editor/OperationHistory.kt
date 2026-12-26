@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
 import com.knittrack.app.domain.entity.PatternOperation
+import com.knittrack.app.domain.entity.PatternRowId
 
 /** Максимум операций, которые можно отменить. */
 private const val UNDO_LIMIT = 25
@@ -26,6 +27,18 @@ data class OperationHistory(
     fun redoLast(restored: PatternOperation): OperationHistory =
         OperationHistory((done + restored).takeLast(UNDO_LIMIT), undone.dropLast(1))
 
-    /** Забывает отменённое, например после удаления ряда. */
-    fun discardRedo(): OperationHistory = copy(undone = emptyList())
+    /** Операция изменена вручную: отменять нужно её новый вид. */
+    fun replace(updated: PatternOperation): OperationHistory =
+        OperationHistory(done.map { if (it.isInSameCell(updated)) updated else it })
+
+    /** Операция удалена вручную: отменять её больше нельзя. */
+    fun forget(deleted: PatternOperation): OperationHistory =
+        OperationHistory(done.filterNot { it.isInSameCell(deleted) })
+
+    /** Ряд удалён вместе со своими операциями. */
+    fun forgetRow(rowId: PatternRowId): OperationHistory =
+        OperationHistory(done.filterNot { it.patternRowId == rowId })
+
+    private fun PatternOperation.isInSameCell(other: PatternOperation): Boolean =
+        patternRowId == other.patternRowId && columnStart == other.columnStart
 }

@@ -43,21 +43,7 @@ interface PatternRepository {
      */
     fun getAllPatternSummaries(): Flow<List<PatternSummary>>
 
-    /**
-     * Обновляет существующую операцию в БД.
-     * 
-     * @param operation Domain-модель обновленной операции.
-     * @return [Result.Success], если операция была найдена и обновлена. 
-     *         [Result.Error] с [com.knittrack.app.core.common.AppError.NotFoundError], если операции нет.
-     */
-    /**
-     * Удаляет ряд по его ID.
-     * Операции внутри ряда удаляются каскадно на уровне БД.
-     * Если ряд используется как текущий в проектах, их прогресс сбрасывается.
-     */
-    /**
-     * Перемещает ряд на новый номер, сдвигая соседние (транзакция).
-     */
+    /** Число рядов схемы. */
     suspend fun getRowCount(patternId: PatternId): Result<Int>
     /** Номер ряда по его id. */
     suspend fun getRowNumber(rowId: PatternRowId): Result<Int>
@@ -67,10 +53,13 @@ interface PatternRepository {
     /** Переносит ряд на новый номер со сдвигом соседних. */
     suspend fun updateRowNumber(patternId: PatternId, rowId: PatternRowId, newRowNumber: RowNumber): Result<Unit>
 
-    /** Удаляет ряд. */
+    /**
+     * Удаляет ряд с операциями и закрывает пропуск в нумерации. Прогресс
+     * проектов, стоявших на этом ряду, сбрасывается.
+     */
     suspend fun deleteRow(rowId: PatternRowId): Result<Unit>
 
-    /** Обновляет операцию. */
+    /** Обновляет операцию; если её нет — [com.knittrack.app.core.common.AppError.NotFoundError]. */
     suspend fun updateOperation(operation: PatternOperation): Result<Unit>
 
     /** Символы, доступные схеме. */

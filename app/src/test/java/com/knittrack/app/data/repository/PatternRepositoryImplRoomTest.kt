@@ -78,7 +78,7 @@ class PatternRepositoryImplRoomTest {
                     PatternRowEntity(id = 11L, patternId = 1L, rowNumber = 2)
                 )
             )
-            db.patternDao().insertOperations(
+            db.patternDao().upsertOperations(
                 listOf(PatternOperationEntity(patternRowId = 10L, columnStart = 0, symbolCode = "K"))
             )
             val repository = PatternRepositoryImpl(
@@ -152,7 +152,7 @@ class PatternRepositoryImplRoomTest {
             db.patternDao().insertRows(
                 listOf(PatternRowEntity(id = 10L, patternId = 1L, rowNumber = 1))
             )
-            db.patternDao().insertOperations(
+            db.patternDao().upsertOperations(
                 listOf(PatternOperationEntity(patternRowId = 10L, columnStart = 3, symbolCode = "K"))
             )
             val result = repository(db).deleteOperation(

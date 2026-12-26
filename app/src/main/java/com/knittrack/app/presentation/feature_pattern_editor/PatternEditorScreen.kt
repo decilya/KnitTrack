@@ -136,7 +136,7 @@ fun PatternEditorScreen(
         }
     ) { padding ->
         when {
-            state.data.isLoading -> CircularProgressIndicator(Modifier.padding(padding))
+            state.data.isLoading && pattern == null -> CircularProgressIndicator(Modifier.padding(padding))
             state.data.errorRes != null && pattern == null -> EmptyStateView(
                 icon = Icons.Default.Warning,
                 title = stringResource(R.string.pattern_editor_load_error),

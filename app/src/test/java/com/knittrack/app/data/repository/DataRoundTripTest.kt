@@ -213,7 +213,7 @@ class DataRoundTripTest {
                 symbol = knitSymbol(),
                 repeatCode = null
             )
-            dest.patternDao().insertOperations(listOf(localOp.toEntity()))
+            dest.patternDao().upsertOperations(listOf(localOp.toEntity()))
 
             val result = importer(dest).importFrom(ByteArrayInputStream(bytes.toByteArray()))
             assertTrue("Expected Success, got $result", result is Result.Success)
@@ -329,7 +329,7 @@ class DataRoundTripTest {
         db.patternDao().insertPattern(scheme().toEntity())
         db.patternDao().insertRows(listOf(firstRow().toEntity(1L)))
         db.patternRepeatDao().insertRepeats(listOf(repeatA().toEntity(1L)))
-        db.patternDao().insertOperations(listOf(operation(symbol).toEntity()))
+        db.patternDao().upsertOperations(listOf(operation(symbol).toEntity()))
         db.projectDao().insertProject(linkedProject().toEntity())
         db.sessionDao().insertSession(session().toEntity())
     }

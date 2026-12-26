@@ -6,6 +6,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternContent
+import com.knittrack.app.domain.entity.PatternDirection
+import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternRow
+import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.entity.RowNumber
+import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.presentation.ComposeUiTestBase
 import io.mockk.every
 import io.mockk.mockk
@@ -91,6 +101,25 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         composeRule.waitForIdle()
 
         assertEquals(text(R.string.pattern_editor_add_error), ShadowToast.getTextOfLatestToast())
+    }
+
+    /** Перечитывание после правки не убирает холст: иначе сбрасывались бы масштаб и положение. */
+    @Test
+    fun reloadKeepsPatternOnScreen() {
+        val row = PatternRow(id = PatternRowId.create(10L), rowNumber = RowNumber.create(7))
+        val reloading = PatternEditorContract.DataState(
+            pattern = Pattern(
+                id = PatternId.create(1L),
+                name = PatternName.create("Схема"),
+                reading = PatternReading(Technique.KNITTING, PatternDirection.LTR, isReversible = false),
+                content = PatternContent(rows = listOf(row))
+            ),
+            isLoading = true
+        )
+
+        showScreen(idle.copy(data = reloading))
+
+        composeRule.onNodeWithText("7", substring = true).assertExists()
     }
 
     /** Меню «Ещё»: экспорт, легенда и повтор туториала. */
