@@ -264,8 +264,7 @@ class TimerForegroundService : Service() {
      * - PendingIntent.getActivity — открывает [MainActivity] при тапе.
      * - FLAG_IMMUTABLE — обязателен для Android 12+, иначе SecurityException.
      * - setOngoing(true) — уведомление нельзя смахнуть жестом.
-     * - Иконка ic_launcher_foreground — стандартная, требуется для
-     *   foreground-сервиса (маленькая монохромная).
+     * - Иконка одноцветная: в строке состояния система берёт из неё только силуэт.
      */
     private fun createNotification(title: String, text: String?): Notification {
         val pendingIntent = PendingIntent.getActivity(
@@ -277,7 +276,7 @@ class TimerForegroundService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()
