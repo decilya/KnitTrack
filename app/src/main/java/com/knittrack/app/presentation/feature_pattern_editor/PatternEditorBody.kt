@@ -20,8 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
@@ -55,12 +53,10 @@ internal fun PatternEditorBody(
     modifier: Modifier = Modifier
 ) {
     val lazyListState = rememberLazyListState()
-    val hapticFeedback = LocalHapticFeedback.current
     val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
         val rowIdValue = from.key as? Long ?: return@rememberReorderableLazyListState
         val newRowNumber = RowNumber.createOrNull(to.index + 1) ?: return@rememberReorderableLazyListState
         callbacks.onIntent(Intent.UpdateRowNumber(PatternRowId.createOrDefault(rowIdValue), newRowNumber))
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
     Column(modifier.fillMaxSize()) {
@@ -83,14 +79,7 @@ internal fun PatternEditorBody(
                             imageVector = Icons.Default.DragHandle,
                             contentDescription = stringResource(R.string.reorder_action),
                             modifier = Modifier
-                                .draggableHandle(
-                                    onDragStarted = {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    },
-                                    onDragStopped = {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    }
-                                )
+                                .draggableHandle()
                                 .padding(end = 4.dp)
                         )
                     }

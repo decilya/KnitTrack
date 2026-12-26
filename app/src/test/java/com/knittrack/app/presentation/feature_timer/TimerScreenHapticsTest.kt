@@ -25,8 +25,10 @@ class TimerScreenHapticsTest : ComposeUiTestBase() {
     private val strings = mutableMapOf<Int, String>()
     private val timerViewModel = mockk<TimerViewModel>(relaxed = true)
 
-    private fun showScreen() {
-        every { timerViewModel.state } returns MutableStateFlow(TimerContract.State(currentPatternRowNumber = 1))
+    private fun showScreen(hapticsEnabled: Boolean = true) {
+        every { timerViewModel.state } returns MutableStateFlow(
+            TimerContract.State(currentPatternRowNumber = 1, hapticsEnabled = hapticsEnabled)
+        )
         every { timerViewModel.effect } returns emptyFlow()
         val recorder = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
@@ -52,6 +54,16 @@ class TimerScreenHapticsTest : ComposeUiTestBase() {
             .performScrollTo().performClick()
 
         assertEquals(List(2) { HapticFeedbackType.TextHandleMove }, performed)
+    }
+
+    /** Выключенная вибрация молчит и на счётчике. */
+    @Test
+    fun disabledHapticsAreSilent() {
+        showScreen(hapticsEnabled = false)
+
+        composeRule.onNodeWithText("+1").performScrollTo().performClick()
+
+        assertEquals(emptyList<HapticFeedbackType>(), performed)
     }
 
     /** Остальные кнопки таймера не вибрируют. */

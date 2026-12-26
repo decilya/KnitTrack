@@ -16,10 +16,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -40,7 +38,6 @@ internal fun PatternCanvas(
     var scale by rememberSaveable(pattern.id.value) { mutableStateOf(1f) }
     var offset by rememberSaveable(pattern.id.value, stateSaver = offsetSaver) { mutableStateOf(Offset.Zero) }
     val painter = rememberCanvasPainter(pattern)
-    val haptic = LocalHapticFeedback.current
 
     Canvas(
         modifier = modifier
@@ -63,7 +60,6 @@ internal fun PatternCanvas(
                 detectTapGestures(
                     onLongPress = { tap ->
                         target(tap)?.let {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             callbacks.onCellLongPress(it.rowId, it.column)
                         }
                     },

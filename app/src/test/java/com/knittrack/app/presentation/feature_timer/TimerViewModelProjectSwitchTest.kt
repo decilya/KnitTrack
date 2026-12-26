@@ -7,6 +7,7 @@ import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.model.SessionDraft
+import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.Category
@@ -15,6 +16,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.common.FakeSettingsRepository
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.service.SaveSessionParams
@@ -29,7 +31,6 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -74,7 +75,8 @@ class TimerViewModelProjectSwitchTest {
         }
         return TimerViewModel(
             session, progress, SavedStateHandle(mapOf("projectId" to opened)),
-            mockk { every { getStringRes(any()) } returns R.string.timer_switch_unsaved_rows }
+            mockk { every { getStringRes(any()) } returns R.string.error_empty_session },
+            FakeSettingsRepository()
         )
     }
 
@@ -89,7 +91,8 @@ class TimerViewModelProjectSwitchTest {
 
         assertEquals(1L, saved.captured.projectId.value)
         assertEquals(7, saved.captured.rowCount.value)
-        assertEquals(START + 60_000L, saved.captured.endTimestamp)
+        assertEquals(START, saved.captured.startTimestamp)
+        assertEquals(60L, saved.captured.duration.seconds)
         assertEquals(2L, viewModel.state.value.projectId)
         assertEquals(0, viewModel.state.value.rowCount)
         coVerifyOrder {
@@ -129,16 +132,17 @@ class TimerViewModelProjectSwitchTest {
         coVerify(exactly = 0) { session.reset() }
     }
 
-    /** Ряды без времени сохранить нечем: проект не меняется, пользователь предупреждён. */
+    /** Ряды, набранные без таймера, тоже сохраняются в старый проект до переключения. */
     @Test
-    fun countedRowsWithoutTime_blockSwitch() = runTest {
+    fun countedRowsWithoutTime_areSavedBeforeSwitch() = runTest {
+        val saved = slot<SaveSessionParams>()
+        coEvery { session.saveSession(capture(saved)) } returns Result.Success(SessionId.create(1L))
         val viewModel = viewModel(rows = 3)
 
-        assertEquals(1L, viewModel.state.value.projectId)
-        assertEquals(
-            TimerContract.Effect.ShowError(R.string.timer_switch_unsaved_rows),
-            viewModel.effect.first()
-        )
+        assertEquals(SaveSessionParams(ProjectId.create(1L), null, Duration.ZERO, RowCount.create(3)), saved.captured)
+        assertEquals(2L, viewModel.state.value.projectId)
+        assertEquals(0, viewModel.state.value.rowCount)
+        verify(exactly = 0) { session.start() }
     }
 
     /** Без накопленного открывается запрошенный проект. */

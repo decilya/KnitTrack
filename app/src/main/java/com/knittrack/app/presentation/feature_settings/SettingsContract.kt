@@ -19,7 +19,7 @@ object SettingsContract {
     /** Состояние экрана настроек. */
     data class State(
         val themeMode: ThemeMode = ThemeMode.SYSTEM,
-        val notificationsEnabled: Boolean = true,
+        val hapticsEnabled: Boolean = true,
         val isLoading: Boolean = true,
         val isExporting: Boolean = false,
         val isImporting: Boolean = false,
@@ -40,8 +40,8 @@ object SettingsContract {
     sealed class Action {
         /** Сменить тему. */
         data class ChangeThemeMode(val mode: ThemeMode) : Action()
-        /** Включить или выключить уведомления. */
-        data class ToggleNotifications(val enabled: Boolean) : Action()
+        /** Включить или выключить вибрацию счётчика. */
+        data class ToggleHaptics(val enabled: Boolean) : Action()
         /** Показать или скрыть кнопку добавления в легенде. */
         data class ToggleLegendAddButton(val enabled: Boolean) : Action()
         /** Смена языка. Требует recreate() Activity для применения. */

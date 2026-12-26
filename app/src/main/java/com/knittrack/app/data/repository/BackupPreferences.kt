@@ -17,7 +17,7 @@ class BackupPreferences @Inject constructor(
     /** Текущие предпочтения устройства. */
     suspend fun read(): SettingsDto = SettingsDto(
         themeMode = settingsRepository.themeModeFlow.first().name,
-        notificationsEnabled = settingsRepository.notificationsEnabledFlow.first(),
+        hapticsEnabled = settingsRepository.hapticsEnabledFlow.first(),
         legendAddButtonVisible = settingsRepository.legendAddButtonVisibleFlow.first(),
         language = localeService.getCurrentLanguageFlow().first()
     )
@@ -28,7 +28,7 @@ class BackupPreferences @Inject constructor(
      */
     suspend fun apply(settings: SettingsDto) {
         settings.themeMode?.let { report(settingsRepository.setThemeMode(ThemeMode.fromString(it))) }
-        settings.notificationsEnabled?.let { report(settingsRepository.setNotificationsEnabled(it)) }
+        settings.hapticsEnabled?.let { report(settingsRepository.setHapticsEnabled(it)) }
         settings.legendAddButtonVisible?.let { report(settingsRepository.setLegendAddButtonVisible(it)) }
         settings.language?.let { report(localeService.setLanguage(it)) }
     }

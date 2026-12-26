@@ -5,12 +5,15 @@ import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.domain.repository.SessionRepository
+import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -30,13 +33,11 @@ class SaveSessionServiceTest {
     private val timeProvider = FakeTimeProvider()
     private val service = SaveSessionService(sessionRepository, timeProvider, testDispatcher)
 
-    /**
-     * Проверяет, что сессия с нулевой или отрицательной длительностью отвергается на этапе валидации.
-     */
+    /** Без времени и без рядов сохранять нечего. */
     @Test
-    fun invokeReturnsValidationErrorWhenDurationIsZero() = runTest {
+    fun invokeReturnsValidationErrorWhenSessionIsEmpty() = runTest {
         // Arrange
-        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, endTimestamp = 1_000L, rowCount = RowCount.ZERO)
+        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, duration = Duration.ZERO, rowCount = RowCount.ZERO)
         
         // Act
         val result = service(params)
@@ -47,13 +48,30 @@ class SaveSessionServiceTest {
         coVerify(exactly = 0) { sessionRepository.addSessionAtomically(any()) }
     }
 
+    /** Ряды, набранные без таймера, — сессия нулевой длины, отнесённая к моменту сохранения. */
+    @Test
+    fun rowsWithoutTimeAreSavedAtCurrentMoment() = runTest {
+        timeProvider.wallClock = NOW
+        val saved = slot<Session>()
+        coEvery { sessionRepository.addSessionAtomically(capture(saved)) } returns Result.Success(SessionId.create(10L))
+        val params = SaveSessionParams(
+            projectId = ProjectId.create(1L), startTimestamp = null, duration = Duration.ZERO, rowCount = RowCount.create(3)
+        )
+
+        assertTrue(service(params) is Result.Success)
+
+        assertEquals(NOW, saved.captured.startTimestamp)
+        assertEquals(NOW, saved.captured.endTimestamp)
+        assertEquals(RowCount.create(3), saved.captured.rowCount)
+    }
+
     /**
      * Проверяет успешный сценарий: валидные параметры передаются в атомарный метод репозитория.
      */
     @Test
     fun invokeDelegatesToAtomicRepositoryMethodOnSuccess() = runTest {
         // Arrange
-        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, endTimestamp = 5_000L, rowCount = RowCount.create(5))
+        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, duration = Duration.create(4L), rowCount = RowCount.create(5))
         coEvery { sessionRepository.addSessionAtomically(any()) } returns Result.Success(SessionId.create(10L))
         
         // Act
@@ -71,7 +89,7 @@ class SaveSessionServiceTest {
     @Test
     fun invokeReturnsErrorWhenAtomicRepositoryMethodFails() = runTest {
         // Arrange
-        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, endTimestamp = 5_000L, rowCount = RowCount.create(5))
+        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, duration = Duration.create(4L), rowCount = RowCount.create(5))
         coEvery { sessionRepository.addSessionAtomically(any()) } returns 
             Result.Error(AppError.DatabaseError(Exception("DB constraint fail")))
         
@@ -81,5 +99,9 @@ class SaveSessionServiceTest {
         // Assert
         assertTrue(result is Result.Error)
         coVerify { sessionRepository.addSessionAtomically(any()) }
+    }
+
+    private companion object {
+        const val NOW = 1_700_000_000_000L
     }
 }

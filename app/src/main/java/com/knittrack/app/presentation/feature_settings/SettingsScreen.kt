@@ -33,10 +33,11 @@ import java.io.OutputStream
 /**
  * Экран настроек.
  *
- * Содержит 4 секции:
+ * Секции:
  * - Внешний вид (тема)
  * - Язык (динамический список из resources)
- * - Уведомления
+ * - Счётчик (вибрация)
+ * - Редактор схем
  * - Данные (экспорт/импорт)
  *
  * Весь текст через stringResource → полная поддержка мультиязычности.
@@ -146,7 +147,7 @@ fun SettingsScreen(
                     (context as? ComponentActivity)?.recreate()
                 }
                 SettingsContract.Effect.ShowError -> {
-                    // Общая ошибка сохранения настройки (тема, уведомления, язык)
+                    // Не сохранилась любая из настроек.
                     snackbarHostState.showSnackbar(context.getString(R.string.settings_error_generic))
                 }
             }
@@ -227,17 +228,17 @@ fun SettingsScreen(
                     HorizontalDivider(thickness = 0.5.dp)
                 }
 
-                // --- Секция: Уведомления ---
-                SettingsSection(title = stringResource(R.string.settings_notifications)) {
+                // --- Секция: Счётчик ---
+                SettingsSection(title = stringResource(R.string.settings_counter)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.settings_notifications_enable))
+                        Text(stringResource(R.string.settings_haptics))
                         Switch(
-                            checked = state.notificationsEnabled,
-                            onCheckedChange = { viewModel.onAction(SettingsContract.Action.ToggleNotifications(it)) }
+                            checked = state.hapticsEnabled,
+                            onCheckedChange = { viewModel.onAction(SettingsContract.Action.ToggleHaptics(it)) }
                         )
                     }
                 }

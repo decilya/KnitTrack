@@ -3,6 +3,7 @@ package com.knittrack.app.domain.service
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Category
+import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
 
 /**
@@ -16,11 +17,14 @@ data class AddProjectParams(
 
 /**
  * Параметры для сохранения сессии вязания.
+ *
+ * @property startTimestamp Начало сессии (wall clock, мс); null — таймер не запускали.
+ * @property duration Время по таймеру без пауз; ноль, если считали только ряды.
  */
 data class SaveSessionParams(
     val projectId: ProjectId,
-    val startTimestamp: Long,
-    val endTimestamp: Long,
+    val startTimestamp: Long?,
+    val duration: Duration,
     val rowCount: RowCount
 )
 

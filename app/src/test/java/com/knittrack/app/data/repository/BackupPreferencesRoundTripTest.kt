@@ -54,13 +54,13 @@ class BackupPreferencesRoundTripTest {
         db.close()
     }
 
-    /** Тема, уведомления, легенда и язык переезжают; состояние устройства — нет. */
+    /** Тема, вибрация, легенда и язык переезжают; состояние устройства — нет. */
     @Test
     fun userPreferencesAreRestored_deviceStateIsNot() = runTest(dispatcher) {
         val source = Device("source", this)
         val dest = Device("dest", this)
         source.settings.setThemeMode(ThemeMode.DARK)
-        source.settings.setNotificationsEnabled(false)
+        source.settings.setHapticsEnabled(false)
         source.settings.setLegendAddButtonVisible(false)
         source.locale.setLanguage("ru")
         source.settings.setEditTutorialShown(true)
@@ -69,11 +69,24 @@ class BackupPreferencesRoundTripTest {
         assertTrue(dest.import(backup) is Result.Success)
 
         assertEquals(ThemeMode.DARK, dest.settings.themeModeFlow.first())
-        assertFalse(dest.settings.notificationsEnabledFlow.first())
+        assertFalse(dest.settings.hapticsEnabledFlow.first())
         assertFalse(dest.settings.legendAddButtonVisibleFlow.first())
         assertEquals("ru", dest.locale.getCurrentLanguageFlow().first())
         assertFalse(dest.settings.editTutorialShownFlow.first())
         assertFalse(backup.decodeToString().contains("utorial"))
+        assertFalse(backup.decodeToString().contains("otifications"))
+    }
+
+    /** Переключатель уведомлений из старых бэкапов пропускается, остальные настройки применяются. */
+    @Test
+    fun removedNotificationsSettingIsIgnored() = runTest(dispatcher) {
+        val dest = Device("dest", this)
+        val oldBackup = """{"version":"1.4","settings":{"notificationsEnabled":false,"themeMode":"DARK"}}"""
+
+        assertTrue(dest.import(oldBackup.toByteArray()) is Result.Success)
+
+        assertEquals(ThemeMode.DARK, dest.settings.themeModeFlow.first())
+        assertTrue(dest.settings.hapticsEnabledFlow.first())
     }
 
     /** Бэкап без секции настроек не трогает настройки устройства. */

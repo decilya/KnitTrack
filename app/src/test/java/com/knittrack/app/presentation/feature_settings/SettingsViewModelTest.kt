@@ -43,7 +43,7 @@ import java.io.OutputStream
  *
  * Покрывают:
  * - инициализацию: supportedLanguages из LocaleService, combine трёх потоков;
- * - MVI-действия: смена темы, переключение уведомлений, смена языка;
+ * - MVI-действия: смена темы, переключение вибрации, смена языка;
  * - export/import: делегирование в сервисы и эмиссия корректных эффектов;
  * - защита от неподдерживаемого языка: setLanguage возвращает
  *   Result.Error, эмитится ShowError вместо RecreateActivity.
@@ -74,15 +74,15 @@ class SettingsViewModelTest {
         // Стабы для init-блока ViewModel: combine сразу получает начальные
         // значения, supportedLanguages не пустой вызов к реальному LocaleService.
         every { settingsRepository.themeModeFlow } returns flowOf(ThemeMode.SYSTEM)
-        every { settingsRepository.legendAddButtonVisibleFlow } returns kotlinx.coroutines.flow.flowOf(true)
-            every { settingsRepository.notificationsEnabledFlow } returns flowOf(true)
+        every { settingsRepository.legendAddButtonVisibleFlow } returns flowOf(true)
+        every { settingsRepository.hapticsEnabledFlow } returns flowOf(true)
         every { localeService.supportedLanguages } returns emptyList()
         every { localeService.getCurrentLanguageFlow() } returns flowOf("ru")
 
         // set* методы возвращают Result<Unit> с P1.4. Дефолтные стабы для
         // happy-path тестов — Success; тесты с ошибкой переопределяют локально.
         coEvery { settingsRepository.setThemeMode(any()) } returns Result.Success(Unit)
-        coEvery { settingsRepository.setNotificationsEnabled(any()) } returns Result.Success(Unit)
+        coEvery { settingsRepository.setHapticsEnabled(any()) } returns Result.Success(Unit)
     }
 
     /** Возвращает главный диспетчер. */
@@ -119,15 +119,15 @@ class SettingsViewModelTest {
     }
 
     /**
-     * init подписывается на combine трёх потоков: тема, уведомления, язык.
+     * init подписывается на combine трёх потоков: тема, вибрация, язык.
      * После первого эмита isLoading снимается, а State содержит
      * актуальные значения из репозитория и LocaleService.
      */
     @Test
     fun init_subscribesToCombineAndClearsIsLoading() = runTest(testDispatcher) {
         every { settingsRepository.themeModeFlow } returns flowOf(ThemeMode.DARK)
-        every { settingsRepository.legendAddButtonVisibleFlow } returns kotlinx.coroutines.flow.flowOf(true)
-            every { settingsRepository.notificationsEnabledFlow } returns flowOf(false)
+        every { settingsRepository.legendAddButtonVisibleFlow } returns flowOf(true)
+        every { settingsRepository.hapticsEnabledFlow } returns flowOf(false)
         every { localeService.getCurrentLanguageFlow() } returns flowOf("en")
 
         val viewModel = createViewModel()
@@ -135,7 +135,7 @@ class SettingsViewModelTest {
         val state = viewModel.state.value
         assertEquals(false, state.isLoading)
         assertEquals(ThemeMode.DARK, state.themeMode)
-        assertEquals(false, state.notificationsEnabled)
+        assertEquals(false, state.hapticsEnabled)
         assertEquals("en", state.currentLanguage)
     }
 
@@ -155,15 +155,15 @@ class SettingsViewModelTest {
     }
 
     /**
-     * ToggleNotifications делегирует в settingsRepository.setNotificationsEnabled.
+     * ToggleHaptics делегирует в settingsRepository.setHapticsEnabled.
      */
     @Test
-    fun toggleNotifications_delegatesToRepository() = runTest(testDispatcher) {
+    fun toggleHaptics_delegatesToRepository() = runTest(testDispatcher) {
         val viewModel = createViewModel()
 
-        viewModel.onAction(SettingsContract.Action.ToggleNotifications(false))
+        viewModel.onAction(SettingsContract.Action.ToggleHaptics(false))
 
-        coVerify { settingsRepository.setNotificationsEnabled(false) }
+        coVerify { settingsRepository.setHapticsEnabled(false) }
     }
 
     /**

@@ -11,8 +11,8 @@ import com.google.gson.annotations.SerializedName
 data class SettingsDto(
     /** Имя [com.knittrack.app.domain.entity.ThemeMode]. */
     @SerializedName("themeMode") val themeMode: String? = null,
-    /** Включены ли уведомления. */
-    @SerializedName("notificationsEnabled") val notificationsEnabled: Boolean? = null,
+    /** Включена ли вибрация счётчика. */
+    @SerializedName("hapticsEnabled") val hapticsEnabled: Boolean? = null,
     /** Видна ли кнопка добавления в легенде. */
     @SerializedName("legendAddButtonVisible") val legendAddButtonVisible: Boolean? = null,
     /** Код языка интерфейса. */

@@ -67,8 +67,8 @@
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
-    <string name="settings_notifications">Уведомления</string>
-    <string name="settings_notifications_enable">Включить уведомления</string>
+    <string name="settings_counter">Счётчик</string>
+    <string name="settings_haptics">Вибрация при прибавлении</string>
     <string name="settings_data">Данные</string>
     <string name="settings_export_data">Экспорт данных</string>
     <string name="settings_import_data">Импорт данных</string>
@@ -187,7 +187,6 @@
     <string name="error_project_name_empty">Название проекта не может быть пустым</string>
     <string name="error_category_required">Выберите категорию</string>
     <string name="open_projects_list">К списку проектов</string>
-    <string name="timer_switch_unsaved_rows">Перед сменой проекта сохраните или сбросьте счётчик рядов</string>
     <string name="pattern_editor_redo">Повторить</string>
     <string name="pattern_editor_operations_open">Список операций</string>
     <string name="pattern_editor_operations_item">Петля %1$d: %2$s</string>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.localization.LocaleService
+import com.knittrack.app.domain.entity.ThemeMode
 import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.ExportDataService
 import com.knittrack.app.domain.service.ImportDataService
@@ -26,7 +27,7 @@ import javax.inject.Inject
 /**
  * ViewModel для экрана настроек.
  *
- * Объединяет 3 потока: тема, уведомления, текущий язык.
+ * Собирает настройки приложения и запускает экспорт и импорт данных.
  * Язык влияет на Configuration, поэтому после смены требуется recreate() Activity.
  */
 @HiltViewModel
@@ -49,22 +50,22 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Объединяет три потока в один.
+     * Объединяет потоки настроек в один.
      * combine + update сохраняет isExporting/isImporting при изменении любого потока.
      */
     private fun observeSettings() {
         viewModelScope.launch {
             combine(
                 settingsRepository.themeModeFlow,
-                settingsRepository.notificationsEnabledFlow,
+                settingsRepository.hapticsEnabledFlow,
                 localeService.getCurrentLanguageFlow(),
                 settingsRepository.legendAddButtonVisibleFlow
-            ) { theme, enabled, lang, legendAdd -> SettingsSnapshot(theme, enabled, lang, legendAdd) }
+            ) { theme, haptics, language, legendAdd -> SettingsSnapshot(theme, haptics, language, legendAdd) }
                 .collect { snapshot ->
                     _state.update {
                         it.copy(
                             themeMode = snapshot.theme,
-                            notificationsEnabled = snapshot.notificationsEnabled,
+                            hapticsEnabled = snapshot.hapticsEnabled,
                             currentLanguage = snapshot.language,
                             legendAddButtonVisible = snapshot.legendAddButtonVisible,
                             isLoading = false
@@ -80,8 +81,8 @@ class SettingsViewModel @Inject constructor(
             is SettingsContract.Action.ChangeThemeMode ->
                 persist("theme mode") { settingsRepository.setThemeMode(action.mode) }
 
-            is SettingsContract.Action.ToggleNotifications ->
-                persist("notifications") { settingsRepository.setNotificationsEnabled(action.enabled) }
+            is SettingsContract.Action.ToggleHaptics ->
+                persist("haptics") { settingsRepository.setHapticsEnabled(action.enabled) }
 
             is SettingsContract.Action.ToggleLegendAddButton ->
                 persist("legend add button") { settingsRepository.setLegendAddButtonVisible(action.enabled) }
@@ -177,13 +178,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Снапшот настроек для combine (4 потока -> 4 поля).
-     * Используем DTO вместо Triple (Урок 26).
-     */
+    /** Значения потоков настроек на один момент. */
     private data class SettingsSnapshot(
-        val theme: com.knittrack.app.domain.entity.ThemeMode,
-        val notificationsEnabled: Boolean,
+        val theme: ThemeMode,
+        val hapticsEnabled: Boolean,
         val language: String,
         val legendAddButtonVisible: Boolean
     )

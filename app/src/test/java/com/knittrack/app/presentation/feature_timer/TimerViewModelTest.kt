@@ -2,6 +2,7 @@ package com.knittrack.app.presentation.feature_timer
 
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
+import com.knittrack.app.core.common.FakeSettingsRepository
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.ErrorMapper
@@ -99,7 +100,7 @@ class TimerViewModelTest {
             sessionCoordinator,
             progressCoordinator,
             SavedStateHandle(),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         val effectDeferred = async { viewModel.effect.first() }
@@ -131,7 +132,7 @@ class TimerViewModelTest {
             sessionCoordinator,
             progressCoordinator,
             SavedStateHandle(mapOf("projectId" to 1L)),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         viewModel.onIntent(TimerContract.Intent.SaveSession)
@@ -148,7 +149,7 @@ class TimerViewModelTest {
      */
     @Test
     fun incrementRow_increasesCount() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider)
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
 
         assertEquals(0, viewModel.state.value.rowCount)
         viewModel.onIntent(TimerContract.Intent.IncrementRow)
@@ -163,7 +164,7 @@ class TimerViewModelTest {
      */
     @Test
     fun decrementRow_decreasesCount() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider)
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
 
         repeat(5) { viewModel.onIntent(TimerContract.Intent.IncrementRow) }
         assertEquals(5, viewModel.state.value.rowCount)
@@ -177,7 +178,7 @@ class TimerViewModelTest {
      */
     @Test
     fun decrementRow_atZero_staysZero() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider)
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
 
         assertEquals(0, viewModel.state.value.rowCount)
         viewModel.onIntent(TimerContract.Intent.DecrementRow)
@@ -204,7 +205,7 @@ class TimerViewModelTest {
         )
         every { progressCoordinator.projects() } returns flowOf(Result.Success(listOf(project)))
 
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(mapOf("projectId" to 1L)), errorStringProvider)
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(mapOf("projectId" to 1L)), errorStringProvider, FakeSettingsRepository())
 
         assertEquals(120, viewModel.state.value.targetRowCount)
     }
@@ -216,7 +217,7 @@ class TimerViewModelTest {
             sessionCoordinator,
             progressCoordinator,
             SavedStateHandle(mapOf("projectId" to 5L)),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         viewModel.onIntent(TimerContract.Intent.IncrementRow)
@@ -227,7 +228,7 @@ class TimerViewModelTest {
     /** Сохранить время без проекта нельзя: пользователь отправляется его выбирать. */
     @Test
     fun saveWithoutProject_navigatesToProjects() = runTest {
-        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider)
+        val viewModel = TimerViewModel(sessionCoordinator, progressCoordinator, SavedStateHandle(), errorStringProvider, FakeSettingsRepository())
 
         viewModel.onIntent(TimerContract.Intent.SaveSession)
 
@@ -247,7 +248,7 @@ class TimerViewModelTest {
             progressCoordinator,
             SavedStateHandle(mapOf<String, Any>("projectId" to 1L)
         ),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
@@ -272,7 +273,7 @@ class TimerViewModelTest {
             progressCoordinator,
             SavedStateHandle(mapOf<String, Any>("projectId" to 1L)
         ),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         val effectDeferred = async { viewModel.effect.first() }
@@ -309,7 +310,7 @@ class TimerViewModelTest {
             progressCoordinator,
             SavedStateHandle(mapOf<String, Any>("projectId" to 1L)
         ),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
@@ -331,7 +332,7 @@ class TimerViewModelTest {
             sessionCoordinator,
             progressCoordinator,
             SavedStateHandle(),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
@@ -350,7 +351,7 @@ class TimerViewModelTest {
             sessionCoordinator,
             progressCoordinator,
             SavedStateHandle(mapOf("projectId" to 1L)),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
         viewModel.onIntent(TimerContract.Intent.Start)
 
@@ -371,7 +372,7 @@ class TimerViewModelTest {
             sessionCoordinator,
             progressCoordinator,
             SavedStateHandle(),
-            errorStringProvider
+            errorStringProvider, FakeSettingsRepository()
         )
 
         val effect = viewModel.effect.first()

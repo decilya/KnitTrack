@@ -66,7 +66,7 @@ class TimerSessionCoordinator @Inject constructor(
     /**
      * Сохраняет сессию.
      *
-     * @param params Параметры (projectId, startTimestamp, endTimestamp, rowCount).
+     * @param params Параметры (проект, начало, длительность, ряды).
      * @return [Result.Success] с ID сессии; [Result.Error] с ValidationError (пустая)
      *   или DatabaseError (сбой БД).
      */

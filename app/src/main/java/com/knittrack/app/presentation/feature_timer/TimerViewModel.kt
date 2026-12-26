@@ -3,16 +3,16 @@ package com.knittrack.app.presentation.feature_timer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.knittrack.app.R
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.model.SessionDraft
-
+import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.SaveSessionParams
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
@@ -27,12 +27,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel экрана таймера (P1-C, 02.11.2026).
+ * ViewModel экрана таймера.
  *
- * Декомпозирован: 5 зависимостей (God Object) → 3 (оркестратор):
  * - [TimerSessionCoordinator] — start/pause/reset/save + elapsedTime/state.
  * - [ProjectProgressCoordinator] — projects flow + markNext.
  * - [SavedStateHandle] — projectId открытого экрана (process death).
+ * - [SettingsRepository] — включена ли вибрация счётчика.
  *
  * SRP: TimerViewModel — **оркестратор**: собирает State через combine,
  * диспетчит Intent'ы, держит guards (isSaving / isMarkingRow).
@@ -52,7 +52,8 @@ class TimerViewModel @Inject constructor(
     private val sessionCoordinator: TimerSessionCoordinator,
     private val progressCoordinator: ProjectProgressCoordinator,
     private val savedStateHandle: SavedStateHandle,
-    private val errorStringProvider: ErrorStringProvider
+    private val errorStringProvider: ErrorStringProvider,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -105,6 +106,9 @@ class TimerViewModel @Inject constructor(
                     }
                 }
             }
+        }
+        viewModelScope.launch {
+            settingsRepository.hapticsEnabledFlow.collect { enabled -> _state.update { it.copy(hapticsEnabled = enabled) } }
         }
         viewModelScope.launch { resumeSession() }
     }
@@ -186,12 +190,7 @@ class TimerViewModel @Inject constructor(
     private fun switchProject(newProjectId: Long) {
         val current = _state.value
         if (newProjectId == current.projectId || current.isSaving) return
-        when {
-            current.elapsedTime > 0L -> saveAndSwitch(newProjectId)
-            current.rowCount > 0 ->
-                sendEffect(TimerContract.Effect.ShowError(R.string.timer_switch_unsaved_rows))
-            else -> applyProject(newProjectId)
-        }
+        if (current.hasSession) saveAndSwitch(newProjectId) else applyProject(newProjectId)
     }
 
     private fun saveAndSwitch(newProjectId: Long) {
@@ -297,7 +296,7 @@ class TimerViewModel @Inject constructor(
      * Сохранение сессии.
      *
      * Guard [TimerContract.State.isSaving] — синхронно до launch.
-     * endTimestamp вычисляется из монотонного elapsedTime (устойчиво к NTP-сдвигу).
+     * Длительность берётся из монотонного elapsedTime (устойчиво к NTP-сдвигу).
      */
     private fun saveSession(afterSaved: () -> Unit = {}) {
         val currentState = _state.value
@@ -312,12 +311,10 @@ class TimerViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val projectIdVo = ProjectId.createOrDefault(projectId)
-                val endTimestamp = currentState.startTimestamp + (currentState.elapsedTime * 1000L)
                 val params = SaveSessionParams(
-                    projectId = projectIdVo,
-                    startTimestamp = currentState.startTimestamp,
-                    endTimestamp = endTimestamp,
+                    projectId = ProjectId.createOrDefault(projectId),
+                    startTimestamp = currentState.startTimestamp.takeIf { currentState.elapsedTime > 0L },
+                    duration = Duration.create(currentState.elapsedTime),
                     rowCount = RowCount.createOrDefault(currentState.rowCount)
                 )
                 handleSessionResult(sessionCoordinator.saveSession(params), afterSaved)

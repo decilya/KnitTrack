@@ -55,6 +55,9 @@ fun TimerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val countFeedback = {
+        if (state.hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
 
     // Системный диалог запроса POST_NOTIFICATIONS (Android 13+).
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -158,7 +161,7 @@ fun TimerScreen(
 
                 LargeFloatingActionButton(
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        countFeedback()
                         viewModel.onIntent(TimerContract.Intent.IncrementRow)
                     }
                 ) {
@@ -176,7 +179,7 @@ fun TimerScreen(
                 IconButton(
                     enabled = !state.isMarkingRow && state.projectId != null,
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        countFeedback()
                         viewModel.onIntent(TimerContract.Intent.MarkNextPatternRow)
                     }
                 ) {
@@ -224,7 +227,7 @@ fun TimerScreen(
                     )
                     IconButton(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            countFeedback()
                             viewModel.onIntent(TimerContract.Intent.IncrementStitch)
                         }
                     ) {
@@ -276,9 +279,7 @@ fun TimerScreen(
                 Text(stringResource(R.string.reset))
             }
 
-            if ((state.status == TimerState.PAUSED || state.status == TimerState.IDLE) &&
-                state.elapsedTime > 0
-            ) {
+            if (state.status != TimerState.RUNNING && state.hasSession) {
                 Button(
                     enabled = !state.isSaving,
                     onClick = {

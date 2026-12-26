@@ -8,8 +8,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 /** Ключи общего DataStore настроек. */
 object SettingsKeys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
-    val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
-    
+
+    /** Вибрация на прибавлении счётчика, по умолчанию включена. */
+    val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+
     /** Видимость кнопки «Добавить» в LegendEditorSheet (default = true, 7f-D-7). */
     val LEGEND_ADD_BUTTON_VISIBLE = booleanPreferencesKey("legend_add_button_visible")
 

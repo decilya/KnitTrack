@@ -17,8 +17,8 @@ interface SettingsRepository {
     /** Реактивный поток текущего режима темы. */
     val themeModeFlow: Flow<ThemeMode>
 
-    /** Реактивный поток флага включённых уведомлений. */
-    val notificationsEnabledFlow: Flow<Boolean>
+    /** Включена ли вибрация на прибавлении счётчика. */
+    val hapticsEnabledFlow: Flow<Boolean>
 
     /**
      * Сохраняет выбранный режим темы.
@@ -29,13 +29,8 @@ interface SettingsRepository {
      */
     suspend fun setThemeMode(mode: ThemeMode): Result<Unit>
 
-    /**
-     * Сохраняет флаг уведомлений.
-     *
-     * @param enabled true — уведомления включены.
-     * @return [Result.Success] или [Result.Error].
-     */
-    suspend fun setNotificationsEnabled(enabled: Boolean): Result<Unit>
+    /** Включает или выключает вибрацию счётчика. */
+    suspend fun setHapticsEnabled(enabled: Boolean): Result<Unit>
 
     /** Реактивный поток флага видимости кнопки «Добавить» в легенде (7f-D-7). */
     val legendAddButtonVisibleFlow: Flow<Boolean>

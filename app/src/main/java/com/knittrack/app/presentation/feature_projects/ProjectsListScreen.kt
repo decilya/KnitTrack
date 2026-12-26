@@ -16,8 +16,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -53,7 +51,6 @@ fun ProjectsListScreen(
     viewModel: ProjectsListViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
@@ -188,7 +185,6 @@ private fun ProjectCard(
     onStatsClick: () -> Unit,
     onOpenPattern: (Long) -> Unit
 ) {
-    val haptic = LocalHapticFeedback.current
     var menuExpanded by remember { mutableStateOf(false) }
     Box {
     Card(
@@ -201,7 +197,6 @@ private fun ProjectCard(
                 onLongClick = {
                     val patternId = project.patternId
                     if (project.canOpenPatternEditor && patternId != null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         menuExpanded = true
                     }
                 }

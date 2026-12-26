@@ -41,12 +41,12 @@ class FakeSettingsRepository : SettingsRepository {
     }
 
     override val themeModeFlow: Flow<ThemeMode> = MutableStateFlow(ThemeMode.SYSTEM)
-    override val notificationsEnabledFlow: Flow<Boolean> = MutableStateFlow(true)
+    override val hapticsEnabledFlow: Flow<Boolean> = MutableStateFlow(true)
     override val legendAddButtonVisibleFlow: Flow<Boolean> = MutableStateFlow(true)
     override val editTutorialShownFlow: Flow<Boolean> = MutableStateFlow(false)
 
     override suspend fun setThemeMode(mode: ThemeMode) = Result.Success(Unit)
-    override suspend fun setNotificationsEnabled(enabled: Boolean) = Result.Success(Unit)
+    override suspend fun setHapticsEnabled(enabled: Boolean) = Result.Success(Unit)
     override suspend fun setLegendAddButtonVisible(enabled: Boolean) = Result.Success(Unit)
     override suspend fun setEditTutorialShown(shown: Boolean) = Result.Success(Unit)
 }

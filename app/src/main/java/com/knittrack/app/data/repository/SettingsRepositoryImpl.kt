@@ -33,8 +33,8 @@ class SettingsRepositoryImpl @Inject constructor(
             ThemeMode.fromString(prefs[SettingsKeys.THEME_MODE] ?: ThemeMode.SYSTEM.name)
         }
 
-    override val notificationsEnabledFlow: Flow<Boolean> = dataStore.safeData
-        .map { it[SettingsKeys.NOTIFICATIONS_ENABLED] ?: true }
+    override val hapticsEnabledFlow: Flow<Boolean> = dataStore.safeData
+        .map { it[SettingsKeys.HAPTICS_ENABLED] ?: true }
 
     override val legendAddButtonVisibleFlow: Flow<Boolean> = dataStore.safeData
         .map { it[SettingsKeys.LEGEND_ADD_BUTTON_VISIBLE] ?: true }
@@ -45,8 +45,8 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setThemeMode(mode: ThemeMode): Result<Unit> =
         dataStore.editSafely("setThemeMode") { it[SettingsKeys.THEME_MODE] = mode.name }
 
-    override suspend fun setNotificationsEnabled(enabled: Boolean): Result<Unit> =
-        dataStore.editSafely("setNotificationsEnabled") { it[SettingsKeys.NOTIFICATIONS_ENABLED] = enabled }
+    override suspend fun setHapticsEnabled(enabled: Boolean): Result<Unit> =
+        dataStore.editSafely("setHapticsEnabled") { it[SettingsKeys.HAPTICS_ENABLED] = enabled }
 
     override suspend fun setLegendAddButtonVisible(enabled: Boolean): Result<Unit> =
         dataStore.editSafely("setLegendAddButtonVisible") { it[SettingsKeys.LEGEND_ADD_BUTTON_VISIBLE] = enabled }

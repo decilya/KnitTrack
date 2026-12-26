@@ -50,8 +50,13 @@ object TimerContract {
          * Защищает от двойного тапа: пока `true` — повторный
          * [Intent.MarkNextPatternRow] игнорируется, кнопка в UI disabled.
          */
-        val isMarkingRow: Boolean = false
-    )
+        val isMarkingRow: Boolean = false,
+        /** Вибрировать ли на прибавлении счётчиков. */
+        val hapticsEnabled: Boolean = true
+    ) {
+        /** Есть что сохранять: набрано время или ряды. */
+        val hasSession: Boolean get() = elapsedTime > 0L || rowCount > 0
+    }
 
     /** Действия пользователя. */
     sealed class Intent {

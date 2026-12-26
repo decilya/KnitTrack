@@ -1,13 +1,13 @@
 package com.knittrack.app.domain.service
 
-import com.knittrack.app.core.common.ErrorCode
-
 import com.knittrack.app.core.base.BaseUseCase
 import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.repository.SessionRepository
@@ -15,49 +15,41 @@ import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
 
 /**
- * UseCase для сохранения сессии вязания.
+ * Сохраняет сессию вязания вместе с итогами проекта одной транзакцией
+ * [SessionRepository.addSessionAtomically].
  *
- * Реализует Правило 7 ТЗ: делегирует атомарное сохранение в [SessionRepository],
- * что гарантирует целостность данных на уровне БД. Сессия и время проекта
- * обновляются в одной транзакции, исключая возможность "частичного успеха".
- *
- * Длительность вычисляется из меток времени и упаковывается в Value Object
- * [Duration], гарантирующий неотрицательность на уровне типа.
+ * Сессия — это время, ряды или и то и другое: ряды можно считать и без таймера.
  */
 class SaveSessionService @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val timeProvider: TimeProvider,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : BaseUseCase<SaveSessionParams, SessionId>(dispatcher) {
+
     /**
-     * Сохраняет сессию и атомарно обновляет время проекта.
-     *
-     * Вызывается через [BaseUseCase.invoke]; выполняется на [dispatcher].
-     *
-     * @param params Параметры сессии для сохранения (включая временные метки
-     *   и количество рядов).
-     * @return [Result.Success] с ID новой сессии или [Result.Error] при сбое
-     *   валидации или БД.
+     * @return id новой сессии; [ErrorCode.EMPTY_SESSION], если нет ни времени, ни рядов;
+     *   ошибка БД, если запись не удалась.
      */
     override suspend fun execute(params: SaveSessionParams): Result<SessionId> {
-        // 1. Валидация: длительность должна быть строго больше нуля секунд.
-        val durationSeconds = (params.endTimestamp - params.startTimestamp) / 1000L
-        if (durationSeconds <= 0L) {
+        if (params.duration == Duration.ZERO && params.rowCount == RowCount.ZERO) {
             return Result.Error(AppError.ValidationError(ErrorCode.EMPTY_SESSION))
         }
-        val duration = Duration.create(durationSeconds)
+        return sessionRepository.addSessionAtomically(params.toSession(now = timeProvider.currentTimeMillis()))
+    }
 
-        // 2. Сборка Domain-модели из параметров.
-        val session = Session(
-            projectId = params.projectId,
-            startTimestamp = params.startTimestamp,
-            endTimestamp = params.endTimestamp,
+    private fun SaveSessionParams.toSession(now: Long): Session {
+        val start = startTimestamp ?: now
+        return Session(
+            projectId = projectId,
+            startTimestamp = start,
+            endTimestamp = start + duration.seconds * MILLIS_IN_SECOND,
             durationSeconds = duration,
-            rowCount = params.rowCount,
-            updatedAt = timeProvider.currentTimeMillis()
+            rowCount = rowCount,
+            updatedAt = now
         )
+    }
 
-        // 3. Атомарное сохранение. При сбое транзакция откатится целиком.
-        return sessionRepository.addSessionAtomically(session)
+    private companion object {
+        const val MILLIS_IN_SECOND = 1000L
     }
 }
