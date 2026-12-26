@@ -56,7 +56,7 @@ Firebase используется только для Crashlytics. Data Safety D
 - **Бэкап 1.4:** uuid — ключ сопоставления схем, проектов и сессий при импорте; импорт 1.2 и 1.3 работает. В бэкап входят настройки пользователя (тема, вибрация, язык, кнопка легенды); снимок таймера и флаг туториала остаются на устройстве (`BackupPreferences`).
 - **Агрегаты разделены:** `Project` = `metadata` + `progress` + `totals`; `Pattern` = `reading` + `background` + `content` + `uuid`. Схема БД и формат бэкапа от этого не менялись.
 - **Редактор схем:** отмена и повтор операций и переноса рядов (`EditHistory`, `EditHistoryCommands`), перенос ряда протяжкой за ручку или действиями TalkBack «Выше» и «Ниже» (`PatternRowStrip`), список рядов и операций в toolbar, меню «Ещё», туториал один раз с повтором из меню.
-- **Таймер:** незавершённая сессия хранит свой проект и ряды (`SessionDraft`), поэтому открытие таймера другого проекта сохраняет её в прежний, а ряды не теряются при уходе с экрана; ряды можно считать и без запуска таймера; прогресс цели учитывает ряды прошлых сессий; счётчик петель берётся из проекта; вибрация только на прибавлении счётчика и отключается в настройках. Исправлен P0: `TimerForegroundService` падал при создании.
+- **Таймер:** незавершённая сессия хранит свой проект и ряды (`SessionDraft`), поэтому открытие таймера другого проекта сохраняет её в прежний, а ряды не теряются при уходе с экрана; ряды можно считать и без запуска таймера; прогресс цели учитывает ряды прошлых сессий; счётчик петель берётся из проекта; вибрация только на прибавлении счётчика и отключается в настройках. Таймер в шторке — обычное уведомление без foreground-сервиса.
 - **Качество:** KDoc везде, `config/detekt/baseline.xml` пуст, Compose-тесты основных экранов и sheet-ов.
 
 #### Решения владельца 18–25 (26.12.2026)
@@ -597,7 +597,7 @@ MainActivity.kt.
 core — base (BaseUseCase, BaseFlowUseCase), common (AppError, Result, SyncStatus, AppErrorMapper, TimeProvider), preferences (SettingsKeys), di (DataStoreModule, DispatchersModule), localization (LocaleService), logging (FileLoggingTree).
 data — dto, local (entity, dao, AppDatabase, миграции, DatabaseCallback), mapper, parser, renderer, repository, di.
 domain — entity, model, repository, service.
-platform — timer (TimerServiceImpl, SystemTimeProvider), service (TimerForegroundService), notification, di.
+platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
 presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
 app/src/test — 519 тестов (debug; тот же набор гоняется и в release).

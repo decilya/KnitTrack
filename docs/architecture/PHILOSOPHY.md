@@ -41,7 +41,7 @@
       v
     DAO / DataStore / Gson / файлы (data/local, data/dto, data/mapper)
 
-    Platform (platform/*) — Android-адаптеры: ForegroundService,
+    Platform (platform/*) — Android-адаптеры: TimerNotifier,
     SystemTimeProvider, NotificationPermissionChecker, NoOp-платежи.
     Core (core/*) — Result, AppError, SyncStatus, TimeProvider (интерфейс),
     квалификаторы DI, локализация-менеджеры.
@@ -219,16 +219,14 @@
 
 ## 8. Platform-слой
 
-1. ForegroundService обрабатывает intent == null (перезапуск START_STICKY):
-   startForeground() в течение 5 секунд, затем stopSelf(). Иначе ANR на Android 8+.
-2. Порядок в handleStart: startForeground() -> timerManager.start() ->
-   launch { collect } (иначе первый тик пропускается).
-3. Канал уведомлений для ежесекундных обновлений — IMPORTANCE_LOW;
-   уведомление обновляется через notify с тем же id; цель — setUsesChronometer
-   плюс setOnlyAlertOnce вместо ежесекундного notify.
-4. serviceScope отменяется в onDestroy; подписки на Flow не утекают.
-5. Сервис не хранит бизнес-состояние: только отображает StateFlow таймера.
-6. SystemTimeProvider — единственная точка вызова System.currentTimeMillis
+1. Foreground-сервиса нет: время считается от сохранённого старта, поэтому гибель
+   процесса его не сбивает. Не возвращать без причины: Google Play требует для
+   сервиса отдельного описания и видео.
+2. Таймер в шторке показывает TimerNotifier: обычное уведомление с системным
+   хронометром. Он обновляет его только при запуске, паузе, сбросе и смене сессии.
+3. Канал уведомлений таймера — IMPORTANCE_LOW.
+4. TimerNotifier не хранит состояние таймера, а отображает TimerService.
+5. SystemTimeProvider — единственная точка вызова System.currentTimeMillis
    и SystemClock.elapsedRealtime; лежит в platform/timer.
 7. Разрешения: отказ пользователя деградирует мягко (таймер работает,
    уведомление не показывается), запрос — через Effect RequestNotificationPermission.

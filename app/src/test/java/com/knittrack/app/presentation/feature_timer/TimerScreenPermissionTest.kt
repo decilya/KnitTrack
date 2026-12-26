@@ -1,94 +1,96 @@
 package com.knittrack.app.presentation.feature_timer
 
 import android.Manifest
-import android.app.Application
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.core.app.ApplicationProvider
+import androidx.core.app.ActivityOptionsCompat
 import com.knittrack.app.R
-import com.knittrack.app.platform.service.TimerForegroundService
 import com.knittrack.app.presentation.ComposeUiTestBase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 
-/**
- * Compose-тесты permission flow [TimerScreen]: при нажатии Start
- * запрашивается POST_NOTIFICATIONS, если оно не выдано, а таймер стартует в любом случае.
- */
+/** Запрос разрешения на уведомления при запуске таймера с [TimerScreen]. */
 class TimerScreenPermissionTest : ComposeUiTestBase() {
 
     private val timerViewModel = mockk<TimerViewModel>(relaxed = true)
     private val permissionViewModel = mockk<PermissionViewModel>()
+    private val systemDialog = SystemDialog()
     private var startText = ""
 
-    private fun showScreen(
-        notificationsGranted: Boolean,
-        effects: Flow<TimerContract.Effect> = emptyFlow()
-    ) {
+    private fun showScreen(notificationsGranted: Boolean) {
         every { timerViewModel.state } returns MutableStateFlow(TimerContract.State())
-        every { timerViewModel.effect } returns effects
+        every { timerViewModel.effect } returns emptyFlow()
         every { permissionViewModel.isGranted() } returns notificationsGranted
         composeRule.setContent {
             startText = stringResource(R.string.start)
-            TimerScreen(viewModel = timerViewModel, permissionViewModel = permissionViewModel)
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides systemDialog) {
+                TimerScreen(viewModel = timerViewModel, permissionViewModel = permissionViewModel)
+            }
         }
     }
 
-    /** Разрешение не выдано: запрашивается POST_NOTIFICATIONS, таймер стартует. */
+    private fun clickStart() {
+        composeRule.onNodeWithText(startText).performScrollTo().performClick()
+    }
+
+    /** Разрешения нет: сначала вопрос, а таймер идёт после ответа, даже если это отказ. */
     @Test
-    fun startWithoutPermissionRequestsNotificationsAndStartsTimer() {
+    fun timerStartsAfterAnswerEvenIfDenied() {
         showScreen(notificationsGranted = false)
 
-        composeRule.onNodeWithText(startText).performScrollTo().performClick()
+        clickStart()
+        assertEquals(Manifest.permission.POST_NOTIFICATIONS, systemDialog.requested)
+        verify(exactly = 0) { timerViewModel.onIntent(TimerContract.Intent.Start) }
 
-        assertEquals(
-            Manifest.permission.POST_NOTIFICATIONS,
-            shadowOf(composeRule.activity).lastRequestedPermission?.requestedPermissions?.single()
-        )
+        composeRule.runOnUiThread { systemDialog.answer(granted = false) }
         verify(exactly = 1) { timerViewModel.onIntent(TimerContract.Intent.Start) }
     }
 
-    /** Разрешение выдано: диалог не показывается, таймер стартует. */
+    /** Разрешение есть: таймер идёт сразу, без вопросов. */
     @Test
-    fun startWithPermissionDoesNotRequestAndStartsTimer() {
+    fun timerStartsAtOnceWithPermission() {
         showScreen(notificationsGranted = true)
 
-        composeRule.onNodeWithText(startText).performScrollTo().performClick()
+        clickStart()
 
-        assertNull(shadowOf(composeRule.activity).lastRequestedPermission)
+        assertNull(systemDialog.requested)
         verify(exactly = 1) { timerViewModel.onIntent(TimerContract.Intent.Start) }
     }
 
-    /** Сервис с уведомлением поднимается, когда таймер действительно пошёл. */
-    @Test
-    fun timerStartedEffectStartsService() {
-        showScreen(notificationsGranted = true, effects = flowOf(TimerContract.Effect.TimerStarted))
-        composeRule.waitForIdle()
+    /** Системный диалог, на который отвечает тест. */
+    private class SystemDialog : ActivityResultRegistryOwner {
+        var requested: Any? = null
+            private set
+        private var requestCode: Int? = null
 
-        assertEquals(TimerForegroundService::class.java.name, startedService())
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?
+            ) {
+                requested = input
+                this@SystemDialog.requestCode = requestCode
+            }
+        }
+
+        /** Отвечает на последний запрос. */
+        fun answer(granted: Boolean) {
+            activityResultRegistry.dispatchResult(checkNotNull(requestCode), granted)
+        }
     }
-
-    /** Само нажатие Start сервис не поднимает: проект может быть не выбран. */
-    @Test
-    fun startClickAloneDoesNotStartService() {
-        showScreen(notificationsGranted = true)
-
-        composeRule.onNodeWithText(startText).performScrollTo().performClick()
-
-        assertNull(startedService())
-    }
-
-    private fun startedService(): String? =
-        shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedService?.component?.className
 }

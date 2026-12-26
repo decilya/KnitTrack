@@ -5,6 +5,7 @@ import android.util.Log
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.core.logging.FileLoggingTree
+import com.knittrack.app.platform.notification.TimerNotifier
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,9 @@ class KnitTracApplication : Application() {
     @Inject
     lateinit var localeService: LocaleService
 
+    @Inject
+    lateinit var timerNotifier: TimerNotifier
+
     /**
      * Долгоживущий scope приложения. Не отменяется — живёт весь жизненный цикл
      * процесса. SupervisorJob — чтобы падение одного дочернего корутина не
@@ -59,6 +63,8 @@ class KnitTracApplication : Application() {
             Timber.plant(FileLoggingTree(File(filesDir, "logs")))
             Timber.plant(CrashlyticsTree())
         }
+
+        applicationScope.launch { timerNotifier.follow() }
 
         applicationScope.launch {
             try {

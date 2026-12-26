@@ -5,7 +5,6 @@
 |---|---|---|---|
 | Migration 2→3 | Не покрыта тестами: instrumented-тест удалён, `2.json` в репозитории нет | Эмулятор крашится на AMD GPU (`QEMU2 CPU0 thread`), USB-устройства нет | **Принятый риск** (18.10.2026). Восстановить через `2.json` + Robolectric или прогон на USB-устройстве. |
 | SettingsScreen.kt (348 строк) | Слишком длинный файл | Много UI-состояний | Разбить на подкомпоненты |
-| TimerService / TimerForegroundService | Коллизия имен (Service) | Не различаются доменный и Android-сервис | В стандарты добавить *AndroidService для платформенных |
 | ProjectDto | Добавлены поля totalRows/targetRowCount | Обратная совместимость | Версионирование DTO при синхронизации с бэкендом |
 
 
@@ -68,6 +67,7 @@
 - [x] **P1 #5**: `TimerForegroundService` стартует из `TimerScreen.onClick(Start)` через `ContextCompat.startForegroundService` + `ACTION_START`. `Reset` / `SessionSaved` → `ACTION_STOP`. `ServiceCompat.startForeground` с `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` (API 34+). Manifest: +`FOREGROUND_SERVICE_SPECIAL_USE`. Закрыто в этом коммите.
 - [x] **P2**: unit-тесты `TimerForegroundService`. **Закрыто 25.12.2026.** Тесты нашли P0: `serviceScope` читал `@Inject`-поле в конструкторе, сервис падал при каждом создании. Исправлено (`by lazy`).
 - [x] **P2 (7g-D2)**: foreground-старт. **Закрыто 25.12.2026** без отдельного класса: `TimerScreen` поднимает сервис по эффекту `TimerStarted`, то есть только когда таймер действительно пошёл; останавливает себя сервис сам.
+- [x] **R-4**: `TimerForegroundService` удалён, уведомление показывает `TimerNotifier`. **Закрыто 26.12.2026.** Три пункта выше остаются историей.
 
 ### Открыто (P2/P3)
 

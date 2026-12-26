@@ -12,8 +12,7 @@ interface TimerService {
 
     /**
      * Становится `true` после завершения восстановления из snapshot
-     * (включая случаи null/reboot). Foreground-сервис ждёт этого сигнала
-     * перед принятием решения о состоянии таймера.
+     * (включая случаи null/reboot). До этого состояние таймера ещё неизвестно.
      */
     val isRestored: StateFlow<Boolean>
 

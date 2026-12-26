@@ -343,7 +343,7 @@ class TimerViewModelTest {
     }
 
     /**
-     * Start с проектом запускает таймер, запоминает владельца и просит поднять сервис.
+     * Start с проектом запускает таймер и запоминает владельца сессии.
      */
     @Test
     fun start_callsTimerManagerStart() = runTest {
@@ -357,7 +357,6 @@ class TimerViewModelTest {
 
         verify { sessionCoordinator.start() }
         coVerify { sessionCoordinator.saveDraft(SessionDraft(ProjectId.create(1L), RowCount.ZERO)) }
-        assertEquals(TimerContract.Effect.TimerStarted, viewModel.effect.first())
     }
 
     /**

@@ -96,8 +96,6 @@ object TimerContract {
                 require(messageResId != 0) { "messageResId должен быть строковым ресурсом" }
             }
         }
-        /** Таймер пошёл: нужен foreground-сервис с уведомлением. */
-        object TimerStarted : Effect()
         /** Сессия сохранена. */
         object SessionSaved : Effect()
         /** Перейти к списку проектов. */

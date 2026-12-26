@@ -31,9 +31,8 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -100,10 +99,7 @@ class TimerViewModelProjectSwitchTest {
             session.start()
             session.saveDraft(SessionDraft(ProjectId.create(2L), RowCount.ZERO))
         }
-        assertEquals(
-            listOf(TimerContract.Effect.SessionSaved, TimerContract.Effect.TimerStarted),
-            viewModel.effect.take(2).toList()
-        )
+        assertEquals(TimerContract.Effect.SessionSaved, viewModel.effect.first())
     }
 
     /** На паузе сессия сохраняется, но новая сама не запускается. */

@@ -11,7 +11,7 @@ The timer keeps running in the background, sessions are stored locally, and dail
 ## Features
 
 **A timer that survives everything.**
-The timer is based on monotonic time (`elapsedRealtime`), not wall clock. NTP adjustments, manual clock changes, and daylight-saving transitions do not distort the elapsed time. It runs as a foreground service, so it keeps going when you leave the app.
+The timer is based on monotonic time (`elapsedRealtime`), not wall clock. NTP adjustments, manual clock changes, and daylight-saving transitions do not distort the elapsed time. It is counted from the saved start, so it stays correct when you leave the app or the system stops it; no background service is needed.
 
 **Projects with categories.**
 Every project has a name, a category (knitting, crochet, beading, macrame), and a global row counter. The counter is on the project level, not the session level: you can pick up the same scarf tomorrow and continue where you left off.

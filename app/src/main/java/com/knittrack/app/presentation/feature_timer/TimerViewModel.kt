@@ -163,7 +163,6 @@ class TimerViewModel @Inject constructor(
     private fun startSession() {
         sessionCoordinator.start()
         persistDraft()
-        sendEffect(TimerContract.Effect.TimerStarted)
     }
 
     private suspend fun resetSession() {

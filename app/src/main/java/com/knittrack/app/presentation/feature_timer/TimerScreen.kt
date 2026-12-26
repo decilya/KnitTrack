@@ -3,9 +3,7 @@ package com.knittrack.app.presentation.feature_timer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.Manifest
-import android.content.Intent
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -29,7 +27,6 @@ import com.knittrack.app.R
 import com.knittrack.app.domain.entity.canOpenPatternEditor
 import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.core.common.formatElapsedTime
-import com.knittrack.app.platform.service.TimerForegroundService
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -59,19 +56,16 @@ fun TimerScreen(
         if (state.hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
-    // Системный диалог запроса POST_NOTIFICATIONS (Android 13+).
+    // Системный диалог запроса POST_NOTIFICATIONS (Android 13+). Таймер идёт после любого ответа:
+    // запущенный раньше, он показал бы уведомление до разрешения, и система бы его отбросила.
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { /* granted или нет — таймер уже стартовал */ }
+    ) { viewModel.onIntent(TimerContract.Intent.Start) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 is TimerContract.Effect.NavigateToProjects -> onNavigateToProjects()
-                is TimerContract.Effect.TimerStarted -> ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, TimerForegroundService::class.java)
-                )
                 is TimerContract.Effect.SessionSaved -> {
                     Toast.makeText(
                         context,
@@ -257,10 +251,11 @@ fun TimerScreen(
         ) {
             if (state.status == TimerState.IDLE || state.status == TimerState.PAUSED) {
                 Button(onClick = {
-                    if (!permissionViewModel.isGranted()) {
+                    if (permissionViewModel.isGranted()) {
+                        viewModel.onIntent(TimerContract.Intent.Start)
+                    } else {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    viewModel.onIntent(TimerContract.Intent.Start)
                 }) {
                     Text(stringResource(R.string.start))
                 }

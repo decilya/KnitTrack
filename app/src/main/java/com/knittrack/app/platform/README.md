@@ -1,2 +1,2 @@
 # Platform
-Android-специфичные реализации: Foreground Service, Notification, системное время (SystemTimeProvider).
+Android-специфичные реализации: уведомление таймера (TimerNotifier), системное время (SystemTimeProvider).
