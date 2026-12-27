@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
@@ -14,9 +15,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Удаление символа из легенды. */
-class DeleteSymbolServiceTest {
+class DeleteSymbolUseCaseTest : BaseTest() {
     private val repo: PatternRepository = mockk()
-    private val service = DeleteSymbolService(repo)
+    private val useCase = DeleteSymbolUseCase(repo, coroutineRule.testDispatcher)
 
     private fun params(): DeleteSymbolParams = DeleteSymbolParams(PatternId.create(1L), "CUSTOM")
 
@@ -35,7 +36,7 @@ class DeleteSymbolServiceTest {
         coEvery { repo.getSymbolsForPattern(any()) } returns Result.Success(listOf(custom))
         coEvery { repo.deleteSymbol(any(), any()) } returns Result.Success(Unit)
 
-        val result = service.delete(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Success)
     }
@@ -54,7 +55,7 @@ class DeleteSymbolServiceTest {
         )
         coEvery { repo.getSymbolsForPattern(any()) } returns Result.Success(listOf(system))
 
-        val result = service.delete(DeleteSymbolParams(PatternId.create(1L), "K"))
+        val result = useCase(DeleteSymbolParams(PatternId.create(1L), "K"))
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
@@ -76,7 +77,7 @@ class DeleteSymbolServiceTest {
         coEvery { repo.getSymbolsForPattern(any()) } returns Result.Success(listOf(custom))
         coEvery { repo.deleteSymbol(any(), any()) } returns Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "используется"))
 
-        val result = service.delete(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)

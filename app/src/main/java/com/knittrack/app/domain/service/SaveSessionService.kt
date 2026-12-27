@@ -6,8 +6,6 @@ import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.entity.Duration
-import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.repository.SessionRepository
@@ -31,10 +29,9 @@ class SaveSessionService @Inject constructor(
      *   ошибка БД, если запись не удалась.
      */
     override suspend fun execute(params: SaveSessionParams): Result<SessionId> {
-        if (params.duration == Duration.ZERO && params.rowCount == RowCount.ZERO) {
-            return Result.Error(AppError.ValidationError(ErrorCode.EMPTY_SESSION))
-        }
-        return sessionRepository.addSessionAtomically(params.toSession(now = timeProvider.currentTimeMillis()))
+        val session = params.toSession(now = timeProvider.currentTimeMillis())
+        if (session.isEmpty) return Result.Error(AppError.ValidationError(ErrorCode.EMPTY_SESSION))
+        return sessionRepository.addSessionAtomically(session)
     }
 
     private fun SaveSessionParams.toSession(now: Long): Session {
@@ -42,14 +39,10 @@ class SaveSessionService @Inject constructor(
         return Session(
             projectId = projectId,
             startTimestamp = start,
-            endTimestamp = start + duration.seconds * MILLIS_IN_SECOND,
+            endTimestamp = duration.endAfter(start),
             durationSeconds = duration,
             rowCount = rowCount,
             updatedAt = now
         )
-    }
-
-    private companion object {
-        const val MILLIS_IN_SECOND = 1000L
     }
 }

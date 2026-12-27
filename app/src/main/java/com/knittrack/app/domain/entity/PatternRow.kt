@@ -10,9 +10,7 @@ import androidx.annotation.Keep
  * но patternId в Domain не хранится (Pattern владеет rows).
  *
  * ВАЖНО: init проверяет только уникальность columnStart среди операций.
- * Overlap (пересечение по columnStart с учетом span) — обязанность
- * AddPatternOperationService (Шаг 7d), т.к. требует контекста Pattern
- * (repeat_code разрешается через PatternContent.repeats).
+ * Пересечения с учётом ширины проверяет [com.knittrack.app.domain.service.PatternOperationCheck].
  *
  * @property id Идентификатор ряда (PK в pattern_rows).
  * @property rowNumber Номер ряда (1-based, для UI).

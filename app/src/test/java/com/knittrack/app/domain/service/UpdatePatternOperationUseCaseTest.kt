@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.core.common.ErrorCode
@@ -28,13 +29,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Тесты для [UpdatePatternOperationService].
+ * Тесты для [UpdatePatternOperationUseCase].
  * Покрывают сценарии успешного обновления, ошибки легенды и пересечений.
  */
-class UpdatePatternOperationServiceTest {
+class UpdatePatternOperationUseCaseTest : BaseTest() {
 
     private val patternRepository: PatternRepository = mockk()
-    private val service = UpdatePatternOperationService(patternRepository, PatternOperationCheck(patternRepository))
+    private val useCase = UpdatePatternOperationUseCase(
+        patternRepository,
+        PatternOperationCheck(patternRepository),
+        coroutineRule.testDispatcher
+    )
 
     private fun symbol(code: String = "K", span: Span = Span.ONE): Symbol = Symbol(
         code = code,
@@ -80,7 +85,7 @@ class UpdatePatternOperationServiceTest {
         coEvery { patternRepository.getOperationSpansForRow(any()) } returns Result.Success(emptyList())
         coEvery { patternRepository.updateOperation(any()) } returns Result.Success(Unit)
 
-        val result = service.update(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Success)
     }
@@ -90,7 +95,7 @@ class UpdatePatternOperationServiceTest {
     fun updateWithSymbolNotInLegendReturnsValidationError() = runTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern(legend = emptySet()))
 
-        val result = service.update(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
@@ -105,7 +110,7 @@ class UpdatePatternOperationServiceTest {
             Result.Success(listOf(OperationSpan(ColumnStart.create(1), Span.ONE)))
 
         // Пытаемся обновить операцию на колонке 0, но расширяем до span 2 (заденет колонку 1)
-        val result = service.update(params(columnStart = 0, columnSpanOverride = Span.create(2)))
+        val result = useCase(params(columnStart = 0, columnSpanOverride = Span.create(2)))
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
@@ -121,7 +126,7 @@ class UpdatePatternOperationServiceTest {
         coEvery { patternRepository.updateOperation(any()) } returns Result.Success(Unit)
 
         // Обновляем операцию на колонке 0, меняем символ, но не создаем новых пересечений
-        val result = service.update(params(columnStart = 0))
+        val result = useCase(params(columnStart = 0))
 
         assertTrue(result is Result.Success)
     }
@@ -133,7 +138,7 @@ class UpdatePatternOperationServiceTest {
         coEvery { patternRepository.getOperationSpansForRow(any()) } returns Result.Success(emptyList())
         coEvery { patternRepository.updateOperation(any()) } returns Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "нет"))
 
-        val result = service.update(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
@@ -149,7 +154,7 @@ class UpdatePatternOperationServiceTest {
         coEvery { patternRepository.updateOperation(any()) } returns Result.Success(Unit)
 
         // Обновляем операцию на колонке 0, расширяем до span 2 (0 и 1). До 5 не достает.
-        val result = service.update(params(columnStart = 0, columnSpanOverride = Span.create(2)))
+        val result = useCase(params(columnStart = 0, columnSpanOverride = Span.create(2)))
 
         assertTrue(result is Result.Success)
     }
@@ -160,7 +165,7 @@ class UpdatePatternOperationServiceTest {
         coEvery { patternRepository.getPatternById(any()) } returns Result.Success(pattern())
         coEvery { patternRepository.getOperationSpansForRow(any()) } returns Result.Success(emptyList())
 
-        val outcome = service.update(params().copy(repeatCode = "НЕТ"))
+        val outcome = useCase(params().copy(repeatCode = "НЕТ"))
 
         assertEquals(ErrorCode.REPEAT_NOT_FOUND_IN_SCHEMA, (outcome as Result.Error).error.code)
     }

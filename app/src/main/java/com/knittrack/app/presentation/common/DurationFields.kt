@@ -28,7 +28,7 @@ internal data class DurationForm(val hours: String, val minutes: String) {
         return if (wholeHours == null || restMinutes == null) {
             null
         } else {
-            Duration.create((wholeHours * MINUTES_IN_HOUR + restMinutes) * SECONDS_IN_MINUTE)
+            Duration.of(wholeHours, restMinutes)
         }
     }
 
@@ -36,13 +36,9 @@ internal data class DurationForm(val hours: String, val minutes: String) {
     companion object {
         private const val MAX_HOURS = 999L
         private const val MINUTES_IN_HOUR = 60L
-        private const val SECONDS_IN_MINUTE = 60L
 
         /** Форма с временем [duration]. */
-        fun of(duration: Duration): DurationForm {
-            val minutes = duration.seconds / SECONDS_IN_MINUTE
-            return DurationForm("${minutes / MINUTES_IN_HOUR}", "${minutes % MINUTES_IN_HOUR}")
-        }
+        fun of(duration: Duration): DurationForm = DurationForm("${duration.wholeHours}", "${duration.minutesOfHour}")
     }
 }
 

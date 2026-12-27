@@ -86,7 +86,7 @@ class PatternRowNumberingRoomTest {
         assertEquals(Result.Success(Unit), repository.deleteRow(PatternRowId.create(12L)))
 
         assertEquals(listOf(11L, 13L, 14L, 15L), rowIdsInOrder())
-        assertEquals(4, db.patternDao().getRowNumber(21L))
+        assertEquals(4, db.patternDao().findRow(21L)?.rowNumber)
     }
 
     /** Код символа уникален на всю базу: чужой символ не переписывается. */

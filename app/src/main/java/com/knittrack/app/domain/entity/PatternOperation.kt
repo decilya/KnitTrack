@@ -10,9 +10,8 @@ import androidx.annotation.Keep
  * соответствующую композитному PK в БД (pattern_operations). Не имеет
  * собственного суррогатного id.
  *
- * Overlap операций по columnStart НЕ проверяется здесь — это обязанность
- * AddPatternOperationService (Шаг 7d), у которого есть контекст Pattern.
- * [PatternRow.init] проверяет только уникальность columnStart.
+ * Пересечения операций проверяет [com.knittrack.app.domain.service.PatternOperationCheck]:
+ * для этого нужны соседние операции ряда и легенда схемы.
  *
  * @property patternRowId Идентификатор ряда-владельца.
  * @property columnStart Начальная колонка (0-based, для Canvas).

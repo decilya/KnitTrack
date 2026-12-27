@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternId
@@ -13,9 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Добавление символа в легенду схемы. */
-class AddSymbolServiceTest {
+class AddSymbolUseCaseTest : BaseTest() {
     private val repo: PatternRepository = mockk()
-    private val service = AddSymbolService(repo)
+    private val useCase = AddSymbolUseCase(repo, coroutineRule.testDispatcher)
 
     private fun params(): AddSymbolParams = AddSymbolParams(
         patternId = PatternId.create(1L),
@@ -32,7 +33,7 @@ class AddSymbolServiceTest {
         coEvery { repo.getSymbolsForPattern(any()) } returns Result.Success(emptyList())
         coEvery { repo.addSymbol(any()) } returns Result.Success(Unit)
 
-        val result = service.add(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Success)
         assertTrue((result as Result.Success).data.code == "NEW")
@@ -47,7 +48,7 @@ class AddSymbolServiceTest {
         val existing = Symbol("NEW", null, "Существующий", "Y", SymbolCategory.STANDARD)
         coEvery { repo.getSymbolsForPattern(any()) } returns Result.Success(listOf(existing))
 
-        val result = service.add(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.ValidationError)
@@ -61,7 +62,7 @@ class AddSymbolServiceTest {
         coEvery { repo.getSymbolsForPattern(any()) } returns Result.Success(emptyList())
         coEvery { repo.addSymbol(any()) } returns Result.Error(AppError.DatabaseError(RuntimeException("db")))
 
-        val result = service.add(params())
+        val result = useCase(params())
 
         assertTrue(result is Result.Error)
         assertTrue((result as Result.Error).error is AppError.DatabaseError)

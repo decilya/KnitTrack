@@ -32,14 +32,13 @@ data class Session(
     val syncStatus: SyncStatus = SyncStatus.PENDING,
     val uuid: SessionUuid? = null
 ) {
+    /** Нет ни времени, ни рядов: хранить нечего. */
+    val isEmpty: Boolean get() = durationSeconds == Duration.ZERO && rowCount == RowCount.ZERO
+
     /** Та же сессия с исправленными временем и рядами; начало не меняется. */
     fun corrected(duration: Duration, rows: RowCount): Session = copy(
-        endTimestamp = startTimestamp + duration.seconds * MILLIS_IN_SECOND,
+        endTimestamp = duration.endAfter(startTimestamp),
         durationSeconds = duration,
         rowCount = rows
     )
-
-    private companion object {
-        const val MILLIS_IN_SECOND = 1_000L
-    }
 }

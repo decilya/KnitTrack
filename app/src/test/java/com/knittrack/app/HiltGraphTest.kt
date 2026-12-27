@@ -1,6 +1,5 @@
 package com.knittrack.app
 
-import com.knittrack.app.domain.service.AddPatternOperationService
 import com.knittrack.app.domain.service.AddPatternOperationUseCase
 import com.knittrack.app.domain.service.MoveChartRowUseCase
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -36,9 +35,6 @@ class HiltGraphTest {
     val hiltRule = HiltAndroidRule(this)
 
     @Inject
-    lateinit var addPatternOperationService: AddPatternOperationService
-
-    @Inject
     lateinit var moveChartRowUseCase: MoveChartRowUseCase
 
     @Inject
@@ -56,7 +52,6 @@ class HiltGraphTest {
      */
     @Test
     fun hiltGraph_constructsAllCoreServices() {
-        assertNotNull(addPatternOperationService)
         assertNotNull(moveChartRowUseCase)
         assertNotNull(addPatternOperationUseCase)
     }

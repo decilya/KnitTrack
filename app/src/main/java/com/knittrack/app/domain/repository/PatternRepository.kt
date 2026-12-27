@@ -22,8 +22,7 @@ interface PatternRepository {
 
     /**
      * Возвращает интервалы (columnStart + effectiveSpan), занятые операциями
-     * в ряду [rowId]. Используется [AddPatternOperationService] для
-     * overlap-check в памяти (O(n), n ≤ 100).
+     * в ряду [rowId]. Нужны для проверки, что операции не пересекаются.
      *
      * @param rowId Идентификатор ряда.
      * @return [Result.Success] со списком интервалов или [Result.Error].
@@ -45,8 +44,6 @@ interface PatternRepository {
 
     /** Число рядов схемы. */
     suspend fun getRowCount(patternId: PatternId): Result<Int>
-    /** Номер ряда по его id. */
-    suspend fun getRowNumber(rowId: PatternRowId): Result<Int>
     /** Принадлежит ли ряд схеме. */
     suspend fun existsRow(patternId: PatternId, rowId: PatternRowId): Result<Boolean>
 

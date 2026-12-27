@@ -59,10 +59,7 @@ fun PatternEntity.toDomain(
 /**
  * Маппер [PatternRowEntity] (Data слой) в [PatternRow] (Domain слой).
  *
- * ВАЖНО: `operations` заведомо пуст — операции лежат в отдельной таблице
- * `pattern_operations` и загружаются через [PatternDao.getAllOperationsForPattern]
- * (Шаг 7d, [AddPatternOperationService]). Для cross-aggregate проверки
- * «ряд принадлежит схеме» этого достаточно.
+ * `operations` пуст: операции лежат в отдельной таблице и загружаются отдельно.
  */
 fun PatternRowEntity.toDomain(): PatternRow = PatternRow(
     id = PatternRowId.createOrDefault(id),

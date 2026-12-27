@@ -220,10 +220,6 @@ interface PatternDao {
     @Query("SELECT * FROM pattern_rows WHERE id = :rowId")
     suspend fun findRow(rowId: Long): PatternRowEntity?
 
-    /** Номер ряда или null. */
-    @Query("SELECT row_number FROM pattern_rows WHERE id = :rowId")
-    suspend fun getRowNumber(rowId: Long): Int?
-
     /** Принадлежит ли ряд схеме. */
     @Query("SELECT EXISTS(SELECT 1 FROM pattern_rows WHERE id = :rowId AND pattern_id = :patternId)")
     suspend fun existsRow(rowId: Long, patternId: Long): Boolean

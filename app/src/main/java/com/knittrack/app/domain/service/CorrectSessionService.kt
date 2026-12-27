@@ -22,9 +22,8 @@ class CorrectSessionService @Inject constructor(
 ) : BaseUseCase<SessionCorrection, Unit>(dispatcher) {
 
     override suspend fun execute(params: SessionCorrection): Result<Unit> {
-        if (params.duration == Duration.ZERO && params.rows == RowCount.ZERO) {
-            return Result.Error(AppError.ValidationError(ErrorCode.EMPTY_SESSION))
-        }
-        return sessionRepository.updateSession(params.session.corrected(params.duration, params.rows))
+        val corrected = params.session.corrected(params.duration, params.rows)
+        if (corrected.isEmpty) return Result.Error(AppError.ValidationError(ErrorCode.EMPTY_SESSION))
+        return sessionRepository.updateSession(corrected)
     }
 }

@@ -165,10 +165,7 @@ private fun SessionRow(session: Session, onClick: () -> Unit) {
 @Composable
 private fun summary(time: Duration, rows: RowCount): String = stringResource(
     R.string.stats_day_summary,
-    time.seconds / SECONDS_IN_HOUR,
-    time.seconds % SECONDS_IN_HOUR / SECONDS_IN_MINUTE,
+    time.wholeHours,
+    time.minutesOfHour,
     rows.value
 )
-
-private const val SECONDS_IN_HOUR = 3600L
-private const val SECONDS_IN_MINUTE = 60L

@@ -5,19 +5,11 @@ import androidx.annotation.Keep
 /**
  * Символ схемы (системный или кастомный).
  *
- * ВАЖНО: в Domain это data class, а не агрегат. Репозиторий [SymbolRepository]
- * появится в Шаге 7d, когда AddPatternOperationService будет загружать
- * символы. Сейчас Symbol не имеет собственного репозитория (YAGNI).
- *
  * Системный символ: ownerPatternId = null (глобальный справочник).
  * Кастомный символ: ownerPatternId != null (принадлежит одной схеме).
  *
- * Компромисс DDD: кастомные Symbol (ownerPatternId != null) семантически
- * принадлежат Pattern, но в Domain не входят в его агрегат. На уровне БД —
- * FK CASCADE, на уровне Domain — weak reference (загрузка через
- * SymbolRepository в 7d). Это осознанное решение: Symbol может быть
- * системным (не принадлежит ни одной схеме), поэтому не является частью
- * агрегата Pattern.
+ * Символ — не часть агрегата Pattern: системный не принадлежит ни одной схеме.
+ * Сохраняет и удаляет символы [com.knittrack.app.domain.repository.PatternRepository].
  *
  * @property code Уникальный код символа (PK). Стабилен, не меняется при
  *   переименовании в UI.

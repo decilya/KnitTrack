@@ -36,10 +36,8 @@ internal fun Forecast(statistics: ProjectStatistics) {
 }
 
 @Composable
-private fun timeLeftText(time: Duration): String {
-    val minutes = time.seconds / SECONDS_IN_MINUTE
-    return stringResource(R.string.forecast_time_left, minutes / MINUTES_IN_HOUR, minutes % MINUTES_IN_HOUR)
-}
+private fun timeLeftText(time: Duration): String =
+    stringResource(R.string.forecast_time_left, time.wholeHours, time.minutesOfHour)
 
 @Composable
 private fun rowsLeftText(rows: RowCount?): String =
@@ -52,6 +50,3 @@ private fun paceText(pace: KnittingPace?): String {
     format.maximumFractionDigits = 1
     return stringResource(R.string.forecast_pace, format.format(pace.rowsPerHour))
 }
-
-private const val SECONDS_IN_MINUTE = 60L
-private const val MINUTES_IN_HOUR = 60L

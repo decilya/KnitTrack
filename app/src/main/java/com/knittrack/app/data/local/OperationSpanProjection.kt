@@ -6,9 +6,7 @@ package com.knittrack.app.data.local
  * Результат JOIN `pattern_operations` + `symbols`: эффективная ширина =
  * `COALESCE(column_span_override, symbols.default_column_span)`.
  *
- * Только для чтения (overlap-check в [AddPatternOperationService]). Не entity,
- * не DTO, не покидает Data-слой как есть — маппится в
- * [com.knittrack.app.domain.model.OperationSpan] в репозитории.
+ * Только для чтения: репозиторий превращает её в [com.knittrack.app.domain.model.OperationSpan].
  *
  * @property columnStart Начальная колонка (0-based).
  * @property effectiveSpan Ширина операции в колонках (≥ 1 по данным БД).

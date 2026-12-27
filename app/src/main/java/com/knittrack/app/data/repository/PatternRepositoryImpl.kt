@@ -215,16 +215,6 @@ class PatternRepositoryImpl @Inject constructor(
         Result.Error(AppError.DatabaseError(e))
     }
 
-    override suspend fun getRowNumber(rowId: PatternRowId): Result<Int> = try {
-        val number = patternDao.getRowNumber(rowId.value)
-        if (number != null) Result.Success(number) else Result.Error(AppError.NotFoundError(ErrorCode.ROW_NOT_FOUND))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getRowNumber rowId=%d failed", rowId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
-
     override suspend fun existsRow(patternId: PatternId, rowId: PatternRowId): Result<Boolean> = try {
         Result.Success(patternDao.existsRow(rowId.value, patternId.value))
     } catch (e: CancellationException) {

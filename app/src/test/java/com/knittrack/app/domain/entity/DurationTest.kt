@@ -12,14 +12,21 @@ class DurationTest {
     @Test
     fun negativeValueIsRejected() {
         assertThrows(IllegalArgumentException::class.java) { Duration.create(-1L) }
-        assertThrows(IllegalArgumentException::class.java) { Duration.fromMillis(-1L) }
         assertNull(Duration.createOrNull(-1L))
         assertEquals(Duration.ZERO, Duration.createOrNull(0L))
     }
 
-    /** Неполная секунда отбрасывается. */
+    /** Часы и минуты складываются во время и читаются обратно; секунды сверх минуты отбрасываются. */
     @Test
-    fun fromMillisRoundsDownToWholeSeconds() {
-        assertEquals(listOf(0L, 1L, 2L), listOf(999L, 1500L, 2999L).map { Duration.fromMillis(it).seconds })
+    fun hoursAndMinutes() {
+        val time = Duration.create(Duration.of(hours = 2L, minutes = 5L).seconds + 59L)
+
+        assertEquals(listOf(2L, 5L), listOf(time.wholeHours, time.minutesOfHour))
+    }
+
+    /** Окончание — начало плюс длительность. */
+    @Test
+    fun endFollowsStart() {
+        assertEquals(61_000L, Duration.create(60L).endAfter(startTimestamp = 1_000L))
     }
 }

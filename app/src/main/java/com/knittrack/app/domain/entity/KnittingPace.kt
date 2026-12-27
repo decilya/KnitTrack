@@ -12,8 +12,7 @@ value class KnittingPace private constructor(val rowsPerHour: Double) {
 
     /** Сколько времени займут [rows] рядов, с округлением вверх до минуты. */
     fun timeFor(rows: RowCount): Duration {
-        val minutes = ceil(rows.value / rowsPerHour * MINUTES_IN_HOUR).toLong()
-        return Duration.create(minutes * SECONDS_IN_MINUTE)
+        return Duration.of(hours = 0L, minutes = ceil(rows.value / rowsPerHour * MINUTES_IN_HOUR).toLong())
     }
 
     /** Расчёт темпа. */
@@ -22,7 +21,6 @@ value class KnittingPace private constructor(val rowsPerHour: Double) {
         const val MIN_SESSIONS = 3
 
         private const val MINUTES_IN_HOUR = 60
-        private const val SECONDS_IN_MINUTE = 60L
         private const val SECONDS_IN_HOUR = 3_600.0
 
         /**

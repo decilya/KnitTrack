@@ -5,32 +5,30 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.model.AddPatternOperationParams
+import com.knittrack.app.domain.repository.PatternRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
 
-/**
- * UseCase добавления операции в ряд схемы.
- *
- * Application-слой, тонкая обёртка над [AddPatternOperationService]:
- * вся валидация (символ в легенде, раппорт, overlap) — в Domain-сервисе.
- *
- * @see AddPatternOperationService
- * @see AddPatternOperationParams
- */
+/** Добавляет операцию в ряд схемы: проверяет её по [PatternOperationCheck] и сохраняет. */
 class AddPatternOperationUseCase @Inject constructor(
-    private val service: AddPatternOperationService,
+    private val patternRepository: PatternRepository,
+    private val operationCheck: PatternOperationCheck,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : BaseUseCase<AddPatternOperationParams, PatternOperation>(dispatcher) {
 
-    /**
-     * Добавляет операцию.
-     *
-     * @param params Параметры добавления (схема, ряд, колонка, символ).
-     * @return [Result.Success] с созданной [PatternOperation];
-     *   [Result.Error] с [com.knittrack.app.core.common.AppError.ValidationError]
-     *   при нарушении инварианта (символ не в легенде, раппорт не найден, overlap)
-     *   или [com.knittrack.app.core.common.AppError.DatabaseError] при сбое БД.
-     */
+    /** @return Сохранённая операция или ошибка проверки [PatternOperationCheck] либо записи. */
     override suspend fun execute(params: AddPatternOperationParams): Result<PatternOperation> =
-        service.add(params)
+        operationCheck.check(params.patternId, params.toOperation())
+            .flatMap { operation -> patternRepository.addOperation(operation).map { operation } }
+
+    private fun AddPatternOperationParams.toOperation() = PatternOperation(
+        patternRowId = row.id,
+        columnStart = columnStart,
+        symbol = symbol,
+        backSymbol = backSymbol,
+        colorHex = colorHex,
+        columnSpanOverride = columnSpanOverride,
+        rowSpanOverride = rowSpanOverride,
+        repeatCode = repeatCode
+    )
 }

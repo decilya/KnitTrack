@@ -7,7 +7,7 @@ import com.knittrack.app.domain.entity.Span
  * Занятый интервал операции в ряду (domain-модель для overlap-check).
  *
  * Не entity и не VO с инвариантом: это компактная проекция уже сохранённой
- * операции для проверки пересечений в [AddPatternOperationService]. Инвариант
+ * операции для проверки пересечений в [com.knittrack.app.domain.service.PatternOperationCheck]. Инвариант
  * «start >= 0, span >= 1» уже защищён типами [ColumnStart] и [Span].
  *
  * Полуинтервал `[columnStart, endExclusive)` — операция занимает колонки
