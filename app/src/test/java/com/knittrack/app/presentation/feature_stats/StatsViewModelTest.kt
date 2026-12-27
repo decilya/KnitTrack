@@ -13,6 +13,7 @@ import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
+import com.knittrack.app.domain.model.ProjectStatistics
 import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.GetProjectStatisticsService
@@ -87,7 +88,7 @@ class StatsViewModelTest {
     }
 
     /**
-     * Успешная загрузка статистики: state.dailyStats заполнен,
+     * Успешная загрузка статистики: state.statistics заполнен,
      * isLoading снят, errorRes отсутствует.
      *
      * Arrange: репозиторий возвращает Result.Success с одним днём (1 час).
@@ -100,7 +101,7 @@ class StatsViewModelTest {
         val mockStats = listOf(
             dailyStat(day = 1)
         )
-        coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returns Result.Success(mockStats)
+        coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returns Result.Success(ProjectStatistics(mockStats))
 
         // --- Act ---
         viewModel = openStats(savedStateHandle)
@@ -108,7 +109,7 @@ class StatsViewModelTest {
         // --- Assert ---
         val state = viewModel.state.value
 
-        assertEquals(mockStats, state.dailyStats)
+        assertEquals(mockStats, state.statistics.days)
         assertEquals(false, state.isLoading)
 
         // При успешном сценарии поле ошибки остаётся пустым
@@ -116,7 +117,7 @@ class StatsViewModelTest {
     }
 
     /**
-     * Ошибка репозитория: state.dailyStats пуст, isLoading снят,
+     * Ошибка репозитория: state.statistics пуст, isLoading снят,
      * errorRes содержит R.string.error_load_stats.
      *
      * Arrange: репозиторий возвращает Result.Error.
@@ -138,7 +139,7 @@ class StatsViewModelTest {
 
         assertEquals(R.string.error_load_stats, state.errorRes)
         assertEquals(false, state.isLoading)
-        assertEquals(emptyList<DailyStat>(), state.dailyStats)
+        assertEquals(emptyList<DailyStat>(), state.statistics.days)
     }
 
     /**
@@ -153,7 +154,7 @@ class StatsViewModelTest {
         val state = viewModel.state.value
         assertEquals(R.string.error_load_stats, state.errorRes)
         assertEquals(false, state.isLoading)
-        assertEquals(emptyList<DailyStat>(), state.dailyStats)
+        assertEquals(emptyList<DailyStat>(), state.statistics.days)
         coVerify(exactly = 0) { getProjectStatisticsService(any()) }
     }
 
@@ -170,16 +171,16 @@ class StatsViewModelTest {
             calls += 1
             if (calls == 1) {
                 delay(60_000)
-                Result.Success(first)
+                Result.Success(ProjectStatistics(first))
             } else {
-                Result.Success(second)
+                Result.Success(ProjectStatistics(second))
             }
         }
 
         viewModel = openStats(savedStateHandle)
         viewModel.onAction(StatsContract.Action.Retry)
 
-        assertEquals(second, viewModel.state.value.dailyStats)
+        assertEquals(second, viewModel.state.value.statistics.days)
         assertEquals(false, viewModel.state.value.isLoading)
         coVerify(exactly = 2) { getProjectStatisticsService(ProjectId.create(1L)) }
     }
@@ -188,7 +189,7 @@ class StatsViewModelTest {
     @Test
     fun correctionReloadsStats() = runTest {
         coEvery { getProjectStatisticsService(any()) } returnsMany
-            listOf(Result.Success(listOf(dailyStat(1))), Result.Success(listOf(dailyStat(2))))
+            listOf(Result.Success(ProjectStatistics(listOf(dailyStat(1)))), Result.Success(ProjectStatistics(listOf(dailyStat(2)))))
         coEvery { correctSession(any()) } returns Result.Success(Unit)
         viewModel = openStats(savedStateHandle)
         viewModel.onAction(StatsContract.Action.Edit(session))
@@ -197,7 +198,7 @@ class StatsViewModelTest {
         viewModel.onAction(StatsContract.Action.Correct(session, Duration.create(60L), RowCount.create(2)))
 
         assertNull(viewModel.state.value.edited)
-        assertEquals(listOf(dailyStat(2)), viewModel.state.value.dailyStats)
+        assertEquals(listOf(dailyStat(2)), viewModel.state.value.statistics.days)
         coVerify(exactly = 1) {
             correctSession(SessionCorrection(session, Duration.create(60L), RowCount.create(2)))
         }
@@ -206,7 +207,7 @@ class StatsViewModelTest {
     /** Неудачное удаление объясняется, дни остаются на экране. */
     @Test
     fun failedDeletionIsExplained() = runTest {
-        coEvery { getProjectStatisticsService(any()) } returns Result.Success(listOf(dailyStat(1)))
+        coEvery { getProjectStatisticsService(any()) } returns Result.Success(ProjectStatistics(listOf(dailyStat(1))))
         coEvery { sessionRepository.deleteSession(session.id) } returns
             Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND))
         viewModel = openStats(savedStateHandle)
@@ -214,6 +215,6 @@ class StatsViewModelTest {
         viewModel.onAction(StatsContract.Action.Delete(session))
 
         assertEquals(R.string.error_session_not_found, viewModel.errors.first())
-        assertEquals(listOf(dailyStat(1)), viewModel.state.value.dailyStats)
+        assertEquals(listOf(dailyStat(1)), viewModel.state.value.statistics.days)
     }
 }

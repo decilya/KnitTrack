@@ -5,26 +5,34 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.entity.DailyStat
+import com.knittrack.app.domain.entity.KnittingPace
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.model.ProjectStatistics
+import com.knittrack.app.domain.repository.ProjectRepository
 import com.knittrack.app.domain.repository.SessionRepository
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 
 /**
- * Статистика проекта по дням, сначала новые; дни без вязания пропущены.
+ * Статистика проекта: дни вязания, сначала новые, темп и остаток. Дни без вязания пропущены.
  *
  * Сессия целиком относится к дню, в который началась, в часовом поясе пользователя.
  */
 class GetProjectStatisticsService @Inject constructor(
     private val sessionRepository: SessionRepository,
+    private val projectRepository: ProjectRepository,
     private val timeProvider: TimeProvider,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
-) : BaseUseCase<ProjectId, List<DailyStat>>(dispatcher) {
+) : BaseUseCase<ProjectId, ProjectStatistics>(dispatcher) {
 
-    override suspend fun execute(params: ProjectId): Result<List<DailyStat>> =
-        sessionRepository.getSessionsByProjectId(params).map(::groupByDay)
+    override suspend fun execute(params: ProjectId): Result<ProjectStatistics> =
+        projectRepository.getProjectById(params).flatMap { project ->
+            sessionRepository.getSessionsByProjectId(params).map { sessions ->
+                ProjectStatistics(groupByDay(sessions), KnittingPace.of(sessions), project.totals.rowsLeft)
+            }
+        }
 
     private fun groupByDay(sessions: List<Session>): List<DailyStat> {
         val zone = timeProvider.zone()

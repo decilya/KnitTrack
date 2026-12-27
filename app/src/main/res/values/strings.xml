@@ -361,4 +361,10 @@
     <string name="repeat_every">Pattern repeat, rows</string>
     <string name="repeat_hint">For example, decrease every 6 rows: enter 6. The phone vibrates on the last row of a repeat.</string>
     <string name="repeat_position">Row %1$d of %2$d, repeat %3$d</string>
+    <string name="forecast_time_left">About %1$d h %2$d min to go</string>
+    <string name="forecast_rows_left">Rows left: %1$d</string>
+    <string name="forecast_pace">Rows per hour: %1$s</string>
+    <string name="forecast_done">Goal reached</string>
+    <string name="forecast_no_target">Set a row goal in the project to see how much is left.</string>
+    <string name="forecast_no_pace">Your pace appears after %1$d sessions with both time and rows.</string>
 </resources>

@@ -10,15 +10,18 @@ import androidx.compose.ui.test.performTextReplacement
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.KnittingPace
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
+import com.knittrack.app.domain.model.ProjectStatistics
 import com.knittrack.app.presentation.ComposeUiTestBase
 import com.knittrack.app.presentation.feature_stats.StatsContract.Action
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -36,12 +39,14 @@ class StatsScreenTest : ComposeUiTestBase() {
         durationSeconds = Duration.create(seconds), rowCount = RowCount.create(rows), updatedAt = 0L
     )
 
-    private fun show(edited: Session? = null) {
+    private fun show(edited: Session? = null, rowsLeft: Int? = null, sessions: List<Session> = emptyList()) {
         val days = listOf(
             DailyStat(LocalDate.of(2026, 12, 22), listOf(long, rowsOnly)),
             DailyStat(LocalDate.of(2026, 12, 21), listOf(rowsOnly))
         )
-        every { viewModel.state } returns MutableStateFlow(StatsContract.State(days, isLoading = false, edited = edited))
+        val statistics = ProjectStatistics(days, KnittingPace.of(sessions), rowsLeft?.let(RowCount::create))
+        every { viewModel.state } returns
+            MutableStateFlow(StatsContract.State(statistics, isLoading = false, edited = edited))
         every { viewModel.errors } returns emptyFlow()
         composeRule.setContent { StatsScreen(viewModel, onNavigateBack = {}) }
     }
@@ -81,5 +86,26 @@ class StatsScreenTest : ComposeUiTestBase() {
         composeRule.onAllNodesWithText(text(R.string.action_delete)).onLast().performClick()
 
         verify { viewModel.onAction(Action.Delete(long)) }
+    }
+
+    /** Видно, сколько ещё вязать: 14 рядов за полтора часа, осталось 28. */
+    @Test
+    fun forecastIsShown() {
+        show(rowsLeft = 28, sessions = List(3) { long })
+
+        composeRule.onNodeWithText(text(R.string.forecast_time_left, 3L, 0L)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.forecast_rows_left, 28)).assertIsDisplayed()
+        val locale = composeRule.activity.resources.configuration.locales[0]
+        val comma = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        composeRule.onNodeWithText(text(R.string.forecast_pace, "9${comma}3")).assertIsDisplayed()
+    }
+
+    /** Нет цели и темпа — сказано, чего не хватает. */
+    @Test
+    fun missingForecastIsExplained() {
+        show()
+
+        composeRule.onNodeWithText(text(R.string.forecast_no_target)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.forecast_no_pace, 3)).assertIsDisplayed()
     }
 }

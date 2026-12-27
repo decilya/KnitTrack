@@ -7,11 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.model.ProjectStatistics
 import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.GetProjectStatisticsService
@@ -38,7 +38,7 @@ object StatsContract {
      * @property edited Сессия, открытая на правку.
      */
     data class State(
-        val dailyStats: List<DailyStat> = emptyList(),
+        val statistics: ProjectStatistics = ProjectStatistics(),
         val isLoading: Boolean = true,
         @param:StringRes val errorRes: Int? = null,
         val edited: Session? = null
@@ -120,7 +120,7 @@ class StatsViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             when (val result = getProjectStatisticsService(id)) {
-                is Result.Success -> _state.update { it.copy(dailyStats = result.data, isLoading = false) }
+                is Result.Success -> _state.update { it.copy(statistics = result.data, isLoading = false) }
                 is Result.Error -> {
                     Timber.e(result.error.cause, "Failed to load daily stats for project %d", id.value)
                     _state.update { it.copy(isLoading = false, errorRes = R.string.error_load_stats) }

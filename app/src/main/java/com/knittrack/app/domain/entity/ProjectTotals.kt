@@ -15,4 +15,8 @@ data class ProjectTotals(
     val targetRows: RowCount? = null,
     val rowCorrection: Int = 0,
     val repeat: RowRepeat? = null
-)
+) {
+    /** Рядов до цели, ноль — цель достигнута; null — цели нет, как и при цели в ноль рядов. */
+    val rowsLeft: RowCount? get() = targetRows?.takeIf { it != RowCount.ZERO }
+        ?.let { RowCount.createOrDefault(it.value - rows.value) }
+}

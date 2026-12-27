@@ -6,11 +6,16 @@ import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.model.ProjectStatistics
+import com.knittrack.app.domain.repository.ProjectRepository
 import com.knittrack.app.domain.repository.SessionRepository
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -24,8 +29,14 @@ class GetProjectStatisticsServiceTest : BaseTest() {
 
     private val projectId = ProjectId.create(1L)
     private val sessionRepository: SessionRepository = mockk()
+    private val project = mockk<Project> {
+        every { totals } returns ProjectTotals(rows = RowCount.create(40), targetRows = RowCount.create(100))
+    }
+    private val projectRepository = mockk<ProjectRepository> {
+        coEvery { getProjectById(projectId) } returns Result.Success(project)
+    }
     private val service = GetProjectStatisticsService(
-        sessionRepository, FakeTimeProvider(zone = MOSCOW), coroutineRule.testDispatcher
+        sessionRepository, projectRepository, FakeTimeProvider(zone = MOSCOW), coroutineRule.testDispatcher
     )
 
     private fun session(start: LocalDateTime, seconds: Long, rows: Int): Session {
@@ -47,7 +58,10 @@ class GetProjectStatisticsServiceTest : BaseTest() {
             Result.Success(listOf(late, night, evening))
         val tuesday = DailyStat(monday.plusDays(1), listOf(evening, night))
 
-        assertEquals(Result.Success(listOf(tuesday, DailyStat(monday, listOf(late)))), service(projectId))
+        val expected = ProjectStatistics(
+            days = listOf(tuesday, DailyStat(monday, listOf(late))), pace = null, rowsLeft = RowCount.create(60)
+        )
+        assertEquals(Result.Success(expected), service(projectId))
         assertEquals(Duration.create(1200L) to RowCount.create(10), tuesday.time to tuesday.rows)
     }
 

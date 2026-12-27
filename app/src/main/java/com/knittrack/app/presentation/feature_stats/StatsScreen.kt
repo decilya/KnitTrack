@@ -21,10 +21,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.knittrack.app.R
-import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.model.ProjectStatistics
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 import java.time.Instant
@@ -38,8 +38,8 @@ import java.time.format.FormatStyle
  * Четыре состояния (в правильном порядке):
  * 1. isLoading → CircularProgressIndicator.
  * 2. error != null → сообщение об ошибке.
- * 3. dailyStats.isEmpty() → EmptyStateView (нет данных).
- * 4. else → список дней и сессий; нажатие на сессию открывает правку.
+ * 3. statistics.days.isEmpty() → EmptyStateView (нет данных).
+ * 4. else → темп и остаток, ниже список дней и сессий; нажатие на сессию открывает правку.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +92,7 @@ fun StatsScreen(
                         .padding(padding)
                 )
             }
-            state.dailyStats.isEmpty() -> {
+            state.statistics.days.isEmpty() -> {
                 EmptyStateView(
                     icon = Icons.Default.BarChart,
                     title = stringResource(R.string.no_stats_title),
@@ -102,26 +102,27 @@ fun StatsScreen(
                         .padding(padding)
                 )
             }
-            else -> DailyStatsList(state.dailyStats, viewModel::onAction, Modifier.padding(padding))
+            else -> DailyStatsList(state.statistics, viewModel::onAction, Modifier.padding(padding))
         }
     }
 }
 
-/** Дни вязания, сначала новые. Полоса сравнивает время дня с самым долгим днём. */
+/** Прогноз и дни вязания, сначала новые. Полоса сравнивает время дня с самым долгим днём. */
 @Composable
 private fun DailyStatsList(
-    dailyStats: List<DailyStat>,
+    statistics: ProjectStatistics,
     onAction: (StatsContract.Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val longest = remember(dailyStats) { dailyStats.maxOf { it.time.seconds }.coerceAtLeast(1L) }
+    val longest = remember(statistics) { statistics.days.maxOf { it.time.seconds }.coerceAtLeast(1L) }
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        items(dailyStats, key = { it.day.toEpochDay() }) { stat ->
+        item { Forecast(statistics) }
+        items(statistics.days, key = { it.day.toEpochDay() }) { stat ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stat.day.format(dateFormat), style = MaterialTheme.typography.titleSmall)
                 LinearProgressIndicator(

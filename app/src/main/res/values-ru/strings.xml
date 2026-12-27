@@ -374,4 +374,10 @@
     <string name="repeat_every">Повтор узора, рядов</string>
     <string name="repeat_hint">Например, убавка каждые 6 рядов: введите 6. На последнем ряду повтора телефон завибрирует.</string>
     <string name="repeat_position">Ряд %1$d из %2$d, повтор %3$d</string>
+    <string name="forecast_time_left">Ещё примерно %1$d ч %2$d мин</string>
+    <string name="forecast_rows_left">Осталось рядов: %1$d</string>
+    <string name="forecast_pace">Рядов в час: %1$s</string>
+    <string name="forecast_done">Цель достигнута</string>
+    <string name="forecast_no_target">Укажите в проекте, сколько рядов нужно, и здесь появится остаток.</string>
+    <string name="forecast_no_pace">Темп появится, когда будет %1$d сессии с таймером и рядами.</string>
 </resources>
