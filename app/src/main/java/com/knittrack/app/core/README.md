@@ -1,2 +1,3 @@
 # Core
-Базовые контракты, Result, AppError, TimeProvider, настройки логирования. Не зависит от других слоев.
+
+Общие контракты: `Result`, `AppError`, `BaseUseCase`, `TimeProvider`, ключи настроек, язык, лог. Не зависит от других слоёв.

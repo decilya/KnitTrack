@@ -1,14 +1,11 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Направление чтения схемы.
  *
  * [LTR] — слева направо, [RTL] — справа налево, [ALTERNATING] — чередование по
  * чётности индекса ряда: первый ряд лицевой и читается справа налево.
  */
-@Keep
 enum class PatternDirection {
     /** Слева направо: изнаночные ряды. */
     LTR {

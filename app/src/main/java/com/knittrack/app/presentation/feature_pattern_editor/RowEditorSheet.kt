@@ -10,7 +10,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +40,6 @@ fun RowEditorSheet(
     var numberText by remember { mutableStateOf(row.rowNumber.value.toString()) }
     val newNumber = numberText.toIntOrNull()?.let(RowNumber::createOrNull)
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
 
     if (showDeleteConfirm) {
         DeleteDialog(
@@ -55,10 +53,7 @@ fun RowEditorSheet(
         )
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.pattern_editor_row_editor_title))
             OutlinedTextField(

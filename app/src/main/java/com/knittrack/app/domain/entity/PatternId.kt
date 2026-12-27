@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Идентификатор схемы.
  *
@@ -12,7 +10,6 @@ import androidx.annotation.Keep
  * Зачем VO, а не Long: типобезопасность (PatternId != PatternRowId != ProjectId
  * на уровне компилятора), инкапсуляция инварианта.
  */
-@Keep
 @JvmInline
 value class PatternId private constructor(val value: Long) {
 

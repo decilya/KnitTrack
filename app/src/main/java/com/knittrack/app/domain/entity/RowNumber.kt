@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Номер ряда схемы.
  *
@@ -10,7 +8,6 @@ import androidx.annotation.Keep
  *
  * Защищает инвариант: значение >= 1.
  */
-@Keep
 @JvmInline
 value class RowNumber private constructor(val value: Int) {
 

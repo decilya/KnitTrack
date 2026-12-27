@@ -1,40 +1,19 @@
 package com.knittrack.app.domain.service
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * Тесты [TimerState.fromStringOrNull].
- *
- * Контракт: неизвестное значение → null (не fallback на IDLE — это
- * маскировало бы повреждённые данные DataStore как «таймер остановлен»).
- */
+/** Чтение сохранённого состояния таймера. */
 class TimerStateTest {
 
-    /** Корректное значение IDLE. */
+    /** Испорченное значение — null, а не IDLE: иначе сбой выглядел бы остановленным таймером. */
     @Test
-    fun fromStringOrNull_idle_returnsIdle() {
-        assertEquals(TimerState.IDLE, TimerState.fromStringOrNull("IDLE"))
-    }
+    fun brokenValueIsNotTakenForIdle() {
+        val saved = listOf("IDLE", "RUNNING", "PAUSED", "BROKEN", "", "running")
 
-    /** Корректное значение RUNNING. */
-    @Test
-    fun fromStringOrNull_running_returnsRunning() {
-        assertEquals(TimerState.RUNNING, TimerState.fromStringOrNull("RUNNING"))
-    }
-
-    /** Корректное значение PAUSED. */
-    @Test
-    fun fromStringOrNull_paused_returnsPaused() {
-        assertEquals(TimerState.PAUSED, TimerState.fromStringOrNull("PAUSED"))
-    }
-
-    /** Неизвестное значение — null, не IDLE. */
-    @Test
-    fun fromStringOrNull_unknown_returnsNull() {
-        assertNull(TimerState.fromStringOrNull("BROKEN"))
-        assertNull(TimerState.fromStringOrNull(""))
-        assertNull(TimerState.fromStringOrNull("running"))
+        assertEquals(
+            listOf(TimerState.IDLE, TimerState.RUNNING, TimerState.PAUSED, null, null, null),
+            saved.map(TimerState::fromStringOrNull)
+        )
     }
 }

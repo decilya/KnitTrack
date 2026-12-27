@@ -1,41 +1,35 @@
 package com.knittrack.app.core.base
 
 import com.knittrack.app.core.common.AppErrorMapper
-import kotlinx.coroutines.CancellationException
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.di.IoDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 
 /**
- * Базовый абстрактный класс для UseCase, возвращающих поток данных (Flow).
+ * Сценарий, который возвращает поток: работает на фоновом диспетчере, а сбой источника
+ * пишет в лог и отдаёт последним элементом как [Result.Error].
  *
- * @param Params Тип входных параметров (должен быть contravariant — `in`).
- * @param T Тип элементов потока (должен быть covariant — `out`).
- * @param dispatcher Диспетчер корутин для выполнения фоновой работы.
+ * @see BaseUseCase Сценарий с одним результатом.
  */
 abstract class BaseFlowUseCase<in Params, out T>(
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) {
-    /**
-     * Основной метод, возвращающий поток данных.
-     */
+    /** Поток значений без обработки сбоев. */
     protected abstract fun execute(params: Params): Flow<T>
 
-    /**
-     * Оператор вызова. Добавляет обработку ошибок в поток и переключает
-     * контекст на фоновый диспетчер.
-     */
+    /** Запускает сценарий; отмена корутины проходит насквозь. */
     operator fun invoke(params: Params): Flow<Result<T>> = execute(params)
-        // Явное приведение типа ЗДЕСЬ НЕОБХОДИМО, чтобы компилятор Kotlin
-        // правильно вывел тип Flow как Flow<Result<T>>, а не Flow<Result.Success<T>>.
-        // Без этого блок catch не сможет эмитить Result.Error.
-        .map<T, Result<T>> { data -> Result.Success(data) }
+        // Тип указан явно: иначе выводится Flow<Result.Success<T>>, и catch не сможет отдать ошибку.
+        .map<T, Result<T>> { value -> Result.Success(value) }
         .catch { e ->
             if (e is CancellationException) throw e
+            Timber.e(e, "Unexpected failure in %s", this@BaseFlowUseCase.javaClass.simpleName)
             emit(Result.Error(AppErrorMapper.map(e)))
         }
         .flowOn(dispatcher)

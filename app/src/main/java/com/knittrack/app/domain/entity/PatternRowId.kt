@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Идентификатор ряда схемы.
  *
@@ -11,7 +9,6 @@ import androidx.annotation.Keep
  *
  * Отдельный тип от PatternId (типобезопасность: нельзя перепутать).
  */
-@Keep
 @JvmInline
 value class PatternRowId private constructor(val value: Long) {
 

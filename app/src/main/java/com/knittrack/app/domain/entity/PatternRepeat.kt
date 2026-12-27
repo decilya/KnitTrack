@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Раппорт схемы — повторяющийся фрагмент с кодом и размерами.
  *
@@ -13,7 +11,6 @@ import androidx.annotation.Keep
  * @property stitchCount Количество петель в раппорте.
  * @property rowCount Количество рядов в раппорте.
  */
-@Keep
 data class PatternRepeat(
     val code: String,
     val stitchCount: StitchCount,

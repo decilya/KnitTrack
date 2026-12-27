@@ -3,9 +3,10 @@
 Этот документ содержит жесткие правила, которые проверяются на код-ревью и автоматически (detekt).
 
 ## 1. Слои и архитектура
-- Presentation -> Service -> Repository -> DAO.
-- Domain не знает про Android, Room, Gson. Импорты `android.*` и `androidx.*` (кроме `androidx.annotation`) запрещены.
-- Use case = один сценарий (например, `AddProjectService`).
+- Presentation -> Domain (сценарий `*UseCase` или `*Service`) -> порт репозитория <- Data (`*RepositoryImpl` -> DAO). Границы слоёв проверяет `LayerBoundariesTest`.
+- Domain не знает про Android, Room, Gson. Импорты `android.*` и `androidx.*` запрещены.
+- Use case = один сценарий (например, `AddProjectService`) и один класс: пара «Service + UseCase», где второй лишь вызывает первый, не заводится.
+- Если сценарий ничего не добавил бы к вызову порта, ViewModel обращается к порту `domain/repository` напрямую.
 - Provider вводится только если источников данных больше одного (ниже Repository).
 
 ## 2. Ошибки и корутины
@@ -13,6 +14,8 @@
 - Ошибки типизируются через `AppError` (Validation, NotFound, Io, Database, Network, Unknown).
 - В `catch` первым всегда идет `CancellationException` (и пробрасывается).
 - Все `catch` логируются через `Timber.e(e, "message")`.
+- Репозитории обращаются к базе через `databaseCall` и `changeExisting` (`DatabaseAccess.kt`): там один раз решено, что отмена пробрасывается, сбой пишется в лог, а ноль строк — `NotFoundError`.
+- Непредвиденное исключение сценария ловят и пишут в лог `BaseUseCase` и `BaseFlowUseCase`; свой `catch` в сценарии не нужен.
 - Исключение ловится на границе Data и переводится в `AppError`. Глобального обработчика нет: непойманное исключение — падение приложения.
 - Вид ошибки определяется по классу исключения, а не по тексту `message`. Разбор текста допустим, только если иначе штатный отказ не отличить от сбоя; причина — в комментарии.
 

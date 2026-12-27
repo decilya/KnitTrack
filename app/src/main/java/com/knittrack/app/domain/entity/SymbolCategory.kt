@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Категория символа схемы.
  *
@@ -11,7 +9,6 @@ import androidx.annotation.Keep
  * ВАЖНО: enum НЕ содержит displayName. Локализация — через
  * SymbolCategoryLocalizer (Presentation), по аналогии с Category.
  */
-@Keep
 enum class SymbolCategory {
     /** Системный символ (глобальный справочник). */
     STANDARD,

@@ -73,26 +73,25 @@ Layers and dependency direction:
         down
     ViewModel (Action / State / Effect)
         down
-    Domain (UseCase, Result, Value Objects)
-        down
-    Data (Repositories, Room, DataStore, DTO)
-        down
-    Platform (Timer, FGS, Notification)
-        down
+    Domain (use cases, value objects, repository ports)
+        up
+    Data (repositories, Room, DataStore, backup) and Platform (timer, notification)
+
+    everything depends on
     Core (Result, AppError, Dispatchers, TimeProvider)
 
 Conventions:
 
-- DIP. Repository interfaces in `domain/repository`, implementations in `data/repository`. The domain layer does not import Android.
+- DIP. Repository interfaces in `domain/repository`, implementations in `data/repository`. The domain layer does not import Android; `LayerBoundariesTest` checks every layer.
 - Value objects. `Duration`, `ProjectName`, `ThemeMode` are immutable with private constructors and safe factories (`create`, `createOrNull`, `createOrDefault`).
-- MVI. One-way flow. Effects are emitted via `_effect.emit` and consumed as `Channel` or `SharedFlow` in the screen.
+- MVI. One-way flow. Effects go through a `Channel` and are collected in the screen.
 - Error handling. Every `try` block catches `CancellationException` first and rethrows it. Cancelling a coroutine is a signal, not an error.
 
 A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Clean Code) is in `docs/architecture/PHILOSOPHY.md`; the enforced rules are in `docs/architecture/STANDARDS.md`.
 
 ## Testing
 
-610 unit tests (JUnit 4, MockK, Robolectric), including Room migrations, DAOs and Compose screens.
+549 unit tests (JUnit 4, MockK, Robolectric), including Room migrations, DAOs and Compose screens.
 
     .\gradlew.bat clean test
 

@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Идентификатор проекта.
  *
@@ -16,7 +14,6 @@ import androidx.annotation.Keep
  *
  * @property value Числовое значение идентификатора.
  */
-@Keep
 @JvmInline
 value class ProjectId private constructor(val value: Long) {
 

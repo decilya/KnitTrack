@@ -1,6 +1,5 @@
 package com.knittrack.app.domain.entity
 
-
 /**
  * Где остановилось вязание проекта.
  *

@@ -18,6 +18,7 @@ import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.GetProjectStatisticsService
 import com.knittrack.app.domain.service.SessionCorrection
+import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -37,14 +38,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * Юнит-тесты для [StatsViewModel].
- *
- * Цель: убедиться, что ViewModel корректно извлекает аргумент projectId
- * из навигации (SavedStateHandle), запрашивает дневную статистику из
- * репозитория и правильно отрабатывает Result.Error — выставляет
- * errorRes с @StringRes id и снимает isLoading.
- */
+/** Экран статистики: загрузка, повтор, правка и удаление сессии. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatsViewModelTest {
 
@@ -77,8 +71,7 @@ class StatsViewModelTest {
         Dispatchers.setMain(testDispatcher)
         getProjectStatisticsService = mockk()
 
-        // Имитируем переход на экран статистики с аргументом "projectId" = 1L
-        savedStateHandle = SavedStateHandle(mapOf("projectId" to 1L))
+        savedStateHandle = SavedStateHandle(mapOf(PROJECT_ID_ARG to 1L))
     }
 
     /** Возвращает главный диспетчер. */
@@ -87,68 +80,29 @@ class StatsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /**
-     * Успешная загрузка статистики: state.statistics заполнен,
-     * isLoading снят, errorRes отсутствует.
-     *
-     * Arrange: репозиторий возвращает Result.Success с одним днём (1 час).
-     * Act:     создание ViewModel читает projectId=1L и делает запрос.
-     * Assert:  проверяем все поля итогового State.
-     */
+    /** Дни показаны после загрузки, а при сбое вместо них — причина. */
     @Test
-    fun loadStatsShouldUpdateStateWithDailyStatsOnSuccess() = runTest {
-        // --- Arrange ---
-        val mockStats = listOf(
-            dailyStat(day = 1)
+    fun loadOutcomeIsShown() = runTest {
+        val days = listOf(dailyStat(day = 1))
+        coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returnsMany listOf(
+            Result.Success(ProjectStatistics(days)),
+            Result.Error(AppError.UnknownError(IllegalStateException("db")))
         )
-        coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returns Result.Success(ProjectStatistics(mockStats))
 
-        // --- Act ---
-        viewModel = openStats(savedStateHandle)
+        val loaded = openStats(savedStateHandle).state.value
+        assertEquals(days, loaded.statistics.days)
+        assertNull(loaded.errorRes)
+        assertEquals(false, loaded.isLoading)
 
-        // --- Assert ---
-        val state = viewModel.state.value
-
-        assertEquals(mockStats, state.statistics.days)
-        assertEquals(false, state.isLoading)
-
-        // При успешном сценарии поле ошибки остаётся пустым
-        assertNull(state.errorRes)
+        val failed = openStats(savedStateHandle).state.value
+        assertEquals(emptyList<DailyStat>(), failed.statistics.days)
+        assertEquals(R.string.error_load_stats, failed.errorRes)
+        assertEquals(false, failed.isLoading)
     }
 
-    /**
-     * Ошибка репозитория: state.statistics пуст, isLoading снят,
-     * errorRes содержит R.string.error_load_stats.
-     *
-     * Arrange: репозиторий возвращает Result.Error.
-     * Act:     создание ViewModel.
-     * Assert:  проверяем errorRes и что список статистики пуст.
-     */
+    /** Без проекта показана ошибка: пустая статистика вводила бы в заблуждение. */
     @Test
-    fun loadStatsSetsErrorResWhenRepositoryReturnsError() = runTest {
-        // --- Arrange ---
-        val cause = RuntimeException("test db error")
-        coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returns
-            Result.Error(AppError.UnknownError(cause))
-
-        // --- Act ---
-        viewModel = openStats(savedStateHandle)
-
-        // --- Assert ---
-        val state = viewModel.state.value
-
-        assertEquals(R.string.error_load_stats, state.errorRes)
-        assertEquals(false, state.isLoading)
-        assertEquals(emptyList<DailyStat>(), state.statistics.days)
-    }
-
-    /**
-     * Без nav-аргумента projectId VM не делает запрос к репозиторию
-     * и сразу выставляет errorRes — UI покажет ошибку вместо пустой
-     * статистики, которая вводила бы в заблуждение.
-     */
-    @Test
-    fun missingProjectIdSetsErrorResWithoutRepositoryCall() = runTest {
+    fun missingProjectIsReportedWithoutQuery() = runTest {
         viewModel = openStats(SavedStateHandle())
 
         val state = viewModel.state.value
@@ -158,12 +112,9 @@ class StatsViewModelTest {
         coVerify(exactly = 0) { getProjectStatisticsService(any()) }
     }
 
-    /**
-     * Второй retry отменяет ещё не завершившийся первый запрос.
-     * В state остаётся ответ последнего вызова.
-     */
+    /** Повтор отменяет незавершённую загрузку: остаётся ответ последней. */
     @Test
-    fun retry_twice_cancelsPrevious() = runTest {
+    fun retryCancelsPreviousLoad() = runTest {
         val first = listOf(dailyStat(day = 1))
         val second = listOf(dailyStat(day = 2))
         var calls = 0

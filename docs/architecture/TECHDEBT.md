@@ -1,9 +1,18 @@
 # KnitTrac — Технический долг (TECHDEBT)
 
 ## Текущий техдолг
+
+### Большое ревью 27.12.2026: что осталось
+
+- [ ] **P3 (ISP):** `SettingsRepository` держит и настройки, и снимок таймера — вопрос 29 в [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
+- [ ] **P3 (SRP):** `PatternDao` превышает две оси из трёх — вопрос 30 там же.
+- [ ] **P3:** `TimerViewModel` и `PatternEditorViewModel` длиннее 300 строк. Это одна ось из трёх, роль у каждого одна; делить при следующей крупной правке.
+
+### Принятые риски
+
 | Файл / Место | Проблема | Почему так | План исправления |
 |---|---|---|---|
-| Migration 2→3 | Не покрыта тестами: instrumented-тест удалён, `2.json` в репозитории нет | Эмулятор крашится на AMD GPU (`QEMU2 CPU0 thread`), USB-устройства нет | **Принятый риск** (18.10.2026). Восстановить через `2.json` + Robolectric или прогон на USB-устройстве. |
+| Migration 2→3 | Тест `Migration2To3Test` есть, но не запускается: `2.json` в репозитории нет | Эмулятор крашится на AMD GPU (`QEMU2 CPU0 thread`), USB-устройства нет | **Принятый риск** (18.10.2026). Восстановить через `2.json` + Robolectric или прогон на USB-устройстве. |
 | SettingsScreen.kt (348 строк) | Слишком длинный файл | Много UI-состояний | Разбить на подкомпоненты |
 | ProjectDto | Добавлены поля totalRows/targetRowCount | Обратная совместимость | Версионирование DTO при синхронизации с бэкендом |
 
@@ -157,7 +166,7 @@
 - [x] `Symbol.ownerPatternId: Long?` -> `PatternId?` (LIN, Primitive Obsession). **Закрыт 02.11.2026** (P2-1).
 - [x] `Project.patternId: Long?` -> `PatternId?` (LIN, 7c) — закрыто в 4f9baab (7c-prep).
 - [x] `Project.currentPatternRowId: Long?` -> `PatternRowId?` — закрыто в 4f9baab (7c-prep).
-- [ ] `RowCount.isPositive()` / `StitchCount.isPositive()` (BIZ, 7e+):
+- [x] **Снято 27.12.2026** (сравнение с `ZERO` читается не хуже): `RowCount.isPositive()` / `StitchCount.isPositive()` (BIZ, 7e+):
   убрать прямые сравнения с `ZERO` в `init` блоках.
 - [ ] Pre-commit hook: проверка `.git/index.lock` (PROC).
 - [x] `Pattern` — God Class (SOLID, 7e+): разделение `PatternMetadata`, **Закрыто 25.12.2026.**
@@ -381,7 +390,7 @@ VM: 4 группы + PlatformDeps = **5 параметров** (порог 6, `@
 ### DDD / Domain
 - [x] **P2 (DDD):** `Pattern` — God Aggregate (13+ полей). Разделить на `PatternMetadata`, `PatternCalibration`, `PatternContent`. **Закрыто 25.12.2026.**
 - [x] **P2 (DDD):** `Project` — God Aggregate. Смешаны прогресс, метаданные и sync. Кандидат на разделение. **Закрыто 25.12.2026.**
-- [ ] **P3 (DDD):** `PatternRow` без `patternId` — утечка границ агрегата в Data-слой (метод `getOperationsForRow`, из-за которого пункт заведён, удалён 25.12.2026; он требовал оба id).
+- [x] **Снято 27.12.2026** (ряд живёт только внутри `Pattern`, свой id схемы ему не нужен): **P3 (DDD):** `PatternRow` без `patternId` — утечка границ агрегата в Data-слой (метод `getOperationsForRow`, из-за которого пункт заведён, удалён 25.12.2026; он требовал оба id).
 
 ### Presentation / Android
 - [x] **P2 (SRP):** `PatternEditorViewModel` — God State (15+ полей), `@Suppress("LargeClass")`, `TODO(P2)` без issue. **Закрыто 25.12.2026:** `State` из трёх частей, история вынесена в `OperationHistoryEditor`, `@Suppress` и `TODO` нет.
@@ -555,7 +564,7 @@ overlap detection, iteration order), затем для каждой реализ
 - Схемы-источники (11.11.2026): японский аран, шарф с косами, кардиган соты — 
   требуют `rowSpan` (шишечки) и/или `colorHex` (colorwork).
 
-- [ ] **P3 (infra):** Обновление стека до Kotlin 2.1.0 (K2 Compiler). Требует синхронного обновления Compose Compiler, KSP, Hilt и Firebase BoM (до 34+). Несет риски регрессии.
+- [x] **P3 (infra):** Обновление стека до Kotlin 2 (K2 Compiler). **Закрыто 26.12.2026** (Kotlin 2.4.21). Требует синхронного обновления Compose Compiler, KSP, Hilt и Firebase BoM (до 34+). Несет риски регрессии.
 - [ ] **P3 (ci):** Настроить передачу `google-services.json` в CI (решение владельца: секрет репозитория в base64, Crashlytics не отключать; сейчас используется `missingGoogleServicesStrategy = WARN`).
 - [x] **P1 (CI):** Добавлен `assembleDebugAndroidTest` в workflow (чтобы androidTest не гнил). **(Закрыто 16.11.2026)**
 - [x] **P1 (targetSdk):** Обновлен до 35, включен `enableEdgeToEdge`, `TimerScreen` обернут в `systemBarsPadding`. **(Закрыто 16.11.2026)**

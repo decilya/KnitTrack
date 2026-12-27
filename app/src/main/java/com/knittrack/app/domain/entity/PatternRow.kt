@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Ряд схемы.
  *
@@ -16,7 +14,6 @@ import androidx.annotation.Keep
  * @property rowNumber Номер ряда (1-based, для UI).
  * @property operations Упорядоченные по columnStart операции.
  */
-@Keep
 data class PatternRow(
     val id: PatternRowId,
     val rowNumber: RowNumber,

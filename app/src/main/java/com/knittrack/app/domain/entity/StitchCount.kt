@@ -1,13 +1,10 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Количество петель.
  *
  * Защищает инвариант: количество петель не может быть отрицательным.
  */
-@Keep
 @JvmInline
 value class StitchCount private constructor(val value: Int) {
     /** Фабричные функции и константы [StitchCount]. */

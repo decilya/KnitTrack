@@ -1,6 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
 import com.knittrack.app.core.common.SyncStatus
 
 /**
@@ -20,7 +19,6 @@ import com.knittrack.app.core.common.SyncStatus
  * @property syncStatus Статус синхронизации (по умолчанию PENDING).
  * @property uuid Устойчивый ключ; null — сессия ещё не сохранена или пришла из бэкапа до 1.4.
  */
-@Keep
 data class Session(
     val id: SessionId = SessionId.ZERO,
     val projectId: ProjectId,

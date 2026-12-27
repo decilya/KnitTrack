@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Символ схемы (системный или кастомный).
  *
@@ -22,7 +20,6 @@ import androidx.annotation.Keep
  * @property defaultColumnSpan Ширина символа по умолчанию в колонках.
  * @property defaultRowSpan Высота символа по умолчанию в рядах.
  */
-@Keep
 data class Symbol(
     val code: String,
     val ownerPatternId: PatternId? = null,

@@ -1,13 +1,10 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Количество рядов.
  *
  * Защищает инвариант: количество рядов не может быть отрицательным.
  */
-@Keep
 @JvmInline
 value class RowCount private constructor(val value: Int) {
     /** Фабричные функции и константы [RowCount]. */

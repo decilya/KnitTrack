@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Операция (петля) в ряду схемы.
  *
@@ -22,7 +20,6 @@ import androidx.annotation.Keep
  * @property rowSpanOverride Переопределение высоты (если отличается от symbol.defaultRowSpan).
  * @property repeatCode Код раппорта (если операция входит в раппорт).
  */
-@Keep
 data class PatternOperation(
     val patternRowId: PatternRowId,
     val columnStart: ColumnStart,

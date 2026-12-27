@@ -7,7 +7,7 @@
 
 ## 1. Слои
 
-Поток зависимостей направлен строго внутрь: Presentation и Platform знают Domain, Domain не знает ни Android, ни Room, ни Gson (проверяется DomainLayerTest). Core — сквозной слой, от которого зависят все.
+Поток зависимостей направлен строго внутрь: Presentation и Platform знают Domain, Domain не знает ни Android, ни Room, ни Gson (проверяется LayerBoundariesTest). Core — сквозной слой, от которого зависят все.
 
     [Внешние слои]
       Presentation (MVI: Screen, ViewModel, Contract)
@@ -118,13 +118,13 @@ Enum-типы домена (не VO, но там же): `Category`, `Technique`,
 
 | Нужно | Путь |
 |---|---|
-| Бизнес-операция | `domain/service/*Service` |
-| Сценарий (UseCase) | `domain/service/*UseCase` |
+| Сценарий | `domain/service/*UseCase` и `*Service` — один класс на действие |
 | Контракт репозитория | `domain/repository/*Repository` |
-| Реализация репозитория | `data/repository/*RepositoryImpl` |
+| Реализация репозитория | `data/repository/*RepositoryImpl`, обработка сбоев базы — `DatabaseAccess.kt` |
 | Room DAO / Entity / миграции | `data/local`, `data/local/entity`, `AppDatabaseMigrations` |
 | Контракт бэкапа | `data/dto`, версия — `CURRENT_VERSION` |
 | Маппинг слоёв | `data/mapper` (единственная точка конверсии) |
+| Общие части экранов | `presentation/common` |
 | MVI State/Intent/Effect | `presentation/feature_*/[Feature]Contract.kt` |
 | DI-модули | `core/di`, `data/di`, `platform/di`, `di/*Module.kt` |
-| Архитектурный тест слоёв | `app/src/test/java/com/knittrack/app/architecture/DomainLayerTest.kt` |
+| Архитектурный тест слоёв | `app/src/test/java/com/knittrack/app/architecture/LayerBoundariesTest.kt` |

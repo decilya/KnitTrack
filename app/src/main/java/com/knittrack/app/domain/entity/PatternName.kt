@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Название схемы вязания.
  *
@@ -11,7 +9,6 @@ import androidx.annotation.Keep
  *
  * MAX_LENGTH синхронизирован с ProjectName.MAX_LENGTH = 100.
  */
-@Keep
 @JvmInline
 value class PatternName private constructor(val value: String) {
 

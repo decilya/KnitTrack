@@ -20,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,10 +70,7 @@ fun LegendEditorSheet(pattern: Pattern, showAddButton: Boolean, callbacks: Legen
         )
     }
 
-    ModalBottomSheet(
-        onDismissRequest = callbacks.onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    ) {
+    ModalBottomSheet(onDismissRequest = callbacks.onDismiss) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.pattern_editor_legend_title), style = MaterialTheme.typography.titleLarge)
             if (showAddButton) {

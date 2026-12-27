@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Идентификатор сессии вязания.
  *
@@ -13,7 +11,6 @@ import androidx.annotation.Keep
  *
  * @property value Числовое значение идентификатора.
  */
-@Keep
 @JvmInline
 value class SessionId private constructor(val value: Long) {
 

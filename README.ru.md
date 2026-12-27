@@ -69,26 +69,25 @@ adb не в PATH. Эмулятор запускать через Android Studio,
         вниз
     ViewModel (Action / State / Effect)
         вниз
-    Domain (UseCase, Result, Value Objects)
-        вниз
-    Data (Repositories, Room, DataStore, DTO)
-        вниз
-    Platform (Timer, FGS, Notification)
-        вниз
+    Domain (сценарии, объекты-значения, порты репозиториев)
+        вверх
+    Data (репозитории, Room, DataStore, бэкап) и Platform (таймер, уведомление)
+
+    от Core зависят все
     Core (Result, AppError, Dispatchers, TimeProvider)
 
 Соглашения:
 
-- DIP. Интерфейсы репозиториев в domain/repository, реализации в data/repository. Домен не импортирует Android.
+- DIP. Интерфейсы репозиториев в domain/repository, реализации в data/repository. Домен не импортирует Android; границы всех слоёв проверяет LayerBoundariesTest.
 - Value Objects. Duration, ProjectName, ThemeMode — неизменяемые, с приватным конструктором и безопасными фабриками (create, createOrNull, createOrDefault).
-- MVI. Однонаправленный поток. Эффекты через _effect.emit, потребляются как Channel или SharedFlow в экране.
+- MVI. Однонаправленный поток. Эффекты идут через Channel, экран их собирает.
 - Обработка ошибок. Каждый try ловит CancellationException первым и пробрасывает её. Отмена корутины — сигнал, не ошибка.
 
 Подробный стандарт (Clean Architecture, DDD, SOLID, Symfony-подобная структура, Clean Code) — в файле docs/architecture/PHILOSOPHY.md; проверяемые правила — в docs/architecture/STANDARDS.md.
 
 ## Тесты
 
-610 unit-тестов (JUnit 4, MockK, Robolectric), включая миграции Room, DAO и экраны Compose.
+549 unit-тестов (JUnit 4, MockK, Robolectric), включая миграции Room, DAO и экраны Compose.
 
     .\gradlew.bat clean test
 

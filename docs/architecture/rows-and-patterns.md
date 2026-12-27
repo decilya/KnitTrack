@@ -128,7 +128,7 @@ data class PatternRepeat(
 | B | `row IS NOT NULL → currentRowNumber = row.rowNumber` — **снят в v10 (3NF)** | — (derived через JOIN) | — | UI (derived) |
 | C | `row IS NULL → currentRowNumber = 0` — **снят в v10 (3NF)** | — (derived через JOIN) | — | UI (derived) |
 | D | `currentStitch > 0 → currentPatternRowId != null` | `UpdateStitchUseCase` | `trg_progress_check` (v10) | — |
-| E | `repeat_code ∈ pattern_repeats(pattern_id, code)` | `AddPatternOperationService.validateRepeat` | `trg_repeat_code_check` (v9) | — |
+| E | `repeat_code ∈ pattern_repeats(pattern_id, code)` | `PatternOperationCheck` | `trg_repeat_code_check` (v9) | — |
 
 **v10 (P2, 3NF):** `projects.current_row_number` удалена. `currentRowNumber` — derived
 через `LEFT JOIN pattern_rows pr ON pr.id = p.current_pattern_row_id` (маппер в

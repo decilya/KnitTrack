@@ -9,9 +9,9 @@ import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.domain.entity.ThemeMode
+import com.knittrack.app.domain.repository.DataExporter
+import com.knittrack.app.domain.repository.DataImporter
 import com.knittrack.app.domain.repository.SettingsRepository
-import com.knittrack.app.domain.service.ExportDataService
-import com.knittrack.app.domain.service.ImportDataService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -37,8 +37,8 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val localeService: LocaleService,
-    private val exportDataService: ExportDataService,
-    private val importDataService: ImportDataService
+    private val dataExporter: DataExporter,
+    private val dataImporter: DataImporter
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsContract.State())
@@ -138,7 +138,7 @@ class SettingsViewModel @Inject constructor(
         if (_state.value.isExporting) return
         _state.update { it.copy(isExporting = true) }
         viewModelScope.launch {
-            val saved = outputStream.consume { exportDataService(it) }
+            val saved = outputStream.consume { dataExporter.exportTo(it) }
             _state.update { it.copy(isExporting = false) }
             showMessage(
                 when (saved) {
@@ -153,7 +153,7 @@ class SettingsViewModel @Inject constructor(
         if (_state.value.isImporting) return
         _state.update { it.copy(isImporting = true) }
         viewModelScope.launch {
-            val imported = inputStream.consume { importDataService(it) }
+            val imported = inputStream.consume { dataImporter.importFrom(it) }
             _state.update { it.copy(isImporting = false) }
             when (imported) {
                 is Result.Success -> announceImportSuccess()

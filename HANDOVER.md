@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 610 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v14; формат бэкапа 1.6.
+**Метрики:** 549 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v14; формат бэкапа 1.6.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -87,7 +87,7 @@ Firebase используется только для Crashlytics. Data Safety D
 - Таймер переживает смерть процесса через `TimerSnapshot` в DataStore; неизвестное состояние — `fromStringOrNull`, не fallback на IDLE.
 - Одинаковые названия схем разрешены. Стек undo/redo после смерти процесса не сохраняется.
 - `state` и `effect` редактора пишет только `PatternEditorViewModel`; выделенные классы возвращают результат.
-- Compose-тесты наследуют `ComposeUiTestBase`, тексты берут из `stringResource` внутри `setContent`: соседние тесты могут оставить в JVM другую локаль. `ui-test-manifest` не используется — ломает release-прогон.
+- Compose-тесты наследуют `ComposeUiTestBase`, тексты берут из `stringResource` внутри `setContent`: соседние тесты могут оставить в JVM другую локаль. `ui-test-manifest` не используется: активность тестов регистрирует `ComposeUiTestBase`.
 - Один коммит на задачу, формат `тип(scope): описание`; коммиты только на русском.
 
 ### 3.3. План
@@ -111,7 +111,7 @@ Firebase используется только для Crashlytics. Data Safety D
 
 ### 4.1. Слои
 
-Presentation — Service — Repository — Provider — DAO/DataStore/Cache.
+Presentation — Domain (сценарии и порты) — Repository — Provider — DAO/DataStore/Cache.
 Gateway — рядом с Repository, для внешних систем (сервер Sync), используется SyncService.
 
 ### 4.2. Три понятия (НЕ ПУТАТЬ)
@@ -141,7 +141,7 @@ Gateway = обёртка над внешней системой, аналог HT
 #### 4.5.1. Clean Architecture
 
 1. Зависимости направлены внутрь.
-2. Domain не знает про Android. В domain/ запрещены import android.*, androidx.*, com.google.gson.*, androidx.room.*. Проверяется `DomainLayerTest`.
+2. Domain не знает про Android. В domain/ запрещены import android.*, androidx.*, com.google.gson.*, androidx.room.*. Проверяется `LayerBoundariesTest`.
 3. Границы через интерфейсы (domain — интерфейс, data/platform — реализация, Hilt @Binds).
 4. Сущности пересекают границы, DTO — нет.
 5. Use case = один сценарий.
@@ -201,16 +201,14 @@ Hilt — единственный контейнер.
 
 #### 4.5.7. Что проверяется автоматически
 
-Clean Architecture — Detekt ForbiddenImport + DomainLayerTest.
+Clean Architecture — LayerBoundariesTest: направление импортов всех слоёв.
 SOLID (SRP) — Detekt LongMethod, LargeClass.
-SOLID (DIP) — ручной review + architecture test.
-DI (scope) — кастомное @Singleton на impl.
-Clean Code (имена) — Detekt NamingConvention.
+SOLID (DIP) — LayerBoundariesTest и ручное ревью.
+Clean Code (имена) — Detekt, группа naming.
 Clean Code (функции) — Detekt LongParameterList, ReturnCount.
 Clean Code (комментарии) — Detekt ForbiddenComment (отключено).
-Symfony (суффиксы) — Detekt ClassNaming.
 
-Не проверяется автоматически: VO vs примитив, границы агрегатов DDD, уровень абстракции.
+Не проверяется автоматически: @Singleton на impl, суффиксы классов, VO vs примитив, границы агрегатов DDD, уровень абстракции.
 
 #### 4.5.8. Приоритеты при конфликте
 
@@ -599,11 +597,11 @@ core — base (BaseUseCase, BaseFlowUseCase), common (AppError, Result, SyncStat
 data — dto, local (entity, dao, AppDatabase, миграции, DatabaseCallback), mapper, parser, renderer, repository, di.
 domain — entity, model, repository, service.
 platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
-presentation — feature_add_project, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
+presentation — feature_add_project, feature_card, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 610 тестов (только debug: с AGP 9 release-прогона тестов нет, release проверяется сборкой с R8).
+app/src/test — 549 тестов (только debug: с AGP 9 release-прогона тестов нет, release проверяется сборкой с R8).
 
-app/proguard-rules.pro — Gson, Coroutines, attributes (не пуст).
+app/proguard-rules.pro — имена полей DTO бэкапа; остальные правила приносят библиотеки.
 
 app/build.gradle.kts.
 build.gradle.kts — root, detekt plugin.
@@ -624,7 +622,7 @@ Feature flags, Security, Performance — после релиза.
 
 ### 12.2. Открытые вопросы
 
-1. Signing config (JKS) для релиза — до Фазы 5.
+1. Ключ загрузки и секреты CI — владелец, по [release-checklist.md](docs/product/release-checklist.md); конфигурация подписи готова.
 2. Play Console account — проверить до Фазы 5.
 3. ktlint не подключён (форматирование); Detekt — единственный статический анализ.
 4. Расширение Detekt (отдельный коммит на правило, с анализом нарушений): `ForbiddenComment` (TODO без issue), `TooGenericExceptionCaught`, `SwallowedException`.

@@ -44,14 +44,15 @@ internal fun PatternCatalog(
         }
         items(patterns, key = { it.id.value }) { pattern ->
             ListItem(
-                headlineContent = { Text(pattern.name.value) },
                 trailingContent = {
                     IconButton(onClick = { deleting = pattern }) {
                         Icon(Icons.Default.Delete, stringResource(R.string.pattern_delete, pattern.name.value))
                     }
                 },
                 modifier = Modifier.clickable { onSelect(pattern.id) }
-            )
+            ) {
+                Text(pattern.name.value)
+            }
             HorizontalDivider()
         }
     }

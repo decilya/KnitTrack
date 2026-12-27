@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Длина (span) операции в колонках или рядах.
  *
@@ -9,7 +7,6 @@ import androidx.annotation.Keep
  * занимает 0 колонок/рядов). Используется в [Symbol] (defaultColumnSpan,
  * defaultRowSpan) и [PatternOperation] (columnSpanOverride, rowSpanOverride).
  */
-@Keep
 @JvmInline
 value class Span private constructor(val value: Int) {
 

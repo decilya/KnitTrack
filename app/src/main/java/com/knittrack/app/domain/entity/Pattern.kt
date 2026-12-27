@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Схема вязания. Чтение, фон и содержимое — объекты-значения со своими
  * инвариантами. Fork — не метод агрегата, а отдельный сервис.
@@ -14,7 +12,6 @@ import androidx.annotation.Keep
  * @property uuid Устойчивый ключ схемы; null — схема ещё не сохранена или
  *   пришла из бэкапа до версии 1.4.
  */
-@Keep
 data class Pattern(
     val id: PatternId,
     val name: PatternName,

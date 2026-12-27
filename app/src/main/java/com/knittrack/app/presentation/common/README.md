@@ -1,2 +1,3 @@
 # Presentation Common
-Переиспользуемые Compose-компоненты (EmptyStateView, SettingsSection и др.).
+
+Общие части экранов: `BackTopBar`, `LoadingView`, `EmptyStateView`, `RadioRow`, `SymbolChips`, диалоги, подписи enum (`EnumLabels`).

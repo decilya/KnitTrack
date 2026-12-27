@@ -1,7 +1,8 @@
 # Pattern Editor — дизайн (7f-B)
 
 > Исторический документ: проект этапа 7f-B. Часть имён и методов с тех пор изменилась
-> (`SymbolLocalizer` и `getOperationsForRow` удалены, redo сделан). Текущее состояние —
+> (`SymbolLocalizer` и `getOperationsForRow` удалены, redo сделан, пары «Service + UseCase»
+> слиты в один `*UseCase`). Текущее состояние —
 > `PROJECT_MAP.md` и код.
 
 ## 1. Назначение и границы

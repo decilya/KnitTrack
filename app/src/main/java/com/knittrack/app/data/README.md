@@ -1,2 +1,3 @@
 # Data
-Реализация репозиториев, Room (DAO, Entity), DataStore, DTO, мапперы. Знает только про Domain.
+
+Репозитории, Room, DataStore, бэкап (DTO, разбор, экспорт), рендеринг SVG и PDF. Знает только Domain и Core.

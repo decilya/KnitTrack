@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Начальная колонка операции в ряду схемы.
  *
@@ -11,7 +9,6 @@ import androidx.annotation.Keep
  *
  * Защищает инвариант: значение >= 0.
  */
-@Keep
 @JvmInline
 value class ColumnStart private constructor(val value: Int) {
 

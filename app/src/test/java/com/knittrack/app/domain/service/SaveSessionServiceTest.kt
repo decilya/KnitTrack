@@ -1,104 +1,66 @@
 package com.knittrack.app.domain.service
 
-import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.AppError
-import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
-import com.knittrack.app.domain.repository.SessionRepository
+import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Duration
-import com.knittrack.app.domain.entity.Session
-import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.entity.SessionId
+import com.knittrack.app.domain.repository.SessionRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Юнит-тесты для [SaveSessionService].
- * Проверяют валидацию входных данных и корректное делегирование атомарного сохранения в репозиторий.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
-class SaveSessionServiceTest {
+/** Сохранение сессии: что попадает в базу и что туда не попадает. */
+class SaveSessionServiceTest : BaseTest() {
 
-    private val testDispatcher = UnconfinedTestDispatcher()
-    private val sessionRepository: SessionRepository = mockk()
-    private val timeProvider = FakeTimeProvider()
-    private val service = SaveSessionService(sessionRepository, timeProvider, testDispatcher)
+    private val repository: SessionRepository = mockk()
+    private val service = SaveSessionService(repository, FakeTimeProvider(wallClock = NOW), coroutineRule.testDispatcher)
+
+    private fun params(start: Long?, seconds: Long, rows: Int) = SaveSessionParams(
+        projectId = ProjectId.create(1L), startTimestamp = start,
+        duration = Duration.create(seconds), rowCount = RowCount.create(rows)
+    )
 
     /** Без времени и без рядов сохранять нечего. */
     @Test
-    fun invokeReturnsValidationErrorWhenSessionIsEmpty() = runTest {
-        // Arrange
-        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, duration = Duration.ZERO, rowCount = RowCount.ZERO)
-        
-        // Act
-        val result = service(params)
-        
-        // Assert
-        assertTrue(result is Result.Error)
-        assertEquals(ErrorCode.EMPTY_SESSION, (result as Result.Error).error.code)
-        coVerify(exactly = 0) { sessionRepository.addSessionAtomically(any()) }
+    fun emptySessionIsRejected() = runTest {
+        val outcome = service(params(start = 1_000L, seconds = 0, rows = 0))
+
+        assertEquals(ErrorCode.EMPTY_SESSION, (outcome as Result.Error).error.code)
+        coVerify(exactly = 0) { repository.addSessionAtomically(any()) }
     }
 
-    /** Ряды, набранные без таймера, — сессия нулевой длины, отнесённая к моменту сохранения. */
+    /** Сессия кончается через свою длительность; ряды без таймера относятся к моменту сохранения. */
     @Test
-    fun rowsWithoutTimeAreSavedAtCurrentMoment() = runTest {
-        timeProvider.wallClock = NOW
+    fun sessionIsSavedWithItsTimeAndRows() = runTest {
         val saved = slot<Session>()
-        coEvery { sessionRepository.addSessionAtomically(capture(saved)) } returns Result.Success(SessionId.create(10L))
-        val params = SaveSessionParams(
-            projectId = ProjectId.create(1L), startTimestamp = null, duration = Duration.ZERO, rowCount = RowCount.create(3)
-        )
+        coEvery { repository.addSessionAtomically(capture(saved)) } returns Result.Success(SessionId.create(10L))
 
-        assertTrue(service(params) is Result.Success)
+        assertEquals(Result.Success(SessionId.create(10L)), service(params(start = 1_000L, seconds = 4, rows = 5)))
+        assertEquals("с таймером", listOf(1_000L, 5_000L), saved.captured.run { listOf(startTimestamp, endTimestamp) })
+        assertEquals(RowCount.create(5), saved.captured.rowCount)
 
-        assertEquals(NOW, saved.captured.startTimestamp)
-        assertEquals(NOW, saved.captured.endTimestamp)
+        service(params(start = null, seconds = 0, rows = 3))
+        assertEquals("без таймера", listOf(NOW, NOW), saved.captured.run { listOf(startTimestamp, endTimestamp) })
         assertEquals(RowCount.create(3), saved.captured.rowCount)
     }
 
-    /**
-     * Проверяет успешный сценарий: валидные параметры передаются в атомарный метод репозитория.
-     */
+    /** Сбой записи доходит до экрана: иначе он сбросил бы несохранённую сессию. */
     @Test
-    fun invokeDelegatesToAtomicRepositoryMethodOnSuccess() = runTest {
-        // Arrange
-        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, duration = Duration.create(4L), rowCount = RowCount.create(5))
-        coEvery { sessionRepository.addSessionAtomically(any()) } returns Result.Success(SessionId.create(10L))
-        
-        // Act
-        val result = service(params)
-        
-        // Assert
-        assertTrue(result is Result.Success)
-        assertEquals(SessionId.create(10L), (result as Result.Success).data)
-        coVerify { sessionRepository.addSessionAtomically(any()) }
-    }
+    fun saveFailureIsReturned() = runTest {
+        val failure = Result.Error(AppError.DatabaseError(IllegalStateException("db")))
+        coEvery { repository.addSessionAtomically(any()) } returns failure
 
-    /**
-     * Проверяет, что ошибка репозитория корректно прокидывается наверх.
-     */
-    @Test
-    fun invokeReturnsErrorWhenAtomicRepositoryMethodFails() = runTest {
-        // Arrange
-        val params = SaveSessionParams(projectId = ProjectId.create(1L), startTimestamp = 1_000L, duration = Duration.create(4L), rowCount = RowCount.create(5))
-        coEvery { sessionRepository.addSessionAtomically(any()) } returns 
-            Result.Error(AppError.DatabaseError(Exception("DB constraint fail")))
-        
-        // Act
-        val result = service(params)
-        
-        // Assert
-        assertTrue(result is Result.Error)
-        coVerify { sessionRepository.addSessionAtomically(any()) }
+        assertEquals(failure, service(params(start = 1_000L, seconds = 4, rows = 5)))
     }
 
     private companion object {

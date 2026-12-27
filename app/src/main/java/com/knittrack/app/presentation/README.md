@@ -1,2 +1,3 @@
 # Presentation
-Jetpack Compose экраны, ViewModel, MVI-контракты (State, Action, Effect).
+
+Экраны Compose, ViewModel и их контракты (State, Action или Intent, Effect). Данные получает через Domain.

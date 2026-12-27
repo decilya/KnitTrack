@@ -1,7 +1,5 @@
 package com.knittrack.app.domain.entity
 
-import androidx.annotation.Keep
-
 /**
  * Проект вязания: то, что вяжут. Прогресс, итоги и служебные метки — отдельные
  * объекты-значения со своими правилами.
@@ -14,7 +12,6 @@ import androidx.annotation.Keep
  * @property totals Накопленные итоги и цель.
  * @property uuid Устойчивый ключ; null — проект ещё не сохранён или пришёл из бэкапа до 1.4.
  */
-@Keep
 data class Project(
     val id: ProjectId = ProjectId.ZERO,
     val name: ProjectName,
