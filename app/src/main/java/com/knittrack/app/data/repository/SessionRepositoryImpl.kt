@@ -82,4 +82,26 @@ class SessionRepositoryImpl @Inject constructor(
         Result.Error(AppError.DatabaseError(e))
     }
 
+    override suspend fun updateSession(session: Session): Result<Unit> = changeExisting("updateSession") {
+        sessionDao.updateSessionAndProjectTotals(
+            session.toEntity().copy(
+                updatedAt = timeProvider.currentTimeMillis(),
+                syncStatus = SyncStatus.PENDING.name
+            )
+        )
+    }
+
+    override suspend fun deleteSession(id: SessionId): Result<Unit> = changeExisting("deleteSession") {
+        sessionDao.deleteSessionAndDecrementProjectTotals(id.value, timeProvider.currentTimeMillis())
+    }
+
+    /** Выполняет [change]; false от него значит, что сессии уже нет. */
+    private suspend fun changeExisting(operation: String, change: suspend () -> Boolean): Result<Unit> = try {
+        if (change()) Result.Success(Unit) else Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "%s failed", operation)
+        Result.Error(AppError.DatabaseError(e))
+    }
 }

@@ -5,13 +5,10 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.entity.DailyStat
-import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
-import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.repository.SessionRepository
 import java.time.Instant
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 
@@ -33,13 +30,7 @@ class GetProjectStatisticsService @Inject constructor(
         val zone = timeProvider.zone()
         return sessions
             .groupBy { Instant.ofEpochMilli(it.startTimestamp).atZone(zone).toLocalDate() }
-            .map { (day, daySessions) -> daySessions.toDailyStat(day) }
+            .map { (day, daySessions) -> DailyStat(day, daySessions.sortedByDescending { it.startTimestamp }) }
             .sortedByDescending { it.day }
     }
-
-    private fun List<Session>.toDailyStat(day: LocalDate) = DailyStat(
-        day = day,
-        time = Duration.create(sumOf { it.durationSeconds.seconds }),
-        rows = RowCount.create(sumOf { it.rowCount.value })
-    )
 }

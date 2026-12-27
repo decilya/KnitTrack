@@ -362,4 +362,12 @@
     <string name="card_measurements_hint_clasp">Из обхвата запястья или шеи вычтите застёжку, обычно 2–2,5 см. Длина даёт ряды, ширина — бусины.</string>
     <string name="card_measurements_hint_cord">Длина даёт ряды и шнур. Толстому шнуру и частым узлам нужен запас.</string>
     <string name="card_measurements_hint_canvas">Ширина и высота вышивки дают число крестиков и размер канвы.</string>
+    <string name="session_edit">Исправить сессию</string>
+    <string name="session_delete">Удалить сессию</string>
+    <string name="session_delete_title">Удалить сессию?</string>
+    <string name="session_delete_text">Её время и ряды вычтутся из проекта. Вернуть сессию нельзя.</string>
+    <string name="duration_hours">Часы</string>
+    <string name="duration_minutes">Минуты</string>
+    <string name="forgotten_timer_title">Таймер шёл очень долго</string>
+    <string name="forgotten_timer_text">Возможно, его забыли выключить. Поправьте время, если вязали меньше.</string>
 </resources>

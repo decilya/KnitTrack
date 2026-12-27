@@ -31,4 +31,15 @@ data class Session(
     val updatedAt: Long,
     val syncStatus: SyncStatus = SyncStatus.PENDING,
     val uuid: SessionUuid? = null
-)
+) {
+    /** Та же сессия с исправленными временем и рядами; начало не меняется. */
+    fun corrected(duration: Duration, rows: RowCount): Session = copy(
+        endTimestamp = startTimestamp + duration.seconds * MILLIS_IN_SECOND,
+        durationSeconds = duration,
+        rowCount = rows
+    )
+
+    private companion object {
+        const val MILLIS_IN_SECOND = 1_000L
+    }
+}

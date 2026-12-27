@@ -13,8 +13,13 @@ package com.knittrack.app.domain.entity
 @JvmInline
 value class Duration private constructor(val seconds: Long) {
 
+    /** Столько не вяжут без перерыва: таймер, скорее всего, забыли выключить. */
+    val looksForgotten: Boolean get() = seconds > FORGOTTEN_AFTER_SECONDS
+
     /** Фабричные функции и константы [Duration]. */
     companion object {
+        private const val FORGOTTEN_AFTER_SECONDS = 4 * 60 * 60L
+
         /** Нулевая длительность. */
         val ZERO: Duration = Duration(0L)
 

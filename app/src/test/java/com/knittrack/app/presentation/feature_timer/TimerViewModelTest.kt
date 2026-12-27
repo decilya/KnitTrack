@@ -14,6 +14,7 @@ import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.Category
+import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.model.SessionDraft
@@ -232,5 +233,28 @@ class TimerViewModelTest {
             ErrorMapper.map(ErrorCode.UNKNOWN_ERROR),
             (effect as TimerContract.Effect.ShowError).messageResId
         )
+    }
+
+    /** Забытый таймер останавливается и не сохраняется, пока человек не подтвердит или не поправит время. */
+    @Test
+    fun forgottenTimerAsksForTime() = runTest {
+        val night = 9 * 3_600L
+        every { sessionCoordinator.elapsedTime } returns MutableStateFlow(night)
+        coEvery { sessionCoordinator.saveSession(any()) } returns Result.Success(SessionId.create(1L))
+        val viewModel = TimerViewModel(
+            sessionCoordinator, progressCoordinator, SavedStateHandle(mapOf("projectId" to 1L)),
+            errorStringProvider, FakeSettingsRepository()
+        )
+
+        viewModel.onIntent(TimerContract.Intent.SaveSession)
+        assertEquals(Duration.create(night), viewModel.state.value.doubtfulTime)
+        verify { sessionCoordinator.pause() }
+        viewModel.onIntent(TimerContract.Intent.PostponeSaving)
+        assertEquals(null, viewModel.state.value.doubtfulTime)
+        coVerify(exactly = 0) { sessionCoordinator.saveSession(any()) }
+
+        viewModel.onIntent(TimerContract.Intent.SaveSession)
+        viewModel.onIntent(TimerContract.Intent.ConfirmTime(Duration.create(1_800L)))
+        coVerify(exactly = 1) { sessionCoordinator.saveSession(match { it.duration == Duration.create(1_800L) }) }
     }
 }

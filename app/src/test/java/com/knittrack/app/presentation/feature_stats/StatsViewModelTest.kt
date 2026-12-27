@@ -4,17 +4,27 @@ import com.knittrack.app.domain.entity.ProjectId
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.common.ErrorMapper
+import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.entity.SessionId
+import com.knittrack.app.domain.repository.SessionRepository
+import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.GetProjectStatisticsService
+import com.knittrack.app.domain.service.SessionCorrection
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -39,12 +49,26 @@ class StatsViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
 
+    private val errorStrings = mockk<ErrorStringProvider> {
+        every { getStringRes(any()) } answers { ErrorMapper.map(firstArg()) }
+    }
+    private val correctSession = mockk<CorrectSessionService>()
+    private val sessionRepository = mockk<SessionRepository>()
+    private val session = Session(
+        id = SessionId.create(3L), projectId = ProjectId.create(1L), startTimestamp = 0L, endTimestamp = 3_600_000L,
+        durationSeconds = Duration.create(3_600L), rowCount = RowCount.create(5), updatedAt = 0L
+    )
+
     private lateinit var getProjectStatisticsService: GetProjectStatisticsService
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: StatsViewModel
 
     private fun dailyStat(day: Int) =
-        DailyStat(LocalDate.of(2026, 12, day), Duration.create(3600L), RowCount.create(5))
+        DailyStat(LocalDate.of(2026, 12, day), listOf(session))
+
+    private fun openStats(route: SavedStateHandle) = StatsViewModel(
+        getProjectStatisticsService, correctSession, sessionRepository, errorStrings, route
+    )
 
     /** Подменяет диспетчер и готовит моки. */
     @Before
@@ -79,7 +103,7 @@ class StatsViewModelTest {
         coEvery { getProjectStatisticsService(ProjectId.create(1L)) } returns Result.Success(mockStats)
 
         // --- Act ---
-        viewModel = StatsViewModel(getProjectStatisticsService, savedStateHandle)
+        viewModel = openStats(savedStateHandle)
 
         // --- Assert ---
         val state = viewModel.state.value
@@ -107,7 +131,7 @@ class StatsViewModelTest {
             Result.Error(AppError.UnknownError(cause))
 
         // --- Act ---
-        viewModel = StatsViewModel(getProjectStatisticsService, savedStateHandle)
+        viewModel = openStats(savedStateHandle)
 
         // --- Assert ---
         val state = viewModel.state.value
@@ -124,7 +148,7 @@ class StatsViewModelTest {
      */
     @Test
     fun missingProjectIdSetsErrorResWithoutRepositoryCall() = runTest {
-        viewModel = StatsViewModel(getProjectStatisticsService, SavedStateHandle())
+        viewModel = openStats(SavedStateHandle())
 
         val state = viewModel.state.value
         assertEquals(R.string.error_load_stats, state.errorRes)
@@ -152,11 +176,44 @@ class StatsViewModelTest {
             }
         }
 
-        viewModel = StatsViewModel(getProjectStatisticsService, savedStateHandle)
+        viewModel = openStats(savedStateHandle)
         viewModel.onAction(StatsContract.Action.Retry)
 
         assertEquals(second, viewModel.state.value.dailyStats)
         assertEquals(false, viewModel.state.value.isLoading)
         coVerify(exactly = 2) { getProjectStatisticsService(ProjectId.create(1L)) }
+    }
+
+    /** Правка закрывает окно, уходит в сервис и перечитывает дни. */
+    @Test
+    fun correctionReloadsStats() = runTest {
+        coEvery { getProjectStatisticsService(any()) } returnsMany
+            listOf(Result.Success(listOf(dailyStat(1))), Result.Success(listOf(dailyStat(2))))
+        coEvery { correctSession(any()) } returns Result.Success(Unit)
+        viewModel = openStats(savedStateHandle)
+        viewModel.onAction(StatsContract.Action.Edit(session))
+        assertEquals(session, viewModel.state.value.edited)
+
+        viewModel.onAction(StatsContract.Action.Correct(session, Duration.create(60L), RowCount.create(2)))
+
+        assertNull(viewModel.state.value.edited)
+        assertEquals(listOf(dailyStat(2)), viewModel.state.value.dailyStats)
+        coVerify(exactly = 1) {
+            correctSession(SessionCorrection(session, Duration.create(60L), RowCount.create(2)))
+        }
+    }
+
+    /** Неудачное удаление объясняется, дни остаются на экране. */
+    @Test
+    fun failedDeletionIsExplained() = runTest {
+        coEvery { getProjectStatisticsService(any()) } returns Result.Success(listOf(dailyStat(1)))
+        coEvery { sessionRepository.deleteSession(session.id) } returns
+            Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND))
+        viewModel = openStats(savedStateHandle)
+
+        viewModel.onAction(StatsContract.Action.Delete(session))
+
+        assertEquals(R.string.error_session_not_found, viewModel.errors.first())
+        assertEquals(listOf(dailyStat(1)), viewModel.state.value.dailyStats)
     }
 }

@@ -57,6 +57,9 @@ class TimerViewModel @Inject constructor(
 
     private var chartLoading: Job? = null
 
+    /** Что сделать после сохранения, которое ждёт подтверждения времени. */
+    private var afterConfirmedSave: () -> Unit = {}
+
     init {
         // combine: elapsedTime + status из sessionCoordinator.
         //
@@ -134,6 +137,8 @@ class TimerViewModel @Inject constructor(
             is TimerContract.Intent.Pause -> sessionCoordinator.pause()
             is TimerContract.Intent.Reset -> handleReset()
             is TimerContract.Intent.SaveSession -> saveSession()
+            is TimerContract.Intent.ConfirmTime -> confirmTime(intent.duration)
+            is TimerContract.Intent.PostponeSaving -> _state.update { it.copy(doubtfulTime = null) }
             is TimerContract.Intent.IncrementRow -> moveRows(1)
             is TimerContract.Intent.DecrementRow -> moveRows(-1)
             is TimerContract.Intent.RefreshChart -> refreshChart()
@@ -276,12 +281,26 @@ class TimerViewModel @Inject constructor(
     }
 
     /**
-     * Сохранение сессии.
-     *
-     * Guard [TimerContract.State.isSaving] — синхронно до launch.
-     * Длительность берётся из монотонного elapsedTime (устойчиво к NTP-сдвигу).
+     * Сохраняет сессию, а если таймер похож на забытый, сначала останавливает его и спрашивает время.
      */
     private fun saveSession(afterSaved: () -> Unit = {}) {
+        val duration = Duration.create(_state.value.elapsedTime)
+        if (!duration.looksForgotten) {
+            storeSession(duration, afterSaved)
+            return
+        }
+        sessionCoordinator.pause()
+        afterConfirmedSave = afterSaved
+        _state.update { it.copy(doubtfulTime = duration) }
+    }
+
+    private fun confirmTime(duration: Duration) {
+        _state.update { it.copy(doubtfulTime = null) }
+        storeSession(duration, afterConfirmedSave)
+    }
+
+    /** Записывает сессию с временем [duration]; [TimerContract.State.isSaving] ставится до запуска корутины. */
+    private fun storeSession(duration: Duration, afterSaved: () -> Unit) {
         val currentState = _state.value
         if (currentState.isSaving) return
         val projectId = currentState.projectId
@@ -297,7 +316,7 @@ class TimerViewModel @Inject constructor(
                 val params = SaveSessionParams(
                     projectId = ProjectId.createOrDefault(projectId),
                     startTimestamp = currentState.startTimestamp.takeIf { currentState.elapsedTime > 0L },
-                    duration = Duration.create(currentState.elapsedTime),
+                    duration = duration,
                     rowCount = RowCount.createOrDefault(currentState.rowCount)
                 )
                 handleSessionResult(sessionCoordinator.saveSession(params), afterSaved)

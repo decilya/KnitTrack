@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_timer
 
+import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.Project
@@ -40,7 +41,9 @@ object TimerContract {
         /** Вибрировать ли на прибавлении счётчиков. */
         val hapticsEnabled: Boolean = true,
         /** Не гасить экран, пока открыт счётчик. */
-        val keepScreenOn: Boolean = true
+        val keepScreenOn: Boolean = true,
+        /** Время, которое похоже на забытый таймер: перед сохранением его предлагают поправить. */
+        val doubtfulTime: Duration? = null
     ) {
         /** Есть что сохранять: набрано время или ряды. */
         val hasSession: Boolean get() = elapsedTime > 0L || rowCount > 0
@@ -66,6 +69,10 @@ object TimerContract {
         object Reset : Intent()
         /** Сохранить сессию. */
         object SaveSession : Intent()
+        /** Сохранить сессию с временем, которое подтвердил или поправил человек. */
+        data class ConfirmTime(val duration: Duration) : Intent()
+        /** Не сохранять пока: вернуться к счётчику. */
+        object PostponeSaving : Intent()
         /** Прибавить ряд проекта и ряд схемы. */
         object IncrementRow : Intent()
         /** Убрать ряд, набранный в этой сессии, и вернуть схему. */

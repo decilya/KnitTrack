@@ -103,4 +103,38 @@ interface SessionDao {
         return newRowId
     }
 
+    /** Удаление сессии по id. @return 1 — удалена, 0 — id не найден. */
+    @Query("DELETE FROM sessions WHERE id = :id")
+    suspend fun deleteSessionById(id: Long): Int
+
+    /**
+     * Заменяет сессию и меняет итоги проекта на разницу одной транзакцией.
+     *
+     * @return false, если сессии уже нет.
+     */
+    @Transaction
+    suspend fun updateSessionAndProjectTotals(session: SessionEntity): Boolean {
+        val previous = getSessionById(session.id) ?: return false
+        updateSession(session)
+        incrementProjectTotals(
+            projectId = previous.projectId,
+            durationSeconds = session.durationSeconds - previous.durationSeconds,
+            rows = session.rowCount - previous.rowCount,
+            updatedAt = session.updatedAt
+        )
+        return true
+    }
+
+    /**
+     * Удаляет сессию и вычитает её из итогов проекта одной транзакцией.
+     *
+     * @return false, если сессии уже нет.
+     */
+    @Transaction
+    suspend fun deleteSessionAndDecrementProjectTotals(id: Long, updatedAt: Long): Boolean {
+        val session = getSessionById(id) ?: return false
+        deleteSessionById(id)
+        incrementProjectTotals(session.projectId, -session.durationSeconds, -session.rowCount, updatedAt)
+        return true
+    }
 }

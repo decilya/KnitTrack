@@ -1,45 +1,85 @@
 package com.knittrack.app.presentation.feature_stats
 
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.presentation.ComposeUiTestBase
+import com.knittrack.app.presentation.feature_stats.StatsContract.Action
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Test
 
-/** Экран статистики показывает время и ряды каждого дня текстом. */
+/** Статистика показывает дни и сессии текстом, сессию можно исправить и удалить. */
 class StatsScreenTest : ComposeUiTestBase() {
 
-    /** День без времени тоже виден: в нём считали только ряды. */
-    @Test
-    fun eachDayShowsTimeAndRows() {
-        val viewModel = mockk<StatsViewModel> {
-            every { state } returns MutableStateFlow(
-                StatsContract.State(
-                    dailyStats = listOf(
-                        DailyStat(LocalDate.of(2026, 12, 22), Duration.create(5400L), RowCount.create(14)),
-                        DailyStat(LocalDate.of(2026, 12, 21), Duration.ZERO, RowCount.create(3))
-                    ),
-                    isLoading = false
-                )
-            )
-        }
-        var expected = emptyList<String>()
-        composeRule.setContent {
-            expected = listOf(
-                stringResource(R.string.stats_day_summary, 1L, 30L, 14),
-                stringResource(R.string.stats_day_summary, 0L, 0L, 3)
-            )
-            StatsScreen(viewModel, onNavigateBack = {})
-        }
+    private val long = session(id = 1L, seconds = 5_400L, rows = 14)
+    private val rowsOnly = session(id = 2L, seconds = 0L, rows = 3)
+    private val viewModel = mockk<StatsViewModel>(relaxed = true)
 
-        expected.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+    private fun session(id: Long, seconds: Long, rows: Int) = Session(
+        id = SessionId.create(id), projectId = ProjectId.create(1L), startTimestamp = 0L, endTimestamp = 0L,
+        durationSeconds = Duration.create(seconds), rowCount = RowCount.create(rows), updatedAt = 0L
+    )
+
+    private fun show(edited: Session? = null) {
+        val days = listOf(
+            DailyStat(LocalDate.of(2026, 12, 22), listOf(long, rowsOnly)),
+            DailyStat(LocalDate.of(2026, 12, 21), listOf(rowsOnly))
+        )
+        every { viewModel.state } returns MutableStateFlow(StatsContract.State(days, isLoading = false, edited = edited))
+        every { viewModel.errors } returns emptyFlow()
+        composeRule.setContent { StatsScreen(viewModel, onNavigateBack = {}) }
+    }
+
+    private fun text(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
+
+    /** Итог дня складывается из сессий; день без времени тоже виден. Нажатие на сессию открывает правку. */
+    @Test
+    fun daysAndSessionsAreShown() {
+        show()
+
+        composeRule.onNodeWithText(text(R.string.stats_day_summary, 1L, 30L, 17)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(text(R.string.stats_day_summary, 0L, 0L, 3)).onFirst().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.stats_day_summary, 1L, 30L, 14)).performClick()
+
+        verify { viewModel.onAction(Action.Edit(long)) }
+    }
+
+    /** Исправленные ряды сохраняются, нетронутое время остаётся точным. */
+    @Test
+    fun sessionIsCorrected() {
+        show(edited = long)
+
+        composeRule.onNodeWithText(text(R.string.card_rows)).performTextReplacement("12")
+        composeRule.onNodeWithText(text(R.string.save)).performClick()
+
+        verify { viewModel.onAction(Action.Correct(long, long.durationSeconds, RowCount.create(12))) }
+    }
+
+    /** Удаление переспрашивает. */
+    @Test
+    fun deletionIsConfirmed() {
+        show(edited = long)
+
+        composeRule.onNodeWithText(text(R.string.session_delete)).performClick()
+        verify(exactly = 0) { viewModel.onAction(Action.Delete(long)) }
+        composeRule.onAllNodesWithText(text(R.string.action_delete)).onLast().performClick()
+
+        verify { viewModel.onAction(Action.Delete(long)) }
     }
 }

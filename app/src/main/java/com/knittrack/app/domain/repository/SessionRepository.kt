@@ -25,4 +25,9 @@ interface SessionRepository {
      */
     suspend fun addSessionAtomically(session: Session): Result<SessionId>
 
+    /** Заменяет время и ряды сессии и вместе с ней итоги проекта; NotFoundError, если сессии уже нет. */
+    suspend fun updateSession(session: Session): Result<Unit>
+
+    /** Удаляет сессию и вычитает её из итогов проекта; NotFoundError, если сессии уже нет. */
+    suspend fun deleteSession(id: SessionId): Result<Unit>
 }

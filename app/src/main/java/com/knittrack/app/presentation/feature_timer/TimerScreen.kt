@@ -75,6 +75,7 @@ fun TimerScreen(
         onPauseOrDispose { }
     }
 
+    state.doubtfulTime?.let { ForgottenTimerDialog(it, viewModel::onIntent) }
     val chart = state.chart?.takeIf { it.content.rows.isNotEmpty() }
     var isChartExpanded by rememberSaveable { mutableStateOf(false) }
     val screen = if (state.keepScreenOn) Modifier.keepScreenOn() else Modifier

@@ -349,4 +349,12 @@
     <string name="card_measurements_hint_clasp">Subtract the clasp from the wrist or neck size, usually 2–2.5 cm. Length gives rows, width gives beads.</string>
     <string name="card_measurements_hint_cord">Length gives rows and cord. Thick cord and dense knots need extra.</string>
     <string name="card_measurements_hint_canvas">Width and height of the design give crosses and fabric size.</string>
+    <string name="session_edit">Edit session</string>
+    <string name="session_delete">Delete session</string>
+    <string name="session_delete_title">Delete session?</string>
+    <string name="session_delete_text">Its time and rows will be subtracted from the project. This cannot be undone.</string>
+    <string name="duration_hours">Hours</string>
+    <string name="duration_minutes">Minutes</string>
+    <string name="forgotten_timer_title">The timer ran for a long time</string>
+    <string name="forgotten_timer_text">You may have forgotten to stop it. Correct the time if you knitted less.</string>
 </resources>

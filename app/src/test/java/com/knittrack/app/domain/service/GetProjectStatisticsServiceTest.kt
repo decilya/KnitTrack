@@ -40,23 +40,15 @@ class GetProjectStatisticsServiceTest : BaseTest() {
     @Test
     fun sessionsAreGroupedByLocalDayNewestFirst() = runTest {
         val monday = LocalDate.of(2026, 12, 21)
-        coEvery { sessionRepository.getSessionsByProjectId(projectId) } returns Result.Success(
-            listOf(
-                session(monday.atTime(23, 30), seconds = 600, rows = 5),
-                session(monday.plusDays(1).atTime(1, 0), seconds = 1200, rows = 7),
-                session(monday.plusDays(1).atTime(20, 0), seconds = 0, rows = 3)
-            )
-        )
+        val late = session(monday.atTime(23, 30), seconds = 600, rows = 5)
+        val night = session(monday.plusDays(1).atTime(1, 0), seconds = 1200, rows = 7)
+        val evening = session(monday.plusDays(1).atTime(20, 0), seconds = 0, rows = 3)
+        coEvery { sessionRepository.getSessionsByProjectId(projectId) } returns
+            Result.Success(listOf(late, night, evening))
+        val tuesday = DailyStat(monday.plusDays(1), listOf(evening, night))
 
-        assertEquals(
-            Result.Success(
-                listOf(
-                    DailyStat(monday.plusDays(1), Duration.create(1200L), RowCount.create(10)),
-                    DailyStat(monday, Duration.create(600L), RowCount.create(5))
-                )
-            ),
-            service(projectId)
-        )
+        assertEquals(Result.Success(listOf(tuesday, DailyStat(monday, listOf(late)))), service(projectId))
+        assertEquals(Duration.create(1200L) to RowCount.create(10), tuesday.time to tuesday.rows)
     }
 
     /** Ошибка чтения доходит до экрана как есть. */
