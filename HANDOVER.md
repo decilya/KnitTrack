@@ -29,7 +29,8 @@
 **KnitTrac** — Android-приложение для учёта времени вязания. Таймер и сессии, проекты, глобальный счётчик рядов и петель, редактор схем (Pattern Editor), статистика, бэкап/импорт, экспорт схем (SVG/PDF).
 
 **GitHub:** https://github.com/decilya/KnitTrack (origin, SSH). **Ветка:** только main, feature-веток нет.
-**Пакет и applicationId:** `com.knittrack.app` (переименован из `com.knittrac.app` 15.11.2026).
+**applicationId:** `com.decilya.knittrack` — выбор владельца 27.12.2026, после публикации не меняется.
+**Пакет кода:** `com.knittrack.app` (переименован из `com.knittrac.app` 15.11.2026).
 
 **Стек (по `build.gradle.kts` / `app/build.gradle.kts`):** Kotlin 2.4.21, Compose BOM 2026.12.00 (Material 3), Room 2.8.5, DataStore Preferences 1.3.0, Hilt 2.61, KSP 2.3.16, Gson 2.15.0, Timber 5.0.1, reorderable 3.1.0, Firebase BoM 35.3.0 (Crashlytics), Detekt 1.23.8. Тесты: JUnit 4.13.2, MockK 1.14.13, coroutines-test 1.11.0, Robolectric 4.18.1, room-testing.
 **Сборка:** AGP 9.5.3, Gradle 9.6.0, daemon JVM toolchain 17. compileSdk 37.2, targetSdk 37, minSdk 26. `gradle/libs.versions.toml` нет — версии инлайн.

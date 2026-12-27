@@ -23,7 +23,7 @@ Settings → Secrets and variables → Actions:
 | `UPLOAD_KEYSTORE_PASSWORD` | пароль хранилища |
 | `UPLOAD_KEY_ALIAS` | `upload` |
 | `UPLOAD_KEY_PASSWORD` | пароль ключа |
-| `GOOGLE_SERVICES_JSON` | содержимое `google-services.json` из консоли Firebase |
+| `GOOGLE_SERVICES_JSON` | содержимое `google-services.json` из консоли Firebase; приложение там создать с именем `com.decilya.knittrack` |
 
 Файл ключа в base64 (попадёт в буфер обмена):
 

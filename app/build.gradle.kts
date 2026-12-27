@@ -20,7 +20,8 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
-        applicationId = "com.knittrack.app"
+        // Имя в Google Play, после публикации не меняется. Пакет кода (namespace) от него не зависит.
+        applicationId = "com.decilya.knittrack"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
