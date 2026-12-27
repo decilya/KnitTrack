@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.preferences.SettingsKeys
+import com.knittrack.app.domain.model.ClockReading
 import com.knittrack.app.domain.model.TimerSnapshot
 import com.knittrack.app.domain.service.TimerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,18 +71,11 @@ class SettingsRepositoryImplTest {
     }
 
     /** Собирает тестовый снимок с разумными умолчаниями. */
-    private fun snapshot(
-        state: TimerState = TimerState.RUNNING,
-        sessionStartTime: Long = 1_000L,
-        sessionStartElapsed: Long = 500L,
-        totalPausedDuration: Long = 0L,
-        lastPauseElapsed: Long = 0L
-    ) = TimerSnapshot(
-        state = state,
-        sessionStartTime = sessionStartTime,
-        sessionStartElapsed = sessionStartElapsed,
-        totalPausedDuration = totalPausedDuration,
-        lastPauseElapsed = lastPauseElapsed
+    private fun snapshot() = TimerSnapshot(
+        state = TimerState.RUNNING,
+        sessionStartTime = 1_000L,
+        elapsedMillis = 700L,
+        measuredAt = ClockReading(monotonic = 500L, wallClock = 1_700L, bootCount = 3)
     )
 
     /** Пустой DataStore — flow эмитит null. */

@@ -2,7 +2,8 @@ package com.knittrack.app.platform.timer
 
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.FakeSettingsRepository
-import com.knittrack.app.core.common.TimeProvider
+import com.knittrack.app.core.common.FakeTimeProvider
+import com.knittrack.app.domain.model.ClockReading
 import com.knittrack.app.domain.model.TimerSnapshot
 import com.knittrack.app.domain.service.TimerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,8 +15,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import java.time.ZoneId
-import java.time.ZoneOffset
 import timber.log.Timber
 
 /**
@@ -52,6 +51,11 @@ import timber.log.Timber
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimerServiceImplTest {
 
+    private companion object {
+        /** 2001-09-09, чтобы начало сессии отличалось от нуля. */
+        const val INITIAL_WALL_MILLIS = 1_000_000_000_000L
+    }
+
     private lateinit var timerManager: TimerServiceImpl
     private lateinit var fakeTime: FakeTimeProvider
     private lateinit var fakeRepo: FakeSettingsRepository
@@ -60,7 +64,7 @@ class TimerServiceImplTest {
     /** Готовит сервис таймера и фальшивое время. */
     @Before
     fun setUp() {
-        fakeTime = FakeTimeProvider()
+        fakeTime = FakeTimeProvider(wallClock = INITIAL_WALL_MILLIS)
         fakeRepo = FakeSettingsRepository()
         timerManager = TimerServiceImpl(testDispatcher, fakeTime, fakeRepo)
     }
@@ -93,7 +97,7 @@ class TimerServiceImplTest {
             timerManager.start()
 
             assertEquals(
-                FakeTimeProvider.INITIAL_WALL_MILLIS,
+                INITIAL_WALL_MILLIS,
                 timerManager.sessionStartTime
             )
             assertEquals(TimerState.RUNNING, timerManager.state.value)
@@ -112,8 +116,8 @@ class TimerServiceImplTest {
         timerManager.pause()
 
         // Прошло 60 секунд реального времени (и wall, и monotonic)
-        fakeTime.wallMillis += 60_000L
-        fakeTime.elapsedMillis += 60_000L
+        fakeTime.wallClock += 60_000L
+        fakeTime.monotonic += 60_000L
 
         timerManager.start()
         val secondStartTime = timerManager.sessionStartTime
@@ -128,7 +132,7 @@ class TimerServiceImplTest {
      *
      * advanceTimeBy(1000L) выполняет только задачи в текущей виртуальной точке —
      * один тик таймера, который читает актуальное
-     * [FakeTimeProvider.elapsedMillis] и обновляет _elapsedTime.
+     * [FakeTimeProvider.monotonic] и обновляет _elapsedTime.
      * В отличие от advanceUntilIdle(), возвращается сразу, не крутя
      * виртуальное время.
      */
@@ -137,7 +141,7 @@ class TimerServiceImplTest {
         timerManager.start()
 
         // Прокручиваем мок-часы на 5 секунд
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         // Выполняем один тик — корутина читает новое время
         advanceTimeBy(1000L)
 
@@ -157,15 +161,15 @@ class TimerServiceImplTest {
         timerManager.start()
 
         // 5 секунд monotonic — elapsedTime = 5
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         advanceTimeBy(1000L)
         assertEquals(5L, timerManager.elapsedTime.value)
 
         // NTP-синхронизация: wall clock прыгает назад на 10 минут
-        fakeTime.wallMillis -= 600_000L
+        fakeTime.wallClock -= 600_000L
 
         // Monotonic двигаем ещё на 5 секунд
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         advanceTimeBy(1000L)
 
         // elapsedTime вырос до 10, несмотря на сдвиг wall clock
@@ -173,7 +177,7 @@ class TimerServiceImplTest {
 
         // sessionStartTime — по-прежнему начальное значение
         assertEquals(
-            FakeTimeProvider.INITIAL_WALL_MILLIS,
+            INITIAL_WALL_MILLIS,
             timerManager.sessionStartTime
         )
     }
@@ -190,7 +194,7 @@ class TimerServiceImplTest {
         runTimerTest {
             timerManager.start()
 
-            fakeTime.elapsedMillis += 5_000L
+            fakeTime.monotonic += 5_000L
             advanceTimeBy(1000L)
             val elapsedBeforePause = timerManager.elapsedTime.value
 
@@ -208,14 +212,14 @@ class TimerServiceImplTest {
     fun elapsedTimeDoesNotGrowDuringPause() = runTimerTest {
         timerManager.start()
 
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         advanceTimeBy(1000L)
         val beforePause = timerManager.elapsedTime.value
 
         timerManager.pause()
 
         // Прошло 30 секунд, но таймер на паузе
-        fakeTime.elapsedMillis += 30_000L
+        fakeTime.monotonic += 30_000L
         advanceTimeBy(1000L)
 
         assertEquals(beforePause, timerManager.elapsedTime.value)
@@ -234,19 +238,19 @@ class TimerServiceImplTest {
     @Test
     fun elapsedTimeExcludesPausedDurationOnResume() = runTimerTest {
         timerManager.start()
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         advanceTimeBy(1000L)
 
         timerManager.pause()
 
         // На паузе прошло 30 секунд (и wall, и monotonic двигаются)
-        fakeTime.wallMillis += 30_000L
-        fakeTime.elapsedMillis += 30_000L
+        fakeTime.wallClock += 30_000L
+        fakeTime.monotonic += 30_000L
 
         timerManager.start()
 
         // Ещё 3 секунды работы
-        fakeTime.elapsedMillis += 3_000L
+        fakeTime.monotonic += 3_000L
         advanceTimeBy(1000L)
 
         // Ожидаем 8, а не 38 — 30 секунд паузы не считаются
@@ -262,7 +266,7 @@ class TimerServiceImplTest {
     @Test
     fun resetClearsAllState() = runTimerTest {
         timerManager.start()
-        fakeTime.elapsedMillis += 10_000L
+        fakeTime.monotonic += 10_000L
         advanceTimeBy(1000L)
         timerManager.pause()
 
@@ -290,40 +294,24 @@ class TimerServiceImplTest {
         assertEquals(TimerState.IDLE, timerManager.state.value)
     }
 
-    /**
-     * Повторный pause() не должен перезаписывать lastPauseElapsed.
-     *
-     * Сценарий:
-     * - start, 5 сек работы
-     * - pause (lastPauseElapsed = 5s)
-     * - 10 сек на паузе, пользователь случайно жмёт pause() ещё раз
-     * - resume, 3 сек работы
-     *
-     * С guard (lastPauseElapsed остаётся 5s):
-     *   totalPausedDuration += 15s - 5s = 10s
-     *   elapsedTime = (15s + 3s - 10s) / 1000 = 8
-     *
-     * Без guard (lastPauseElapsed перезаписался на 10s):
-     *   totalPausedDuration += 15s - 10s = 5s
-     *   elapsedTime = (15s + 3s - 5s) / 1000 = 13 — скачок вперёд.
-     */
+    /** Повторная пауза ничего не меняет: 5 секунд до неё и 3 после дают 8. */
     @Test
-    fun repeatedPauseDoesNotResetLastPauseElapsed() = runTimerTest {
+    fun repeatedPauseChangesNothing() = runTimerTest {
         timerManager.start()
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         advanceTimeBy(1000L)
 
         timerManager.pause()
 
         // Пауза ещё 10 секунд, повторный pause() должен игнорироваться
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
         timerManager.pause()
-        fakeTime.elapsedMillis += 5_000L
+        fakeTime.monotonic += 5_000L
 
         timerManager.start()
 
         // 3 секунды работы после resume
-        fakeTime.elapsedMillis += 3_000L
+        fakeTime.monotonic += 3_000L
         advanceTimeBy(1000L)
 
         assertEquals(8L, timerManager.elapsedTime.value)
@@ -331,141 +319,60 @@ class TimerServiceImplTest {
 
     // Персистентность (P2 таймер-персистентность)
 
-    /**
-     * Восстановление из snapshot с state=RUNNING: state и elapsedTime
-     * пересчитаны от sessionStartElapsed, тикер запущен.
-     */
+    /** Новый экземпляр сервиса поверх сохранённого [saved] — так выглядит запуск после смерти процесса. */
+    private fun restoreTest(saved: TimerSnapshot, check: suspend TestScope.(TimerServiceImpl) -> Unit) =
+        runTimerTest {
+            fakeRepo.setSnapshot(saved)
+            val restored = TimerServiceImpl(testDispatcher, fakeTime, fakeRepo)
+            try {
+                advanceTimeBy(1L)
+                check(restored)
+            } finally {
+                restored.reset()
+            }
+        }
+
+    private fun running(elapsedMillis: Long) = TimerSnapshot(
+        TimerState.RUNNING, INITIAL_WALL_MILLIS, elapsedMillis, ClockReading(0L, INITIAL_WALL_MILLIS, bootCount = 1)
+    )
+
+    /** После смерти процесса таймер идёт дальше и учитывает время, пока приложения не было. */
     @Test
-    fun restoreFromSnapshotRunningRestoresStateAndElapsed() = runTest(testDispatcher) {
-        val localRepo = FakeSettingsRepository()
-        localRepo.setSnapshot(
-            TimerSnapshot(
-                state = TimerState.RUNNING,
-                sessionStartTime = 1_000L,
-                sessionStartElapsed = 100_000L,
-                totalPausedDuration = 0L,
-                lastPauseElapsed = 0L
-            )
-        )
-        fakeTime.elapsedMillis = 110_000L
-        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
-        try {
-            advanceTimeBy(1L)
-            assertEquals(TimerState.RUNNING, manager.state.value)
-            assertEquals(10L, manager.elapsedTime.value)
-        } finally {
-            manager.reset()
+    fun runningTimerContinuesAfterProcessDeath() {
+        fakeTime.monotonic = 10_000L
+        restoreTest(running(elapsedMillis = 5_000L)) { restored ->
+            assertEquals(TimerState.RUNNING, restored.state.value)
+            assertEquals(15L, restored.elapsedTime.value)
+            fakeTime.monotonic += 2_000L
+            advanceTimeBy(1_000L)
+            assertEquals(17L, restored.elapsedTime.value)
         }
     }
 
-    /**
-     * Восстановление из snapshot с state=PAUSED: state = PAUSED,
-     * elapsedTime фиксирован на момент паузы (lastPauseElapsed).
-     */
+    /** После перезагрузки таймер стоит на паузе со всем временем, и это сразу сохранено. */
     @Test
-    fun restoreFromSnapshotPausedRestoresState() = runTest(testDispatcher) {
-        val localRepo = FakeSettingsRepository()
-        localRepo.setSnapshot(
-            TimerSnapshot(
-                state = TimerState.PAUSED,
-                sessionStartTime = 1_000L,
-                sessionStartElapsed = 100_000L,
-                totalPausedDuration = 0L,
-                lastPauseElapsed = 105_000L
-            )
-        )
-        fakeTime.elapsedMillis = 200_000L
-        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
-        try {
-            advanceTimeBy(1L)
-            assertEquals(TimerState.PAUSED, manager.state.value)
-            assertEquals(5L, manager.elapsedTime.value)
-        } finally {
-            manager.reset()
+    fun rebootedTimerIsPausedAndSaved() {
+        fakeTime.bootCount = 2
+        fakeTime.wallClock += 60_000L
+        restoreTest(running(elapsedMillis = 5_000L)) { restored ->
+            assertEquals(TimerState.PAUSED, restored.state.value)
+            assertEquals(65L, restored.elapsedTime.value)
+            assertEquals(INITIAL_WALL_MILLIS, restored.sessionStartTime)
+            assertEquals(TimerState.PAUSED, fakeRepo.snapshot?.state)
         }
     }
 
-    /**
-     * Reboot: elapsedRealtime сброшен, snapshot.sessionStartElapsed >
-     * nowElapsed → clear и IDLE.
-     */
+    /** На ходу время сохраняется раз в минуту: его возьмут, если после перезагрузки часы отстанут. */
     @Test
-    fun restoreFromSnapshotRebootClearsAndStaysIdle() = runTest(testDispatcher) {
-        val localRepo = FakeSettingsRepository()
-        localRepo.setSnapshot(
-            TimerSnapshot(
-                state = TimerState.RUNNING,
-                sessionStartTime = 1_000L,
-                sessionStartElapsed = 200_000L,
-                totalPausedDuration = 0L,
-                lastPauseElapsed = 0L
-            )
-        )
-        fakeTime.elapsedMillis = 100_000L
-        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
-        try {
-            advanceTimeBy(1L)
-            assertEquals(TimerState.IDLE, manager.state.value)
-            assertEquals(0L, manager.elapsedTime.value)
-            assertNull(localRepo.snapshot)
-        } finally {
-            manager.reset()
-        }
-    }
+    fun runningTimerIsSavedEveryMinute() = runTimerTest {
+        timerManager.start()
+        advanceTimeBy(1L)
+        fakeTime.monotonic += 60_000L
 
-    /**
-     * Reboot в состоянии PAUSED: `sessionStartElapsed > nowElapsed` делает
-     * снимок невалидным независимо от state → clear и IDLE.
-     */
-    @Test
-    fun restoreFromSnapshotPausedRebootClearsAndStaysIdle() = runTest(testDispatcher) {
-        val localRepo = FakeSettingsRepository()
-        localRepo.setSnapshot(
-            TimerSnapshot(
-                state = TimerState.PAUSED,
-                sessionStartTime = 1_000L,
-                sessionStartElapsed = 200_000L,
-                totalPausedDuration = 0L,
-                lastPauseElapsed = 250_000L
-            )
-        )
-        fakeTime.elapsedMillis = 100_000L
-        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
-        try {
-            advanceTimeBy(1L)
-            assertEquals(TimerState.IDLE, manager.state.value)
-            assertEquals(0L, manager.elapsedTime.value)
-            assertNull(localRepo.snapshot)
-        } finally {
-            manager.reset()
-        }
-    }
-
-    /**
-     * После перезагрузки устройство проработало дольше, чем до старта сессии:
-     * старт похож на прошлое, но пауза осталась в будущем — снимок невалиден.
-     */
-    @Test
-    fun restoreWithPauseInFutureClearsAndStaysIdle() = runTest(testDispatcher) {
-        val localRepo = FakeSettingsRepository()
-        localRepo.setSnapshot(
-            TimerSnapshot(
-                state = TimerState.PAUSED,
-                sessionStartTime = 1_000L,
-                sessionStartElapsed = 50_000L,
-                totalPausedDuration = 0L,
-                lastPauseElapsed = 250_000L
-            )
-        )
-        fakeTime.elapsedMillis = 100_000L
-        val manager = TimerServiceImpl(testDispatcher, fakeTime, localRepo)
-        try {
-            advanceTimeBy(1L)
-            assertEquals(TimerState.IDLE, manager.state.value)
-            assertNull(localRepo.snapshot)
-        } finally {
-            manager.reset()
-        }
+        advanceTimeBy(59_000L)
+        assertEquals(0L, fakeRepo.snapshot?.elapsedMillis)
+        advanceTimeBy(1_000L)
+        assertEquals(60_000L, fakeRepo.snapshot?.elapsedMillis)
     }
 
     /** start() сохраняет snapshot в SettingsRepository (async). */
@@ -475,7 +382,7 @@ class TimerServiceImplTest {
         advanceTimeBy(1L)
         val s = fakeRepo.snapshot
         assertEquals(TimerState.RUNNING, s?.state)
-        assertEquals(FakeTimeProvider.INITIAL_WALL_MILLIS, s?.sessionStartTime)
+        assertEquals(INITIAL_WALL_MILLIS, s?.sessionStartTime)
     }
 
     /**
@@ -512,50 +419,10 @@ class TimerServiceImplTest {
         timerManager.start()
         advanceTimeBy(1L)
         fakeRepo.setSnapshot(
-            TimerSnapshot(TimerState.RUNNING, 1L, 0L, 0L, 0L)
+            running(elapsedMillis = 0L)
         )
         timerManager.reset()
         advanceTimeBy(1L)
         assertNull(fakeRepo.snapshot)
-    }
-}
-
-/**
- * Управляемый провайдер времени для тестов.
- *
- * Зачем два независимых поля:
- *
- * [TimerServiceImpl] использует два разных типа времени:
- * - [wallMillis] — аналог System.currentTimeMillis() для sessionStartTime.
- * - [elapsedMillis] — аналог SystemClock.elapsedRealtime() для elapsedTime.
- *
- * Тесты могут двигать их независимо: например, эмулировать NTP-сдвиг
- * (wall назад, monotonic вперёд) — так проверяется устойчивость
- * к переводу часов.
- *
- * Значения по умолчанию:
- *
- * [INITIAL_WALL_MILLIS] — произвольное реалистичное значение (близко
- * к 2001 году), чтобы отличать «до старта» от «после старта».
- * elapsedMillis стартует с 0 — момент загрузки устройства
- * в тестовой симуляции.
- */
-private class FakeTimeProvider : TimeProvider {
-
-    /** Мок wall clock (Unix epoch). Управляется тестом. */
-    var wallMillis: Long = INITIAL_WALL_MILLIS
-
-    /** Мок monotonic-времени (с момента загрузки). Управляется тестом. */
-    var elapsedMillis: Long = 0L
-
-    override fun currentTimeMillis(): Long = wallMillis
-
-    override fun elapsedRealtime(): Long = elapsedMillis
-
-    override fun zone(): ZoneId = ZoneOffset.UTC
-
-    companion object {
-        /** 2001-09-09T01:46:40Z — просто для отличия от 0. */
-        const val INITIAL_WALL_MILLIS = 1_000_000_000_000L
     }
 }

@@ -13,9 +13,11 @@ import java.time.ZoneOffset
 class FakeTimeProvider(
     @Volatile var wallClock: Long = 1_000L,
     @Volatile var monotonic: Long = 0L,
-    private val zone: ZoneId = ZoneOffset.UTC
+    private val zone: ZoneId = ZoneOffset.UTC,
+    @Volatile var bootCount: Int = 1
 ) : TimeProvider {
     override fun currentTimeMillis(): Long = wallClock
     override fun elapsedRealtime(): Long = monotonic
+    override fun bootCount(): Int = bootCount
     override fun zone(): ZoneId = zone
 }

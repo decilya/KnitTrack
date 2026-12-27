@@ -30,14 +30,17 @@ object SettingsKeys {
     /** Wall clock (Unix epoch) старта сессии. */
     val TIMER_SESSION_START_TIME = longPreferencesKey("timer_session_start_time")
 
-    /** Monotonic-время (`elapsedRealtime`) старта сессии. */
-    val TIMER_SESSION_START_ELAPSED = longPreferencesKey("timer_session_start_elapsed")
+    /** Время вязания, накопленное к моменту измерения, мс. */
+    val TIMER_ELAPSED = longPreferencesKey("timer_elapsed")
 
-    /** Накопленное время пауз (monotonic). */
-    val TIMER_TOTAL_PAUSED = longPreferencesKey("timer_total_paused")
+    /** Момент измерения по монотонным часам. */
+    val TIMER_MEASURED_MONOTONIC = longPreferencesKey("timer_measured_monotonic")
 
-    /** Monotonic-время последней паузы. */
-    val TIMER_LAST_PAUSE_ELAPSED = longPreferencesKey("timer_last_pause_elapsed")
+    /** Момент измерения по обычным часам. */
+    val TIMER_MEASURED_WALL = longPreferencesKey("timer_measured_wall")
+
+    /** Номер загрузки телефона при измерении. */
+    val TIMER_BOOT_COUNT = intPreferencesKey("timer_boot_count")
 
     /** Проект незавершённой сессии таймера. */
     val SESSION_PROJECT_ID = longPreferencesKey("session_project_id")

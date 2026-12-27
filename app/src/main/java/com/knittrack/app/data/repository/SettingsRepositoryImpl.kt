@@ -7,6 +7,7 @@ import com.knittrack.app.core.preferences.SettingsKeys
 import com.knittrack.app.core.preferences.editSafely
 import com.knittrack.app.core.preferences.safeData
 import com.knittrack.app.domain.entity.ThemeMode
+import com.knittrack.app.domain.model.ClockReading
 import com.knittrack.app.domain.model.TimerSnapshot
 import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.TimerState
@@ -69,9 +70,12 @@ class SettingsRepositoryImpl @Inject constructor(
             TimerSnapshot(
                 state = state,
                 sessionStartTime = startTime,
-                sessionStartElapsed = prefs[SettingsKeys.TIMER_SESSION_START_ELAPSED] ?: 0L,
-                totalPausedDuration = prefs[SettingsKeys.TIMER_TOTAL_PAUSED] ?: 0L,
-                lastPauseElapsed = prefs[SettingsKeys.TIMER_LAST_PAUSE_ELAPSED] ?: 0L
+                elapsedMillis = prefs[SettingsKeys.TIMER_ELAPSED] ?: return@map null,
+                measuredAt = ClockReading(
+                    monotonic = prefs[SettingsKeys.TIMER_MEASURED_MONOTONIC] ?: return@map null,
+                    wallClock = prefs[SettingsKeys.TIMER_MEASURED_WALL] ?: return@map null,
+                    bootCount = prefs[SettingsKeys.TIMER_BOOT_COUNT] ?: return@map null
+                )
             )
         }
 
@@ -79,17 +83,19 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.editSafely("saveTimerSnapshot") {
             it[SettingsKeys.TIMER_STATE] = snapshot.state.name
             it[SettingsKeys.TIMER_SESSION_START_TIME] = snapshot.sessionStartTime
-            it[SettingsKeys.TIMER_SESSION_START_ELAPSED] = snapshot.sessionStartElapsed
-            it[SettingsKeys.TIMER_TOTAL_PAUSED] = snapshot.totalPausedDuration
-            it[SettingsKeys.TIMER_LAST_PAUSE_ELAPSED] = snapshot.lastPauseElapsed
+            it[SettingsKeys.TIMER_ELAPSED] = snapshot.elapsedMillis
+            it[SettingsKeys.TIMER_MEASURED_MONOTONIC] = snapshot.measuredAt.monotonic
+            it[SettingsKeys.TIMER_MEASURED_WALL] = snapshot.measuredAt.wallClock
+            it[SettingsKeys.TIMER_BOOT_COUNT] = snapshot.measuredAt.bootCount
         }
 
     override suspend fun clearTimerSnapshot(): Result<Unit> =
         dataStore.editSafely("clearTimerSnapshot") {
             it.remove(SettingsKeys.TIMER_STATE)
             it.remove(SettingsKeys.TIMER_SESSION_START_TIME)
-            it.remove(SettingsKeys.TIMER_SESSION_START_ELAPSED)
-            it.remove(SettingsKeys.TIMER_TOTAL_PAUSED)
-            it.remove(SettingsKeys.TIMER_LAST_PAUSE_ELAPSED)
+            it.remove(SettingsKeys.TIMER_ELAPSED)
+            it.remove(SettingsKeys.TIMER_MEASURED_MONOTONIC)
+            it.remove(SettingsKeys.TIMER_MEASURED_WALL)
+            it.remove(SettingsKeys.TIMER_BOOT_COUNT)
         }
 }

@@ -61,18 +61,18 @@ interface SettingsRepository {
     val timerSnapshotFlow: Flow<TimerSnapshot?>
 
     /**
-     * Сохраняет снимок таймера (атомарно, все 5 полей).
+     * Сохраняет снимок таймера (атомарно, все поля).
      *
-     * Вызывается `TimerServiceImpl` при `start()` / `pause()`.
+     * Вызывается `TimerServiceImpl` при старте, паузе и раз в минуту на ходу.
      * Не блокирует: `TimerServiceImpl` — Singleton, save в его scope.
      */
     suspend fun saveTimerSnapshot(snapshot: TimerSnapshot): Result<Unit>
 
     /**
-     * Очищает снимок таймера (все 5 ключей).
+     * Очищает снимок таймера (все его ключи).
      *
      * Вызывается `TimerServiceImpl.reset()` — чтобы после явного
-     * сброса или reboot-восстановления не осталось мусора.
+     * сброса не осталось мусора.
      */
     suspend fun clearTimerSnapshot(): Result<Unit>
 }
