@@ -143,7 +143,7 @@ class CraftCardRoomTest {
     @Test
     fun oldBackupKeepsCard() = runTest(UnconfinedTestDispatcher()) {
         cards.saveCard(socks, card)
-        val old = String(export()).replace("\"1.5\"", "\"1.4\"").replace("craftCards", "unknown")
+        val old = String(export()).replace("\"1.6\"", "\"1.4\"").replace("craftCards", "unknown")
 
         import(old.toByteArray())
 

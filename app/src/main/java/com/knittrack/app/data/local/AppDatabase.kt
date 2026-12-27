@@ -17,7 +17,7 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
  *
  * ВАЖНО:
  * 1. Все классы, аннотированные @Entity, перечислены в `entities`.
- * 2. Текущая версия схемы: 13 (см. `version = 13`).
+ * 2. Текущая версия схемы: 14 (см. `version = 14`).
  * 3. Каждая миграция должна вручную переносить CHECK constraints
  *    в новую CREATE TABLE — Room их не видит и не сохраняет.
  *    См. docs/architecture/vo-pattern.md.
@@ -34,7 +34,7 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
         CraftCardEntity::class,
         CardMeasurementEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

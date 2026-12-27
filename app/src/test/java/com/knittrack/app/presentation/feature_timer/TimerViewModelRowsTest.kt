@@ -23,9 +23,11 @@ import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.MoveChartRowParams
+import com.knittrack.app.domain.service.SetProjectRowsParams
 import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.presentation.feature_timer.TimerContract.Intent
 import io.mockk.coEvery
@@ -190,5 +192,36 @@ class TimerViewModelRowsTest {
 
     private companion object {
         const val PATTERN = 9L
+    }
+
+    /** Новое число рядов: сессия берёт остаток, схема сдвигается на разницу и получает новый итог. */
+    @Test
+    fun settingRowsMovesChart() = runTest {
+        coEvery { progress.setRows(any()) } returns Result.Success(RowCount.ZERO)
+        val viewModel = viewModel()
+        viewModel.onIntent(Intent.IncrementRow)
+
+        viewModel.onIntent(Intent.SetRows(RowCount.create(15), RowRepeat.create(6)))
+
+        coVerify(exactly = 1) {
+            progress.setRows(
+                SetProjectRowsParams(ProjectId.create(1L), RowCount.create(15), RowCount.create(1), RowRepeat.create(6))
+            )
+        }
+        assertEquals(0, viewModel.state.value.rowCount)
+        assertEquals(false, viewModel.state.value.isSaving)
+        assertEquals(move(-6, 15), moves.last())
+    }
+
+    /** Не записалось — ни счётчик, ни схема не меняются. */
+    @Test
+    fun failedSettingChangesNothing() = runTest {
+        coEvery { progress.setRows(any()) } returns Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND))
+        val viewModel = viewModel()
+
+        viewModel.onIntent(Intent.SetRows(RowCount.create(15), null))
+
+        assertEquals(20, viewModel.state.value.knittedRows)
+        assertEquals(emptyList<MoveChartRowParams>(), moves)
     }
 }

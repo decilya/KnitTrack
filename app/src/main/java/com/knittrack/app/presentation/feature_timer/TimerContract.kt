@@ -4,6 +4,9 @@ import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.RepeatPosition
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.service.TimerState
 
 /**
@@ -43,13 +46,18 @@ object TimerContract {
         /** Не гасить экран, пока открыт счётчик. */
         val keepScreenOn: Boolean = true,
         /** Время, которое похоже на забытый таймер: перед сохранением его предлагают поправить. */
-        val doubtfulTime: Duration? = null
+        val doubtfulTime: Duration? = null,
+        /** Через сколько рядов повторяется узор; `null` — повтор не считают. */
+        val repeat: RowRepeat? = null
     ) {
         /** Есть что сохранять: набрано время или ряды. */
         val hasSession: Boolean get() = elapsedTime > 0L || rowCount > 0
 
         /** Ряды проекта вместе с текущей сессией. */
         val knittedRows: Int get() = savedRowCount + rowCount
+
+        /** Место в повторе узора. */
+        val repeatPosition: RepeatPosition? get() = repeat?.at(RowCount.createOrDefault(knittedRows))
 
         /** Открытый проект. */
         val project: Project? get() = projects.find { it.id.value == projectId }
@@ -77,6 +85,9 @@ object TimerContract {
         object IncrementRow : Intent()
         /** Убрать ряд, набранный в этой сессии, и вернуть схему. */
         object DecrementRow : Intent()
+
+        /** Поставить число рядов проекта и повтор узора; схема сдвигается на ту же разницу. */
+        data class SetRows(val total: RowCount, val repeat: RowRepeat?) : Intent()
 
         /** Перечитать схему: её могли изменить в редакторе. */
         object RefreshChart : Intent()

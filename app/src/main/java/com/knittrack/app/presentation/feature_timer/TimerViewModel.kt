@@ -15,6 +15,7 @@ import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.SaveSessionParams
+import com.knittrack.app.domain.service.SetProjectRowsParams
 import com.knittrack.app.domain.service.UpdateStitchParams
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
@@ -141,6 +142,7 @@ class TimerViewModel @Inject constructor(
             is TimerContract.Intent.PostponeSaving -> _state.update { it.copy(doubtfulTime = null) }
             is TimerContract.Intent.IncrementRow -> moveRows(1)
             is TimerContract.Intent.DecrementRow -> moveRows(-1)
+            is TimerContract.Intent.SetRows -> setRows(intent)
             is TimerContract.Intent.RefreshChart -> refreshChart()
             is TimerContract.Intent.IncrementStitch -> changeStitches(1)
             is TimerContract.Intent.DecrementStitch -> changeStitches(-1)
@@ -229,10 +231,35 @@ class TimerViewModel @Inject constructor(
         viewModelScope.launch { resetSession() }
     }
 
-    private fun moveChart(delta: Int, onFailure: () -> Unit = {}) {
+    /** Пока число записывается, «+1» ждёт: иначе ряд посчитался бы от старого. */
+    private fun setRows(intent: TimerContract.Intent.SetRows) {
         val current = _state.value
-        val projectId = current.projectId?.let(ProjectId::createOrNull) ?: return
-        val params = MoveChartRowParams(projectId, delta, RowCount.createOrDefault(current.knittedRows))
+        val projectId = current.projectId?.let(ProjectId::createOrNull)
+        if (current.isSaving || projectId == null) return
+        val sessionRows = RowCount.createOrDefault(current.rowCount)
+        _state.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val params = SetProjectRowsParams(projectId, intent.total, sessionRows, intent.repeat)
+            val result = progressCoordinator.setRows(params)
+            _state.update { it.copy(isSaving = false) }
+            when (result) {
+                is Result.Success -> {
+                    addSessionRows(result.data.value - sessionRows.value)
+                    val delta = intent.total.value - current.knittedRows
+                    if (delta != 0) moveChart(delta, knittedRows = intent.total)
+                }
+                is Result.Error -> showError(result)
+            }
+        }
+    }
+
+    private fun moveChart(
+        delta: Int,
+        knittedRows: RowCount = RowCount.createOrDefault(_state.value.knittedRows),
+        onFailure: () -> Unit = {}
+    ) {
+        val projectId = _state.value.projectId?.let(ProjectId::createOrNull) ?: return
+        val params = MoveChartRowParams(projectId, delta, knittedRows)
         viewModelScope.launch {
             val result = progressCoordinator.moveChart(params)
             if (result is Result.Error) {
@@ -266,6 +293,7 @@ class TimerViewModel @Inject constructor(
     private fun TimerContract.State.withProgress(): TimerContract.State = copy(
         savedRowCount = (project?.totals?.rows ?: RowCount.ZERO).value,
         targetRowCount = project?.totals?.targetRows?.value,
+        repeat = project?.totals?.repeat,
         currentStitch = (project?.progress?.currentStitch ?: StitchCount.ZERO).value,
         currentPatternRowNumber = project?.progress
             ?.takeIf { it.currentPatternRowId != null }

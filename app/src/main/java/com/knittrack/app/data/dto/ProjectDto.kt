@@ -72,5 +72,13 @@ data class ProjectDto(
 
     /** Устойчивый идентификатор проекта; null в бэкапах до 1.4. */
     @SerializedName("uuid")
-    val uuid: String? = null
+    val uuid: String? = null,
+
+    /** Поправка к сумме рядов сессий; в бэкапах до 1.6 её нет, то есть ноль. */
+    @SerializedName("rowCorrection")
+    val rowCorrection: Int = 0,
+
+    /** Через сколько рядов повторяется узор; null — повтор не считают. */
+    @SerializedName("repeatRows")
+    val repeatRows: Int? = null
 )

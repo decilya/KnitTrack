@@ -4,10 +4,13 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.service.GetAllProjectsService
 import com.knittrack.app.domain.service.GetPatternByIdService
 import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.MoveChartRowUseCase
+import com.knittrack.app.domain.service.SetProjectRowsParams
+import com.knittrack.app.domain.service.SetProjectRowsUseCase
 import com.knittrack.app.domain.service.UpdateStitchParams
 import com.knittrack.app.domain.service.UpdateStitchUseCase
 import kotlinx.coroutines.NonCancellable
@@ -25,7 +28,8 @@ class ProjectProgressCoordinator @Inject constructor(
     private val getAllProjects: GetAllProjectsService,
     private val getPattern: GetPatternByIdService,
     private val moveChartRow: MoveChartRowUseCase,
-    private val updateStitchUseCase: UpdateStitchUseCase
+    private val updateStitchUseCase: UpdateStitchUseCase,
+    private val setProjectRows: SetProjectRowsUseCase
 ) {
     private val moves = Mutex()
 
@@ -41,6 +45,10 @@ class ProjectProgressCoordinator @Inject constructor(
      */
     suspend fun moveChart(params: MoveChartRowParams): Result<Unit> =
         withContext(NonCancellable) { moves.withLock { moveChartRow(params) } }
+
+    /** Ставит число рядов и повтор; возвращает, сколько рядов осталось в идущей сессии. */
+    suspend fun setRows(params: SetProjectRowsParams): Result<RowCount> =
+        withContext(NonCancellable) { setProjectRows(params) }
 
     /** Меняет счёт петель в текущем ряду; стоит в той же очереди, что и сдвиги рядов. */
     suspend fun updateStitch(params: UpdateStitchParams): Result<Unit> =

@@ -20,7 +20,8 @@ info:
        `accepted` с той же версией.
     5. **Удаление — тоже запись** (`deleted: true`), иначе другое устройство вернёт удалённое.
        Удаление проекта удаляет и его сессии.
-    6. **Итоги проекта не передаются:** каждая сторона считает их по сессиям.
+    6. **Итоги проекта не передаются:** каждая сторона считает их по сессиям
+       и поправке `rowCorrection`.
     7. **Фоновая картинка схемы не передаётся:** `backgroundImageUri` действителен только на
        своём устройстве.
 
@@ -357,6 +358,15 @@ components:
         currentStitch:
           type: integer
           minimum: 0
+        rowCorrection:
+          type: integer
+          default: 0
+          description: Поправка к сумме рядов сессий.
+        repeatRows:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 1000
+          description: Через сколько рядов повторяется узор.
         card:
           oneOf:
             - $ref: '#/components/schemas/CraftCard'

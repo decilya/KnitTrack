@@ -2,6 +2,7 @@ package com.knittrack.app.data.repository
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.google.gson.Gson
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
@@ -9,9 +10,11 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.data.local.AppDatabase
 import com.knittrack.app.data.local.DatabaseCallback
 import com.knittrack.app.data.local.entity.ProjectEntity
+import com.knittrack.app.data.parser.GsonBackupParser
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.SessionCorrection
@@ -24,6 +27,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 
 /** Правка и удаление сессии вместе с итогами проекта на настоящей базе. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +41,7 @@ class SessionHistoryRoomTest {
         .addCallback(DatabaseCallback)
         .build()
     private val repository = SessionRepositoryImpl(db.sessionDao(), FakeTimeProvider())
+    private val projects = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())
     private val correctSession = CorrectSessionService(repository, UnconfinedTestDispatcher())
     private val scarf = ProjectId.create(1L)
 
@@ -109,5 +115,47 @@ class SessionHistoryRoomTest {
             listOf(empty, late).map { (it as Result.Error).error.code }
         )
         assertEquals(600L to 4, totals())
+    }
+
+    /** Число рядов ставится поверх сессий: они целы, а новая прибавляется к нему. */
+    @Test
+    fun rowsAreSetOverSessions() = runTest(UnconfinedTestDispatcher()) {
+        projects.setRows(scarf, RowCount.create(3), RowRepeat.create(6))
+        add(start = 99_000_000L, seconds = 60L, rows = 2)
+
+        assertEquals(36_660L to 5, totals())
+        assertEquals(listOf(2, 4, 10), sessions().map { it.rowCount.value })
+        assertEquals(RowRepeat.create(6), (projects.getProjectById(scarf) as Result.Success).data.totals.repeat)
+    }
+
+    /** Удалили сессию, ряды которой уже распустили: итог не уходит ниже нуля, и следующие ряды считаются верно. */
+    @Test
+    fun totalIsNeverNegative() = runTest(UnconfinedTestDispatcher()) {
+        projects.setRows(scarf, RowCount.create(3), null)
+        repository.deleteSession(sessions().last().id)
+        assertEquals(600L to 0, totals())
+
+        add(start = 99_000_000L, seconds = 60L, rows = 2)
+        db.projectDao().recomputeTotalsFromSessions()
+
+        assertEquals(660L to 2, totals())
+    }
+
+    /** Поправка и повтор переживают перенос на другой телефон, где итог считается заново. */
+    @Test
+    fun correctionSurvivesBackup() = runTest(UnconfinedTestDispatcher()) {
+        projects.setRows(scarf, RowCount.create(47), RowRepeat.create(6))
+        val copy = ByteArrayOutputStream()
+        val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao())
+        val dispatcher = UnconfinedTestDispatcher()
+        DataExporterImpl(backup, GsonBackupParser(Gson()), FakeTimeProvider(), noBackupPreferences(), dispatcher)
+            .exportTo(copy)
+        db.projectDao().deleteProjectById(scarf.value)
+
+        DataImporterImpl(backup, GsonBackupParser(Gson()), noBackupPreferences(), dispatcher)
+            .importFrom(ByteArrayInputStream(copy.toByteArray()))
+
+        val restored = db.projectDao().getAllProjects().single().project
+        assertEquals(listOf(47, 33, 6), listOf(restored.totalRows, restored.rowCorrection, restored.repeatRows))
     }
 }

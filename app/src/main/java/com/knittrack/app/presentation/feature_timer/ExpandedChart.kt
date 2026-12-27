@@ -58,6 +58,7 @@ internal fun ExpandedChart(
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
+            RepeatLabel(state.repeatPosition)
             CounterStrip(state, onIntent, onCollapse)
         }
     }
@@ -70,7 +71,7 @@ private fun CounterStrip(
     onIntent: (TimerContract.Intent) -> Unit,
     onCollapse: () -> Unit
 ) {
-    val count = countAction(state.hapticsEnabled, onIntent)
+    val count = countAction(state, onIntent)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

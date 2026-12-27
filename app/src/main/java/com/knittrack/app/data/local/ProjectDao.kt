@@ -110,25 +110,45 @@ interface ProjectDao {
         pendingStatus: String = SyncStatus.PENDING.name
     ): Int
 
-    /**
-     * Пересчитывает total_time_seconds и total_rows из SUM(sessions)
-     * для всех проектов. Возвращает количество обновлённых строк.
-     *
-     * Используется после импорта бэкапа: бэкап перезаписывает totals
-     * значениями на момент экспорта, которые могут расходиться с
-     * актуальной суммой сессий (сессии новее бэкапа, бэкап старше).
-     */
+    /** Ставит число рядов через поправку к сумме сессий и повтор узора. @return 0, если проекта нет. */
     @Query("""
         UPDATE projects
-        SET total_time_seconds = COALESCE(
-                (SELECT SUM(duration_seconds) FROM sessions WHERE sessions.project_id = projects.id), 0),
-            total_rows = COALESCE(
-                (SELECT SUM(row_count) FROM sessions WHERE sessions.project_id = projects.id), 0)
+        SET row_correction = row_correction + :rows - total_rows,
+            total_rows = :rows,
+            repeat_rows = :repeatRows,
+            updated_at = :updatedAt,
+            sync_status = :pendingStatus
+        WHERE id = :projectId
     """)
+    suspend fun setRows(
+        projectId: Long,
+        rows: Int,
+        repeatRows: Int?,
+        updatedAt: Long,
+        pendingStatus: String = SyncStatus.PENDING.name
+    ): Int
+
+    /**
+     * Пересчитывает итоги всех проектов из их сессий и поправок. Возвращает количество обновлённых строк.
+     *
+     * Используется после импорта бэкапа: его итоги могут расходиться с суммой
+     * сессий, если на телефоне есть сессии новее.
+     */
+    @Query("UPDATE projects SET $TOTALS_FROM_SESSIONS")
     suspend fun recomputeTotalsFromSessions(): Int
 
     /** Общая часть запросов проектов. */
     companion object {
+        private const val SESSION_ROWS =
+            "COALESCE((SELECT SUM(row_count) FROM sessions WHERE sessions.project_id = projects.id), 0)"
+
+        /** Итоги проекта из сессий. Поправка убавляет не больше, чем связано: итог не уходит ниже нуля. */
+        const val TOTALS_FROM_SESSIONS =
+            "total_time_seconds = COALESCE(" +
+                "(SELECT SUM(duration_seconds) FROM sessions WHERE sessions.project_id = projects.id), 0), " +
+                "row_correction = MAX(row_correction, -$SESSION_ROWS), " +
+                "total_rows = MAX($SESSION_ROWS + row_correction, 0)"
+
         private const val BASE_PROJECT_QUERY =
             "SELECT p.*, pr.row_number AS derived_current_row_number " +
                 "FROM projects p " +

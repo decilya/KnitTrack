@@ -15,6 +15,8 @@ import com.knittrack.app.data.mapper.toEntity
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.repository.ProjectRepository
 import kotlinx.coroutines.CancellationException
@@ -185,6 +187,20 @@ class ProjectRepositoryImpl @Inject constructor(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "attachPattern projectId=%d failed", projectId.value)
+        Result.Error(AppError.DatabaseError(e))
+    }
+
+    override suspend fun setRows(projectId: ProjectId, rows: RowCount, repeat: RowRepeat?): Result<Unit> = try {
+        val updated = projectDao.setRows(projectId.value, rows.value, repeat?.rows, timeProvider.currentTimeMillis())
+        if (updated == 0) {
+            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
+        } else {
+            Result.Success(Unit)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "setRows projectId=%d failed", projectId.value)
         Result.Error(AppError.DatabaseError(e))
     }
 }

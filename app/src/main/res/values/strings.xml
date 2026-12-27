@@ -357,4 +357,8 @@
     <string name="duration_minutes">Minutes</string>
     <string name="forgotten_timer_title">The timer ran for a long time</string>
     <string name="forgotten_timer_text">You may have forgotten to stop it. Correct the time if you knitted less.</string>
+    <string name="rows_set_title">Rows knitted so far</string>
+    <string name="repeat_every">Pattern repeat, rows</string>
+    <string name="repeat_hint">For example, decrease every 6 rows: enter 6. The phone vibrates on the last row of a repeat.</string>
+    <string name="repeat_position">Row %1$d of %2$d, repeat %3$d</string>
 </resources>

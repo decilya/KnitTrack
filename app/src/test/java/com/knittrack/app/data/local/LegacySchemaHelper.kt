@@ -3,7 +3,7 @@ package com.knittrack.app.data.local
 import android.database.sqlite.SQLiteDatabase
 
 /**
- * Literal historical SQL для миграционных тестов (5→6…11→12).
+ * Literal historical SQL для миграционных тестов (5→6…13→14).
  *
  * Зачем: тест должен стартовать с состояния «пользователь на vN», а не с
  * текущей `onCreate`-схемы. После смены схемы в v10 (удаление
@@ -11,18 +11,18 @@ import android.database.sqlite.SQLiteDatabase
  * несовместимом состоянии. Этот helper изолирует тесты от текущей схемы.
  *
  * SQL здесь — снимок схемы на vN. Не рефакторить под текущий код: цель —
- * защита от регрессий миграций. При появлении v14 добавить ветку v13.
+ * защита от регрессий миграций. При появлении v15 добавить ветку v14.
  */
 object LegacySchemaHelper {
 
     /**
-     * Создаёт схему на версии [version] (5..12) в пустой [db].
+     * Создаёт схему на версии [version] (5..13) в пустой [db].
      *
      * @param db открытая SQLiteDatabase (raw, не Room).
-     * @param version от 5 до 12.
+     * @param version от 5 до 13.
      */
     fun createVersion(db: SQLiteDatabase, version: Int) {
-        require(version in 5..12) { "LegacySchemaHelper supports v5..v12, got $version" }
+        require(version in 5..13) { "LegacySchemaHelper supports v5..v13, got $version" }
         createBaseTables(db)
         if (version >= 6) createV6Triggers(db)
         if (version >= 7) createV7Symbols(db)
@@ -31,7 +31,26 @@ object LegacySchemaHelper {
         if (version >= 10) applyV10(db)
         if (version >= 11) applyV11(db)
         if (version >= 12) db.execSQL(CHART_SYMBOLS_INSERT)
+        if (version >= 13) applyV13(db)
         db.version = version
+    }
+
+    /** v13: карточка вещи и её мерки. */
+    private fun applyV13(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE craft_cards (project_id INTEGER NOT NULL, " +
+                "recipient TEXT, size TEXT, remarks TEXT, material TEXT, thickness TEXT, colors TEXT, tool TEXT, " +
+                "swatch_side REAL NOT NULL, stitches_before REAL, rows_before REAL, " +
+                "stitches_after REAL, rows_after REAL, " +
+                "stretch_percent REAL NOT NULL, stitch_multiple INTEGER NOT NULL, heel TEXT, " +
+                "PRIMARY KEY(project_id), FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE)"
+        )
+        db.execSQL(
+            "CREATE TABLE card_measurements (project_id INTEGER NOT NULL, position INTEGER NOT NULL, " +
+                "name TEXT NOT NULL, axis TEXT NOT NULL, centimeters REAL, " +
+                "PRIMARY KEY(project_id, position), " +
+                "FOREIGN KEY(project_id) REFERENCES craft_cards(project_id) ON DELETE CASCADE)"
+        )
     }
 
     /** v11: нет `project_progress`, у раппортов есть `CHECK`, у записей — uuid. */

@@ -18,6 +18,7 @@ import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Session
 import java.util.UUID
@@ -46,7 +47,9 @@ private fun ProjectEntity.toDomainBase(): Project = Project(
     totals = ProjectTotals(
         time = Duration.createOrNull(totalTimeSeconds) ?: Duration.ZERO,
         rows = RowCount.createOrDefault(totalRows),
-        targetRows = targetRowCount?.let { RowCount.createOrDefault(it) }
+        targetRows = targetRowCount?.let { RowCount.createOrDefault(it) },
+        rowCorrection = rowCorrection,
+        repeat = repeatRows?.let(RowRepeat::createOrNull)
     ),
     uuid = ProjectUuid.createOrNull(uuid)
 )
@@ -63,6 +66,8 @@ fun Project.toEntity(): ProjectEntity = ProjectEntity(
     totalTimeSeconds = totals.time.seconds,
     totalRows = totals.rows.value,
     targetRowCount = totals.targetRows?.value,
+    rowCorrection = totals.rowCorrection,
+    repeatRows = totals.repeat?.rows,
     patternId = progress.patternId?.value,
     currentPatternRowId = progress.currentPatternRowId?.value,
     currentStitch = progress.currentStitch.value,

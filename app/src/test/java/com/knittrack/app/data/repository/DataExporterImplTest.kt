@@ -35,9 +35,9 @@ class DataExporterImplTest {
     private val timeProvider = FakeTimeProvider(wallClock = 123456789L)
     private val exporter = DataExporterImpl(backupRepository, GsonBackupParser(gson), timeProvider, noBackupPreferences(), UnconfinedTestDispatcher())
 
-    /** Экспорт пишет версию 1.5, проекты, сессии и таблицы схем. */
+    /** Экспорт пишет версию 1.6, проекты, сессии и таблицы схем. */
     @Test
-    fun exportToWritesJSONVersion15WithProjectsSessionsAndPatternTables() =
+    fun exportToWritesJSONVersion16WithProjectsSessionsAndPatternTables() =
         runTest(UnconfinedTestDispatcher()) {
         val project = Project(
             id = ProjectId.create(1L),
@@ -88,7 +88,7 @@ class DataExporterImplTest {
 
         assertTrue(result is Result.Success)
         val json = outputStream.toString(Charsets.UTF_8.name())
-        assertTrue(json.contains("\"version\":\"1.5\""))
+        assertTrue(json.contains("\"version\":\"1.6\""))
         assertTrue(json.contains("\"exportDate\":123456789"))
         assertTrue(json.contains("\"name\":\"Project A\""))
         assertTrue(json.contains("\"rowCount\":10"))

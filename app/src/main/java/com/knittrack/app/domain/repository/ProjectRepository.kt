@@ -6,6 +6,8 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.StitchCount
 import kotlinx.coroutines.flow.Flow
 
@@ -43,4 +45,7 @@ interface ProjectRepository {
      * они принадлежали прежней. Счётчик рядов проекта не меняется.
      */
     suspend fun attachPattern(projectId: ProjectId, patternId: PatternId?): Result<Unit>
+
+    /** Ставит сохранённым рядам проекта число [rows], не трогая сессии, и повтор узора; null — без повтора. */
+    suspend fun setRows(projectId: ProjectId, rows: RowCount, repeat: RowRepeat?): Result<Unit>
 }

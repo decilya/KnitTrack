@@ -14,6 +14,7 @@ import java.util.UUID
  * но физические имена колонок в БД — snake_case.
  * Это реализуется через аннотацию @ColumnInfo(name = "...").
  *
+ * @property totalRows сумма рядов сессий и [rowCorrection]; не бывает меньше нуля.
  * @property uuid устойчивый ключ проекта: одинаков на всех устройствах.
  */
 @Entity(
@@ -64,5 +65,11 @@ data class ProjectEntity(
     val syncStatus: String,
 
     @ColumnInfo(name = "uuid", defaultValue = "''")
-    val uuid: String = UUID.randomUUID().toString()
+    val uuid: String = UUID.randomUUID().toString(),
+
+    @ColumnInfo(name = "row_correction", defaultValue = "0")
+    val rowCorrection: Int = 0,
+
+    @ColumnInfo(name = "repeat_rows")
+    val repeatRows: Int? = null
 )

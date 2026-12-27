@@ -1,6 +1,7 @@
 package com.knittrack.app.data.di
 
 import com.knittrack.app.data.local.MIGRATION_12_13
+import com.knittrack.app.data.local.MIGRATION_13_14
 import com.knittrack.app.data.local.CraftCardDao
 import com.knittrack.app.data.local.StarterPatternSeeder
 import com.knittrack.app.data.local.Migration11To12
@@ -44,7 +45,7 @@ object DatabaseModule {
                 AppDatabaseMigrations.MIGRATION_5_6, AppDatabaseMigrations.MIGRATION_6_7,
                 AppDatabaseMigrations.MIGRATION_7_8, AppDatabaseMigrations.MIGRATION_8_9,
                 AppDatabaseMigrations.MIGRATION_9_10, MIGRATION_10_11,
-                Migration11To12(starterPatterns), MIGRATION_12_13
+                Migration11To12(starterPatterns), MIGRATION_12_13, MIGRATION_13_14
             )
             .addCallback(DatabaseCallback)
             .addCallback(starterPatterns)

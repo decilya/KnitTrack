@@ -37,31 +37,31 @@ class MigrationFullPathTest {
         context.deleteDatabase(dbName)
     }
 
-    /** v5 → v13. */
+    /** v5 → v14. */
     @Test
     fun migratesFromV5() = assertDataSurvivesMigration(fromVersion = 5)
 
-    /** v6 → v13. */
+    /** v6 → v14. */
     @Test
     fun migratesFromV6() = assertDataSurvivesMigration(fromVersion = 6)
 
-    /** v7 → v13. */
+    /** v7 → v14. */
     @Test
     fun migratesFromV7() = assertDataSurvivesMigration(fromVersion = 7)
 
-    /** v8 → v13. */
+    /** v8 → v14. */
     @Test
     fun migratesFromV8() = assertDataSurvivesMigration(fromVersion = 8)
 
-    /** v9 → v13. */
+    /** v9 → v14. */
     @Test
     fun migratesFromV9() = assertDataSurvivesMigration(fromVersion = 9)
 
-    /** v10 → v13. */
+    /** v10 → v14. */
     @Test
     fun migratesFromV10() = assertDataSurvivesMigration(fromVersion = 10)
 
-    /** v11 → v13. */
+    /** v11 → v14. */
     @Test
     fun migratesFromV11() = assertDataSurvivesMigration(fromVersion = 11)
 
@@ -89,6 +89,9 @@ class MigrationFullPathTest {
         db.execSQL("INSERT INTO craft_cards (project_id, swatch_side, stretch_percent, stitch_multiple) VALUES (1, 10, 7, 4)")
         assertThrows(SQLiteConstraintException::class.java) {
             db.execSQL("UPDATE craft_cards SET stitch_multiple = 0")
+        }
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL("UPDATE projects SET repeat_rows = 0")
         }
         db.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
         room.close()
@@ -133,12 +136,12 @@ class MigrationFullPathTest {
                 AppDatabaseMigrations.MIGRATION_9_10,
                 MIGRATION_10_11,
                 MIGRATION_11_12,
-                MIGRATION_12_13
+                MIGRATION_12_13, MIGRATION_13_14
             )
             .allowMainThreadQueries()
             .build()
 
     private companion object {
-        const val CURRENT_VERSION = 13
+        const val CURRENT_VERSION = 14
     }
 }

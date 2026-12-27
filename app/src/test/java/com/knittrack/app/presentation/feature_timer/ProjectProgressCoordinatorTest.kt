@@ -32,7 +32,7 @@ class ProjectProgressCoordinatorTest {
             Result.Success(Unit)
         }
     }
-    private val coordinator = ProjectProgressCoordinator(mockk(), mockk(), moveChartRow, mockk())
+    private val coordinator = ProjectProgressCoordinator(mockk(), mockk(), moveChartRow, mockk(), mockk())
 
     private fun params(delta: Int) = MoveChartRowParams(ProjectId.create(1L), delta, RowCount.create(5))
 

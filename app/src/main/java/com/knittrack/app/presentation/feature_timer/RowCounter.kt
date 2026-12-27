@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_timer
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -22,6 +27,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.RepeatPosition
+import com.knittrack.app.domain.entity.RowCount
 
 /**
  * Счётчики экрана: ряды проекта, цель и петли текущего ряда схемы.
@@ -31,7 +38,9 @@ import com.knittrack.app.R
  */
 @Composable
 internal fun RowCounter(state: TimerContract.State, onIntent: (TimerContract.Intent) -> Unit) {
-    val count = countAction(state.hapticsEnabled, onIntent)
+    val count = countAction(state, onIntent)
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    if (isEditing) RowsDialog(state.knittedRows, state.repeat, onIntent, onClose = { isEditing = false })
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -43,11 +52,20 @@ internal fun RowCounter(state: TimerContract.State, onIntent: (TimerContract.Int
             ) {
                 Icon(Icons.Default.Remove, stringResource(R.string.decrease_row_content_description))
             }
-            Text(text = state.knittedRows.toString(), style = MaterialTheme.typography.displayLarge)
+            Text(
+                text = state.knittedRows.toString(),
+                style = MaterialTheme.typography.displayLarge,
+                modifier = Modifier.clickable(
+                    enabled = state.projectId != null,
+                    onClickLabel = stringResource(R.string.rows_set_title),
+                    onClick = { isEditing = true }
+                )
+            )
             LargeFloatingActionButton(onClick = { count(TimerContract.Intent.IncrementRow) }) {
                 Text(text = "+1", style = MaterialTheme.typography.headlineMedium)
             }
         }
+        RepeatLabel(state.repeatPosition)
         Text(
             text = stringResource(R.string.session_rows_label, state.rowCount),
             style = MaterialTheme.typography.bodyMedium
@@ -63,15 +81,31 @@ internal fun RowCounter(state: TimerContract.State, onIntent: (TimerContract.Int
     }
 }
 
-/** Действие прибавки: с коротким откликом, если он включён. */
+/** «Ряд 3 из 6, повтор 4»; без повтора — ничего. */
+@Composable
+internal fun RepeatLabel(position: RepeatPosition?) {
+    if (position == null) return
+    Text(
+        text = stringResource(R.string.repeat_position, position.row, position.rowsInRepeat, position.repeat),
+        style = MaterialTheme.typography.titleMedium
+    )
+}
+
+/** Действие прибавки с откликом, если он включён: короткий, а на последнем ряду повтора — долгий. */
 @Composable
 internal fun countAction(
-    hapticsEnabled: Boolean,
+    state: TimerContract.State,
     onIntent: (TimerContract.Intent) -> Unit
 ): (TimerContract.Intent) -> Unit {
     val haptic = LocalHapticFeedback.current
     return { intent ->
-        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val endsRepeat = intent is TimerContract.Intent.IncrementRow &&
+            state.repeat?.at(RowCount.create(state.knittedRows + 1))?.isLastRow == true
+        if (state.hapticsEnabled) {
+            haptic.performHapticFeedback(
+                if (endsRepeat) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+            )
+        }
         onIntent(intent)
     }
 }

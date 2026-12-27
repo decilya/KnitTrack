@@ -92,7 +92,7 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteSession(id: SessionId): Result<Unit> = changeExisting("deleteSession") {
-        sessionDao.deleteSessionAndDecrementProjectTotals(id.value, timeProvider.currentTimeMillis())
+        sessionDao.deleteSessionAndProjectTotals(id.value, timeProvider.currentTimeMillis())
     }
 
     /** Выполняет [change]; false от него значит, что сессии уже нет. */

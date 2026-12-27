@@ -103,12 +103,26 @@ interface SessionDao {
         return newRowId
     }
 
+    /** Пересчитывает итоги одного проекта из его сессий и поправки. */
+    @Query("""
+        UPDATE projects
+        SET ${ProjectDao.TOTALS_FROM_SESSIONS},
+            updated_at = :updatedAt,
+            sync_status = :pendingStatus
+        WHERE id = :projectId
+    """)
+    suspend fun recomputeProjectTotals(
+        projectId: Long,
+        updatedAt: Long,
+        pendingStatus: String = SyncStatus.PENDING.name
+    ): Int
+
     /** Удаление сессии по id. @return 1 — удалена, 0 — id не найден. */
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSessionById(id: Long): Int
 
     /**
-     * Заменяет сессию и меняет итоги проекта на разницу одной транзакцией.
+     * Заменяет сессию и пересчитывает итоги проекта одной транзакцией.
      *
      * @return false, если сессии уже нет.
      */
@@ -116,25 +130,20 @@ interface SessionDao {
     suspend fun updateSessionAndProjectTotals(session: SessionEntity): Boolean {
         val previous = getSessionById(session.id) ?: return false
         updateSession(session)
-        incrementProjectTotals(
-            projectId = previous.projectId,
-            durationSeconds = session.durationSeconds - previous.durationSeconds,
-            rows = session.rowCount - previous.rowCount,
-            updatedAt = session.updatedAt
-        )
+        recomputeProjectTotals(previous.projectId, session.updatedAt)
         return true
     }
 
     /**
-     * Удаляет сессию и вычитает её из итогов проекта одной транзакцией.
+     * Удаляет сессию и пересчитывает итоги проекта одной транзакцией.
      *
      * @return false, если сессии уже нет.
      */
     @Transaction
-    suspend fun deleteSessionAndDecrementProjectTotals(id: Long, updatedAt: Long): Boolean {
+    suspend fun deleteSessionAndProjectTotals(id: Long, updatedAt: Long): Boolean {
         val session = getSessionById(id) ?: return false
         deleteSessionById(id)
-        incrementProjectTotals(session.projectId, -session.durationSeconds, -session.rowCount, updatedAt)
+        recomputeProjectTotals(session.projectId, updatedAt)
         return true
     }
 }

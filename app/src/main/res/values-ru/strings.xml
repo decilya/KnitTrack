@@ -370,4 +370,8 @@
     <string name="duration_minutes">Минуты</string>
     <string name="forgotten_timer_title">Таймер шёл очень долго</string>
     <string name="forgotten_timer_text">Возможно, его забыли выключить. Поправьте время, если вязали меньше.</string>
+    <string name="rows_set_title">Сколько рядов связано</string>
+    <string name="repeat_every">Повтор узора, рядов</string>
+    <string name="repeat_hint">Например, убавка каждые 6 рядов: введите 6. На последнем ряду повтора телефон завибрирует.</string>
+    <string name="repeat_position">Ряд %1$d из %2$d, повтор %3$d</string>
 </resources>
