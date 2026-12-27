@@ -50,6 +50,12 @@ interface SettingsRepository {
     /** Сохраняет флаг «туториал показан». */
     suspend fun setEditTutorialShown(shown: Boolean): Result<Unit>
 
+    /** Просили ли уже оценить приложение. */
+    val reviewRequestedFlow: Flow<Boolean>
+
+    /** Запоминает, что оценку попросили: второй раз не спрашиваем. */
+    suspend fun markReviewRequested(): Result<Unit>
+
     /**
      * Реактивный поток снимка таймера для восстановления после смерти
      * процесса.

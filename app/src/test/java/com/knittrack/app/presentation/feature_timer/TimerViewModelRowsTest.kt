@@ -25,6 +25,7 @@ import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.RowNumber
+import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.SetProjectRowsParams
@@ -38,6 +39,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -223,5 +226,21 @@ class TimerViewModelRowsTest {
 
         assertEquals(20, viewModel.state.value.knittedRows)
         assertEquals(emptyList<MoveChartRowParams>(), moves)
+    }
+
+    /** Окно оценки открывается после «Сохранить», когда пришло время. */
+    @Test
+    fun reviewIsRequestedAfterSaving() = runTest {
+        coEvery { session.saveSession(any()) } returns Result.Success(SessionId.create(1L))
+        coEvery { session.isTimeForReview() } returns true
+        val viewModel = viewModel()
+        viewModel.onIntent(Intent.IncrementRow)
+
+        viewModel.onIntent(Intent.SaveSession)
+
+        assertEquals(
+            listOf(TimerContract.Effect.SessionSaved, TimerContract.Effect.RequestReview),
+            viewModel.effect.take(2).toList()
+        )
     }
 }

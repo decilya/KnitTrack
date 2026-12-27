@@ -61,6 +61,12 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setEditTutorialShown(shown: Boolean): Result<Unit> =
         dataStore.editSafely("setEditTutorialShown") { it[SettingsKeys.EDIT_TUTORIAL_SHOWN] = shown }
 
+    override val reviewRequestedFlow: Flow<Boolean> = dataStore.safeData
+        .map { it[SettingsKeys.REVIEW_REQUESTED] ?: false }
+
+    override suspend fun markReviewRequested(): Result<Unit> =
+        dataStore.editSafely("markReviewRequested") { it[SettingsKeys.REVIEW_REQUESTED] = true }
+
     override val timerSnapshotFlow: Flow<TimerSnapshot?> = dataStore.safeData
         .map { prefs ->
             val stateName = prefs[SettingsKeys.TIMER_STATE] ?: return@map null

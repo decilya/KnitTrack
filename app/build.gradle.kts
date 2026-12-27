@@ -112,6 +112,8 @@ dependencies {
     implementation("com.google.code.gson:gson:2.15.0")
     implementation("com.jakewharton.timber:timber:5.0.1")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
+    // Окно оценки Google Play
+    implementation("com.google.android.play:review:2.0.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
     // Compose UI-тесты на JVM (Robolectric). Activity регистрируется в ComposeUiTestBase,

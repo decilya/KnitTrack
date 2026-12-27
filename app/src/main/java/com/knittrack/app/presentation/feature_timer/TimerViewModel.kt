@@ -137,7 +137,7 @@ class TimerViewModel @Inject constructor(
             is TimerContract.Intent.Start -> handleStart()
             is TimerContract.Intent.Pause -> sessionCoordinator.pause()
             is TimerContract.Intent.Reset -> handleReset()
-            is TimerContract.Intent.SaveSession -> saveSession()
+            is TimerContract.Intent.SaveSession -> saveSession(afterSaved = ::askForReview)
             is TimerContract.Intent.ConfirmTime -> confirmTime(intent.duration)
             is TimerContract.Intent.PostponeSaving -> _state.update { it.copy(doubtfulTime = null) }
             is TimerContract.Intent.IncrementRow -> moveRows(1)
@@ -311,7 +311,7 @@ class TimerViewModel @Inject constructor(
     /**
      * Сохраняет сессию, а если таймер похож на забытый, сначала останавливает его и спрашивает время.
      */
-    private fun saveSession(afterSaved: () -> Unit = {}) {
+    private fun saveSession(afterSaved: () -> Unit) {
         val duration = Duration.create(_state.value.elapsedTime)
         if (!duration.looksForgotten) {
             storeSession(duration, afterSaved)
@@ -320,6 +320,13 @@ class TimerViewModel @Inject constructor(
         sessionCoordinator.pause()
         afterConfirmedSave = afterSaved
         _state.update { it.copy(doubtfulTime = duration) }
+    }
+
+    /** Только после «Сохранить»: при смене проекта человек продолжает вязать. */
+    private fun askForReview() {
+        viewModelScope.launch {
+            if (sessionCoordinator.isTimeForReview()) _effect.send(TimerContract.Effect.RequestReview)
+        }
     }
 
     private fun confirmTime(duration: Duration) {

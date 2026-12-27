@@ -30,7 +30,7 @@ class TimerSessionCoordinatorTest {
     private val timerService: TimerService = mockk(relaxed = true)
     private val saveSessionService: SaveSessionService = mockk()
     private val draftRepository: SessionDraftRepository = mockk(relaxed = true)
-    private val coordinator = TimerSessionCoordinator(timerService, saveSessionService, draftRepository)
+    private val coordinator = TimerSessionCoordinator(timerService, saveSessionService, draftRepository, mockk())
 
     /** Сброс обнуляет таймер и забывает владельца сессии. */
     @Test

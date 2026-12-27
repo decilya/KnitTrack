@@ -95,6 +95,15 @@ class SessionRepositoryImpl @Inject constructor(
         sessionDao.deleteSessionAndProjectTotals(id.value, timeProvider.currentTimeMillis())
     }
 
+    override suspend fun countSessions(): Result<Int> = try {
+        Result.Success(sessionDao.countSessions())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "countSessions failed")
+        Result.Error(AppError.DatabaseError(e))
+    }
+
     /** Выполняет [change]; false от него значит, что сессии уже нет. */
     private suspend fun changeExisting(operation: String, change: suspend () -> Boolean): Result<Unit> = try {
         if (change()) Result.Success(Unit) else Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND))

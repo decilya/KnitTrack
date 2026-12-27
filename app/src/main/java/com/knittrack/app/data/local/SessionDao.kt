@@ -49,6 +49,10 @@ interface SessionDao {
     @Query("SELECT * FROM sessions")
     suspend fun getAllSessions(): List<SessionEntity>
 
+    /** Сколько сессий во всех проектах. */
+    @Query("SELECT COUNT(*) FROM sessions")
+    suspend fun countSessions(): Int
+
     /** Сессия по id или null. */
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): SessionEntity?

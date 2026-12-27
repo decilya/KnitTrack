@@ -4,6 +4,7 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.repository.SessionDraftRepository
+import com.knittrack.app.domain.service.RequestReviewUseCase
 import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.SaveSessionService
 import com.knittrack.app.domain.service.TimerService
@@ -24,11 +25,13 @@ import javax.inject.Inject
  * @property timerService Движок таймера.
  * @property saveSessionService Сохранение завершённой сессии.
  * @property draftRepository Незавершённая сессия: проект и ряды.
+ * @property requestReview Пора ли попросить оценку после сохранения.
  */
 class TimerSessionCoordinator @Inject constructor(
     private val timerService: TimerService,
     private val saveSessionService: SaveSessionService,
-    private val draftRepository: SessionDraftRepository
+    private val draftRepository: SessionDraftRepository,
+    private val requestReview: RequestReviewUseCase
 ) {
 
     /** Прошедшее время, секунды. */
@@ -74,4 +77,7 @@ class TimerSessionCoordinator @Inject constructor(
      */
     suspend fun saveSession(params: SaveSessionParams): Result<SessionId> =
         saveSessionService(params)
+
+    /** Пора ли показать окно оценки; если узнать не удалось — нет. */
+    suspend fun isTimeForReview(): Boolean = requestReview(Unit) == Result.Success(true)
 }

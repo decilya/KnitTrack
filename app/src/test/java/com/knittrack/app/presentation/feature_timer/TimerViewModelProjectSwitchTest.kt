@@ -100,6 +100,7 @@ class TimerViewModelProjectSwitchTest {
             session.saveDraft(SessionDraft(ProjectId.create(2L), RowCount.ZERO))
         }
         assertEquals(TimerContract.Effect.SessionSaved, viewModel.effect.first())
+        coVerify(exactly = 0) { session.isTimeForReview() }
     }
 
     /** На паузе сессия сохраняется, но новая сама не запускается. */

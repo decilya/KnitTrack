@@ -46,6 +46,9 @@ class FakeSettingsRepository : SettingsRepository {
     override val legendAddButtonVisibleFlow: Flow<Boolean> = MutableStateFlow(true)
     override val editTutorialShownFlow: Flow<Boolean> = MutableStateFlow(false)
 
+    override val reviewRequestedFlow = MutableStateFlow(false)
+    override suspend fun markReviewRequested() = Result.Success(Unit).also { reviewRequestedFlow.value = true }
+
     override suspend fun setThemeMode(mode: ThemeMode) = Result.Success(Unit)
     override suspend fun setHapticsEnabled(enabled: Boolean) = Result.Success(Unit)
     override suspend fun setKeepScreenOn(enabled: Boolean) = Result.Success(Unit)

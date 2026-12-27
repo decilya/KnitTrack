@@ -108,6 +108,8 @@ object TimerContract {
         }
         /** Сессия сохранена. */
         object SessionSaved : Effect()
+        /** Показать окно оценки приложения. */
+        object RequestReview : Effect()
         /** Перейти к списку проектов. */
         object NavigateToProjects : Effect()
     }

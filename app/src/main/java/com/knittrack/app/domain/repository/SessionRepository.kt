@@ -30,4 +30,7 @@ interface SessionRepository {
 
     /** Удаляет сессию и вычитает её из итогов проекта; NotFoundError, если сессии уже нет. */
     suspend fun deleteSession(id: SessionId): Result<Unit>
+
+    /** Сколько сессий сохранено во всех проектах. */
+    suspend fun countSessions(): Result<Int>
 }

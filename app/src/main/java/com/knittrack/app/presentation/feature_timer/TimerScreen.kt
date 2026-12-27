@@ -2,6 +2,7 @@ package com.knittrack.app.presentation.feature_timer
 
 import android.Manifest
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -124,12 +125,14 @@ fun TimerScreen(
 @Composable
 private fun TimerEffects(effects: Flow<TimerContract.Effect>, onNavigateToProjects: () -> Unit) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     LaunchedEffect(Unit) {
         effects.collectLatest { effect ->
             when (effect) {
                 is TimerContract.Effect.NavigateToProjects -> onNavigateToProjects()
                 is TimerContract.Effect.SessionSaved ->
                     Toast.makeText(context, R.string.session_saved, Toast.LENGTH_SHORT).show()
+                is TimerContract.Effect.RequestReview -> activity?.let { requestPlayReview(it) }
                 is TimerContract.Effect.ShowError ->
                     Toast.makeText(context, effect.messageResId, Toast.LENGTH_SHORT).show()
             }

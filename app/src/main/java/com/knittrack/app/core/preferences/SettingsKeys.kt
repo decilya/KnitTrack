@@ -21,6 +21,9 @@ object SettingsKeys {
     /** Показан ли одноразовый туториал Pattern Editor. */
     val EDIT_TUTORIAL_SHOWN = booleanPreferencesKey("edit_tutorial_shown")
 
+    /** Просили ли уже оценить приложение. */
+    val REVIEW_REQUESTED = booleanPreferencesKey("review_requested")
+
     /**
      * Состояние таймера для персистентности (P2 таймер-персистентность).
      * Строковое имя [com.knittrack.app.domain.service.TimerState.name].

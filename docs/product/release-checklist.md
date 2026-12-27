@@ -47,7 +47,7 @@ Actions → Release AAB → Run workflow, или тег `v1.0.0`. Готовый
 
 ## 5. Форма Data safety
 
-Ответы соответствуют тому, что делает код: Firebase Crashlytics и ничего больше. Основание: [справка Firebase](https://firebase.google.com/docs/android/play-data-disclosure).
+Ответы соответствуют тому, что делает код: Firebase Crashlytics и окно оценки Google Play. Основание: [справка Firebase](https://firebase.google.com/docs/android/play-data-disclosure).
 
 | Вопрос | Ответ |
 |---|---|
@@ -58,6 +58,7 @@ Actions → Release AAB → Run workflow, или тег `v1.0.0`. Готовый
 | App info and performance → Crash logs | собираются, не передаются третьим лицам, обязательны; цель: App functionality, Analytics |
 | App info and performance → Diagnostics | то же |
 | Device or other IDs | то же: идентификатор установки Firebase |
+| Отзыв через окно Google Play | сверить с [описанием библиотеки](https://developer.android.com/guide/playcore/in-app-review): оценку и текст отправляет сам пользователь, для публикации в Play |
 | Остальные типы данных | не собираются |
 
 Проекты, сеансы и схемы в форму не вносятся: они не покидают телефон. Google как обработчик по нашему поручению не считается третьим лицом.
