@@ -44,7 +44,6 @@ class PatternDtoMappersTest {
         val dto = row.toDto(patternId = 1L)
         assertEquals(1L, dto.patternId)
         assertEquals(10L, dto.toDomain().id.value)
-        assertEquals(1L, dto.toEntity().patternId)
-        assertEquals(1, dto.toEntity().rowNumber)
+        assertEquals(1, dto.toDomain().rowNumber.value)
     }
 }

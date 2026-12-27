@@ -7,7 +7,6 @@ import com.knittrack.app.core.common.TimeProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.ZoneId
 import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Продакшн-реализация [TimeProvider] на системных часах Android.
@@ -18,7 +17,6 @@ import javax.inject.Singleton
  * Находится в platform-слое, потому что зависит от Android SDK.
  * Для KMP-Desktop будет отдельная реализация (System.nanoTime / 1_000_000).
  */
-@Singleton
 class SystemTimeProvider @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) : TimeProvider {

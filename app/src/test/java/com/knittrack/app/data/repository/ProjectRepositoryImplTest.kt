@@ -101,19 +101,6 @@ class ProjectRepositoryImplTest {
     }
 
     /**
-     * deleteProject вызывает DAO ровно один раз (без предварительного get).
-     */
-    @Test
-    fun deleteProject_callsDaoOnce() = runTest {
-        coEvery { projectDao.deleteProjectById(1L) } returns 1
-
-        val result = repository.deleteProject(ProjectId.create(1L))
-
-        assertTrue(result is Result.Success)
-        coVerify(exactly = 1) { projectDao.deleteProjectById(1L) }
-    }
-
-    /**
      * deleteProject при rows = 0 возвращает NotFoundError.
      * Повторный вызов после успешного удаления — тоже NotFoundError.
      */

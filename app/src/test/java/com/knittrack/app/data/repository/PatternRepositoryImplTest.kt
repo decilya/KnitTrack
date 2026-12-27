@@ -12,12 +12,8 @@ import com.knittrack.app.data.local.entity.PatternOperationEntity
 import com.knittrack.app.data.local.entity.PatternRepeatEntity
 import com.knittrack.app.data.local.entity.PatternRowEntity
 import com.knittrack.app.data.local.entity.SymbolEntity
-import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.PatternId
-import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.PatternRowId
-import com.knittrack.app.domain.entity.Span
-import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.SymbolCategory
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -26,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.sql.SQLException
 
 /**
  * Юнит-тесты для [PatternRepositoryImpl].
@@ -130,19 +125,6 @@ class PatternRepositoryImplTest {
         assertTrue((result as Result.Error).error is AppError.NotFoundError)
     }
 
-    /**
-     * Сбой БД при первом запросе — DatabaseError, без утечки throwable.
-     */
-    @Test
-    fun getPatternById_sqlException_returnsDatabaseError() = runTest {
-        coEvery { patternDao.getPatternById(1L) } throws SQLException("boom")
-
-        val result = repository.getPatternById(PatternId.create(1L))
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.DatabaseError)
-    }
-
     /** Операции попадают в свой ряд. */
     @Test
     fun getPatternById_includesOperationsOnMatchingRow() = runTest {
@@ -216,78 +198,6 @@ class PatternRepositoryImplTest {
         assertEquals(3, spans[1].span.value)
     }
 
-    /**
-     * Пустой список операций — не ошибка.
-     */
-    @Test
-    fun getOperationSpansForRow_empty() = runTest {
-        coEvery { patternDao.getOperationSpansForRow(10L) } returns emptyList()
-
-        val result = repository.getOperationSpansForRow(PatternRowId.create(10L))
-
-        assertTrue(result is Result.Success)
-        assertTrue((result as Result.Success).data.isEmpty())
-    }
-
-    /**
-     * Сбой БД при getOperationSpansForRow — DatabaseError.
-     */
-    @Test
-    fun getOperationSpansForRow_sqlException() = runTest {
-        coEvery { patternDao.getOperationSpansForRow(10L) } throws SQLException("boom")
-
-        val result = repository.getOperationSpansForRow(PatternRowId.create(10L))
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.DatabaseError)
-    }
-
-    /**
-     * addOperation делегирует в DAO и возвращает Success.
-     */
-    @Test
-    fun addOperation_success() = runTest {
-        coEvery { patternDao.insertOperationOrThrow(any()) } returns Unit
-
-        val op = PatternOperation(
-            patternRowId = PatternRowId.create(10L),
-            columnStart = ColumnStart.create(0),
-            symbol = Symbol(
-                code = "K",
-                displayName = "Лицевая",
-                textGlyph = "V",
-                category = SymbolCategory.STANDARD,
-                defaultColumnSpan = Span.ONE
-            )
-        )
-        val result = repository.addOperation(op)
-
-        assertTrue(result is Result.Success)
-    }
-
-    /**
-     * Сбой БД при addOperation — DatabaseError.
-     */
-    @Test
-    fun addOperation_sqlException() = runTest {
-        coEvery { patternDao.insertOperationOrThrow(any()) } throws SQLException("boom")
-
-        val op = PatternOperation(
-            patternRowId = PatternRowId.create(10L),
-            columnStart = ColumnStart.create(0),
-            symbol = Symbol(
-                code = "K",
-                displayName = "Лицевая",
-                textGlyph = "V",
-                category = SymbolCategory.STANDARD
-            )
-        )
-        val result = repository.addOperation(op)
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.DatabaseError)
-    }
-
     /** Сущности преобразуются в краткие описания. */
     @Test
     fun getAllPatternSummariesMapsEntitiesToSummaries() = runTest {
@@ -298,26 +208,5 @@ class PatternRepositoryImplTest {
         assertEquals(1, summaries.size)
         assertEquals(1L, summaries[0].id.value)
         assertEquals("Схема", summaries[0].name.value)
-    }
-
-    /** Ноль удалённых строк даёт «не найдено». */
-    @Test
-    fun deleteOperation_rows0_returnsNotFoundError() = runTest {
-        coEvery { patternDao.deleteOperation(10L, 0) } returns 0
-
-        val result = repository.deleteOperation(PatternRowId.create(10L), ColumnStart.create(0))
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.NotFoundError)
-    }
-
-    /** Одна удалённая строка — успех. */
-    @Test
-    fun deleteOperation_rows1_returnsSuccess() = runTest {
-        coEvery { patternDao.deleteOperation(10L, 0) } returns 1
-
-        val result = repository.deleteOperation(PatternRowId.create(10L), ColumnStart.create(0))
-
-        assertTrue(result is Result.Success)
     }
 }

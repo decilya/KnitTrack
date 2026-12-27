@@ -42,12 +42,12 @@ class PatternRowNumberingRoomTest {
             .build()
         repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())
         listOf(PATTERN_ID, OTHER_PATTERN_ID).forEach { id ->
-            db.patternDao().insertPattern(
+            db.patternDao().insertPatternOrThrow(
                 PatternEntity(id = id, name = "Схема $id", technique = "KNITTING", direction = "LTR", isReversible = false)
             )
         }
-        db.patternDao().insertRows((1..5).map { PatternRowEntity(id = 10L + it, patternId = PATTERN_ID, rowNumber = it) })
-        db.patternDao().insertRows(listOf(PatternRowEntity(id = 21L, patternId = OTHER_PATTERN_ID, rowNumber = 4)))
+        db.patternDao().insertRowsOrThrow((1..5).map { PatternRowEntity(id = 10L + it, patternId = PATTERN_ID, rowNumber = it) })
+        db.patternDao().insertRowsOrThrow(listOf(PatternRowEntity(id = 21L, patternId = OTHER_PATTERN_ID, rowNumber = 4)))
     }
 
     /** Закрывает базу. */

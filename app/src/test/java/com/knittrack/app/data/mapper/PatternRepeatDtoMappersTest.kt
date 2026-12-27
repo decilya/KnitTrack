@@ -21,7 +21,6 @@ class PatternRepeatDtoMappersTest {
         assertEquals(1L, dto.patternId)
         assertEquals("A", dto.toDomain().code)
         assertEquals(2, dto.toDomain().stitchCount.value)
-        assertEquals(1L, dto.toEntity().patternId)
-        assertEquals(1, dto.toEntity().rowCount)
+        assertEquals(1, dto.toDomain().rowCount.value)
     }
 }

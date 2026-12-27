@@ -3,7 +3,6 @@ package com.knittrack.app.data.local
 import androidx.room.*
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.data.local.entity.SessionEntity
-import com.knittrack.app.data.local.exceptions.ProjectNotFoundException
 
 /**
  * Интерфейс доступа к данным (DAO) для сущности Session.
@@ -30,14 +29,7 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE project_id = :projectId AND start_time = :startTimestamp LIMIT 1")
     suspend fun findByStart(projectId: Long, startTimestamp: Long): SessionEntity?
 
-    /**
-     * Обновление сессии по id.
-     *
-     * Если строки с таким id нет, вставки не будет, вернётся 0. Для create-пути использовать
-     * [insertSessionAndIncrementProjectTotals].
-     *
-     * @return количество затронутых строк: 1 — обновлено, 0 — id не найден.
-     */
+    /** Обновление сессии по id. @return 1 — обновлено, 0 — id не найден. */
     @Update
     suspend fun updateSession(session: SessionEntity): Int
 
@@ -57,54 +49,12 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): SessionEntity?
 
-    /**
-     * Внутренний метод для обновления общего времени проекта.
-     * Используется исключительно внутри атомарной транзакции
-     * [insertSessionAndIncrementProjectTotals].
-     *
-     * @param pendingStatus Строковое имя статуса синхронизации (обычно
-     *   SyncStatus.PENDING.name). Параметризовано, чтобы переименование
-     *   enum-константы ловилось компилятором.
-     * @return количество затронутых строк: 1 — обновлено, 0 — проекта нет.
-     */
-    @Query("""
-        UPDATE projects
-        SET total_time_seconds = total_time_seconds + :durationSeconds,
-            total_rows = total_rows + :rows,
-            updated_at = :updatedAt,
-            sync_status = :pendingStatus
-        WHERE id = :projectId
-    """)
-    suspend fun incrementProjectTotals(
-        projectId: Long,
-        durationSeconds: Long,
-        rows: Int,
-        updatedAt: Long,
-        pendingStatus: String = SyncStatus.PENDING.name
-    ): Int
-
-    /**
-     * Атомарно добавляет сессию и обновляет время соответствующего проекта
-     * в одной транзакции.
-     *
-     * @Transaction гарантирует: либо обе операции, либо ни одной. Если
-     * падение на обновлении total_time — сессия тоже не сохранится.
-     *
-     * @param session Сущность сессии.
-     * @param durationSeconds Длительность для инкремента времени проекта.
-     * @param updatedAt Метка обновления.
-     * @return id новой строки сессии.
-     */
+    /** Добавляет сессию и пересчитывает итоги её проекта; @return id сессии. */
     @Transaction
-    suspend fun insertSessionAndIncrementProjectTotals(
-        session: SessionEntity,
-        durationSeconds: Long,
-        updatedAt: Long
-    ): Long {
-        val newRowId = insertSession(session)
-        val rows = incrementProjectTotals(session.projectId, durationSeconds, session.rowCount, updatedAt)
-        if (rows != 1) throw ProjectNotFoundException(session.projectId)
-        return newRowId
+    suspend fun insertSessionAndProjectTotals(session: SessionEntity): Long {
+        val sessionId = insertSession(session)
+        recomputeProjectTotals(session.projectId, session.updatedAt)
+        return sessionId
     }
 
     /** Пересчитывает итоги одного проекта из его сессий и поправки. */
@@ -128,26 +78,26 @@ interface SessionDao {
     /**
      * Заменяет сессию и пересчитывает итоги проекта одной транзакцией.
      *
-     * @return false, если сессии уже нет.
+     * @return 0, если сессии уже нет.
      */
     @Transaction
-    suspend fun updateSessionAndProjectTotals(session: SessionEntity): Boolean {
-        val previous = getSessionById(session.id) ?: return false
-        updateSession(session)
+    suspend fun updateSessionAndProjectTotals(session: SessionEntity): Int {
+        val previous = getSessionById(session.id) ?: return 0
+        val updated = updateSession(session)
         recomputeProjectTotals(previous.projectId, session.updatedAt)
-        return true
+        return updated
     }
 
     /**
      * Удаляет сессию и пересчитывает итоги проекта одной транзакцией.
      *
-     * @return false, если сессии уже нет.
+     * @return 0, если сессии уже нет.
      */
     @Transaction
-    suspend fun deleteSessionAndProjectTotals(id: Long, updatedAt: Long): Boolean {
-        val session = getSessionById(id) ?: return false
-        deleteSessionById(id)
+    suspend fun deleteSessionAndProjectTotals(id: Long, updatedAt: Long): Int {
+        val session = getSessionById(id) ?: return 0
+        val deleted = deleteSessionById(id)
         recomputeProjectTotals(session.projectId, updatedAt)
-        return true
+        return deleted
     }
 }

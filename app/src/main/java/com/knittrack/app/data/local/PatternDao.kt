@@ -50,13 +50,8 @@ interface PatternDao {
     @Query("SELECT * FROM patterns WHERE id = :id")
     suspend fun getPatternById(id: Long): PatternEntity?
 
-    /** Вставляет схему, заменяя при совпадении id. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPattern(pattern: PatternEntity): Long
-
     /**
      * Вставка схемы. ABORT при конфликте по PK.
-     * Используется только внутри [upsertPatterns].
      *
      * @return rowId вставленной схемы (при `id = 0` — сгенерированный).
      */
@@ -108,9 +103,9 @@ interface PatternDao {
         }
     }
 
-    /** Вставляет ряды с заменой. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRows(rows: List<PatternRowEntity>)
+    /** Вставляет ряды новой схемы. */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertRowsOrThrow(rows: List<PatternRowEntity>)
 
     /**
      * Вставка ряда. ABORT при конфликте по PK или по UNIQUE

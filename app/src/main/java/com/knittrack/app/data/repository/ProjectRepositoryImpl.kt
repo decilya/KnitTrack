@@ -1,206 +1,85 @@
 package com.knittrack.app.data.repository
 
-import com.knittrack.app.data.local.entity.ProjectDetailsUpdate
-import com.knittrack.app.domain.model.ProjectDetails
-import com.knittrack.app.domain.entity.PatternId
-import com.knittrack.app.core.common.ErrorCode
-
 import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.data.local.ProjectDao
+import com.knittrack.app.data.local.entity.ProjectDetailsUpdate
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.data.mapper.toEntity
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.StitchCount
+import com.knittrack.app.domain.model.ProjectDetails
 import com.knittrack.app.domain.repository.ProjectRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
-import timber.log.Timber
 
-/**
- * Реализация [ProjectRepository], инкапсулирующая логику работы с [ProjectDao].
- * Отвечает за преобразование Entity в Domain-модели и обратно.
- *
- * Value Objects не покидают Domain слой — на границе с Room разворачиваются
- * в примитивы. UPDATE-методы проверяют rows affected: 0 строк = запись
- * не найдена, возвращаем [AppError.NotFoundError].
- *
- * Все catch-блоки сначала отлавливают [CancellationException] и пробрасывают
- * её дальше: отмена корутины — не ошибка, а сигнал. Без этого
- * viewModelScope.cancel() превращался бы в DatabaseError и ломал бы
- * cleanup в finally-блоках.
- */
+/** Проекты в Room; каждое изменение помечает проект несинхронизированным. */
 class ProjectRepositoryImpl @Inject constructor(
     private val projectDao: ProjectDao,
     private val timeProvider: TimeProvider
 ) : ProjectRepository {
 
-    /**
-     * Реактивный поток всех проектов, сначала новые.
-     *
-     * @return Flow списка Domain-проектов.
-     */
     override fun getAllProjectsFlow(): Flow<List<Project>> =
-        projectDao.getAllProjectsFlow().map { list -> list.map { it.toDomain() } }
+        projectDao.getAllProjectsFlow().map { projects -> projects.map { it.toDomain() } }
 
-    /**
-     * Запрос одного проекта по id.
-     *
-     * @param id Идентификатор проекта.
-     * @return [Result.Success] с проектом, [Result.Error] с
-     *   [AppError.NotFoundError] если не найден, или [AppError.DatabaseError].
-     */
-    override suspend fun getProjectById(id: ProjectId): Result<Project> = try {
-        val entity = projectDao.getProjectById(id.value)
-        if (entity != null) Result.Success(entity.toDomain())
-        else Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${id.value}"))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "getProjectById id=%d failed", id.value)
-        Result.Error(AppError.DatabaseError(e))
+    override suspend fun getProjectById(id: ProjectId): Result<Project> = databaseCall("getProjectById ${id.value}") {
+        val project = projectDao.getProjectById(id.value)?.toDomain()
+        if (project == null) Result.Error(notFound(id)) else Result.Success(project)
     }
 
-    /**
-     * Добавляет новый проект. Проставляет актуальный updatedAt и PENDING.
-     *
-     * @param project Domain-модель проекта.
-     * @return [Result.Success] с id вставленной строки или [Result.Error].
-     */
-    override suspend fun addProject(project: Project): Result<ProjectId> = try {
+    override suspend fun addProject(project: Project): Result<ProjectId> = databaseCall("addProject") {
         val entity = project.toEntity().copy(
             updatedAt = timeProvider.currentTimeMillis(),
             syncStatus = SyncStatus.PENDING.name
         )
-        val newId = projectDao.insertProject(entity)
-        if (newId <= 0L) {
-            Result.Error(AppError.DatabaseError(
-                IllegalStateException("insertProject вернул невалидный id=$newId")
-            ))
-        } else {
-            Result.Success(ProjectId.create(newId))
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "addProject failed: category=%s", project.category)
-        Result.Error(AppError.DatabaseError(e))
+        Result.Success(ProjectId.create(projectDao.insertProject(entity)))
     }
 
-    override suspend fun updateDetails(id: ProjectId, details: ProjectDetails): Result<Unit> = try {
-        val rows = projectDao.updateDetails(
-            ProjectDetailsUpdate(
-                id = id.value,
-                name = details.name.value,
-                category = details.category.name,
-                targetRowCount = details.targetRows?.value,
-                updatedAt = timeProvider.currentTimeMillis()
+    override suspend fun updateDetails(id: ProjectId, details: ProjectDetails): Result<Unit> =
+        change("updateDetails", id) { now ->
+            projectDao.updateDetails(
+                ProjectDetailsUpdate(
+                    id = id.value,
+                    name = details.name.value,
+                    category = details.category.name,
+                    targetRowCount = details.targetRows?.value,
+                    updatedAt = now
+                )
             )
-        )
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${id.value}"))
-        } else {
-            Result.Success(Unit)
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateDetails id=%d failed", id.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
 
-    /**
-     * Удаляет проект по id. Каскад на сессии — FK CASCADE в БД.
-     *
-     * rows=0 → [AppError.NotFoundError]. Идемпотентность — на уровне
-     * вызывающего кода: повторный вызов после успешного удаления
-     * получает NotFoundError, а не Success.
-     *
-     * Одним SQL-запросом DELETE без предварительного чтения entity.
-     *
-     * @param id Идентификатор проекта.
-     * @return [Result.Success] если удалена 1 строка, [Result.Error] с
-     *   [AppError.NotFoundError] если строки не было, или [AppError.DatabaseError].
-     */
-    override suspend fun deleteProject(id: ProjectId): Result<Unit> = try {
-        val rows = projectDao.deleteProjectById(id.value)
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${id.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "deleteProject id=%d failed", id.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
+    override suspend fun deleteProject(id: ProjectId): Result<Unit> =
+        change("deleteProject", id) { projectDao.deleteProjectById(id.value) }
 
-    /**
-     * Атомарно обновляет прогресс по схеме.
-     *
-     * @param projectId Идентификатор проекта.
-     * @param currentPatternRowId Текущий ряд схемы (null — нет прогресса).
-     * @param currentStitch Текущая петля (0 до per-stitch tracking, P3).
-     * @return [Result.Success], [Result.Error] с [AppError.NotFoundError]
-     *   если проекта нет, или [AppError.DatabaseError].
-     */
     override suspend fun updateProjectProgress(
         projectId: ProjectId,
         currentPatternRowId: PatternRowId?,
         currentStitch: StitchCount
-    ): Result<Unit> = try {
-        val rows = projectDao.updateProjectProgress(
-            projectId = projectId.value,
-            currentPatternRowId = currentPatternRowId?.value,
-            currentStitch = currentStitch.value,
-            updatedAt = timeProvider.currentTimeMillis()
-        )
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
-        } else {
-            Result.Success(Unit)
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "updateProjectProgress projectId=%d failed", projectId.value)
-        Result.Error(AppError.DatabaseError(e))
+    ): Result<Unit> = change("updateProjectProgress", projectId) { now ->
+        projectDao.updateProjectProgress(projectId.value, currentPatternRowId?.value, currentStitch.value, now)
     }
 
-    override suspend fun attachPattern(projectId: ProjectId, patternId: PatternId?): Result<Unit> = try {
-        val rows = projectDao.attachPattern(projectId.value, patternId?.value, timeProvider.currentTimeMillis())
-        if (rows == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
-        } else {
-            Result.Success(Unit)
+    override suspend fun attachPattern(projectId: ProjectId, patternId: PatternId?): Result<Unit> =
+        change("attachPattern", projectId) { now ->
+            projectDao.attachPattern(projectId.value, patternId?.value, now)
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "attachPattern projectId=%d failed", projectId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
 
-    override suspend fun setRows(projectId: ProjectId, rows: RowCount, repeat: RowRepeat?): Result<Unit> = try {
-        val updated = projectDao.setRows(projectId.value, rows.value, repeat?.rows, timeProvider.currentTimeMillis())
-        if (updated == 0) {
-            Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${projectId.value}"))
-        } else {
-            Result.Success(Unit)
+    override suspend fun setRows(projectId: ProjectId, rows: RowCount, repeat: RowRepeat?): Result<Unit> =
+        change("setRows", projectId) { now ->
+            projectDao.setRows(projectId.value, rows.value, repeat?.rows, now)
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Timber.e(e, "setRows projectId=%d failed", projectId.value)
-        Result.Error(AppError.DatabaseError(e))
-    }
+
+    private inline fun change(operation: String, id: ProjectId, update: (now: Long) -> Int): Result<Unit> =
+        changeExisting("$operation ${id.value}", notFound(id)) { update(timeProvider.currentTimeMillis()) }
+
+    private fun notFound(id: ProjectId) = AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=${id.value}")
 }

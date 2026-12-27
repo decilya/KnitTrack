@@ -25,7 +25,7 @@ class PatternMappersTest {
         val rows = listOf(
             PatternRowEntity(id = 10L, patternId = 5L, rowNumber = 1),
             PatternRowEntity(id = 11L, patternId = 5L, rowNumber = 2)
-        )
+        ).map { it.toDomain() }
         val pattern = entity.toDomain(rows)
         assertEquals(5L, pattern.id.value)
         assertEquals("Схема", pattern.name.value)
@@ -35,13 +35,6 @@ class PatternMappersTest {
         assertEquals(2, pattern.content.rows.size)
         assertTrue(pattern.content.legend.isEmpty())
         assertTrue(pattern.content.repeats.isEmpty())
-    }
-
-    /** Схема без рядов маппится с пустым списком. */
-    @Test
-    fun patternEntity_toDomain_emptyRows() {
-        val pattern = entity.toDomain(emptyList())
-        assertTrue(pattern.content.rows.isEmpty())
     }
 
     /** Поля ряда переносятся. */

@@ -39,6 +39,6 @@ class PatternOperationDtoMappersTest {
             symbolCode = "K",
             rowSpanOverride = 2
         )
-        assertEquals(2, fromFile.toEntity().rowSpanOverride)
+        assertEquals(2, fromFile.toDomain().rowSpanOverride?.value)
     }
 }

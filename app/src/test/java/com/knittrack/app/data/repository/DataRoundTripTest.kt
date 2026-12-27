@@ -201,12 +201,12 @@ class DataRoundTripTest {
                     isReversible = false
                 )
             )
-            dest.patternDao().insertPattern(localPattern.toEntity())
+            dest.patternDao().insertPatternOrThrow(localPattern.toEntity())
             val localRow = PatternRow(
                 id = PatternRowId.create(770L),
                 rowNumber = RowNumber.create(1)
             )
-            dest.patternDao().insertRows(listOf(localRow.toEntity(77L)))
+            dest.patternDao().insertRowsOrThrow(listOf(localRow.toEntity(77L)))
             val localOp = PatternOperation(
                 patternRowId = PatternRowId.create(770L),
                 columnStart = ColumnStart.create(0),
@@ -326,8 +326,8 @@ class DataRoundTripTest {
     private suspend fun seed(db: AppDatabase) {
         val symbol = knitSymbol()
         db.symbolDao().upsertSymbols(listOf(symbol.toEntity()))
-        db.patternDao().insertPattern(scheme().toEntity())
-        db.patternDao().insertRows(listOf(firstRow().toEntity(1L)))
+        db.patternDao().insertPatternOrThrow(scheme().toEntity())
+        db.patternDao().insertRowsOrThrow(listOf(firstRow().toEntity(1L)))
         db.patternRepeatDao().upsertRepeats(listOf(repeatA().toEntity(1L)))
         db.patternDao().upsertOperations(listOf(operation(symbol).toEntity()))
         db.projectDao().insertProject(linkedProject().toEntity())

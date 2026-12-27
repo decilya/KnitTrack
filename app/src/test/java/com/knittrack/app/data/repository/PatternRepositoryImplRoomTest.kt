@@ -64,7 +64,7 @@ class PatternRepositoryImplRoomTest {
                     )
                 )
             )
-            db.patternDao().insertPattern(
+            db.patternDao().insertPatternOrThrow(
                 PatternEntity(
                     id = 1L,
                     name = "Схема",
@@ -73,7 +73,7 @@ class PatternRepositoryImplRoomTest {
                     isReversible = false
                 )
             )
-            db.patternDao().insertRows(
+            db.patternDao().insertRowsOrThrow(
                 listOf(
                     PatternRowEntity(id = 10L, patternId = 1L, rowNumber = 1),
                     PatternRowEntity(id = 11L, patternId = 1L, rowNumber = 2)
@@ -142,7 +142,7 @@ class PatternRepositoryImplRoomTest {
     fun deleteOperation_realRoom_deletesRow() = runTest(UnconfinedTestDispatcher()) {
         val db = openDb()
         try {
-            db.patternDao().insertPattern(
+            db.patternDao().insertPatternOrThrow(
                 PatternEntity(
                     id = 1L,
                     name = "Схема",
@@ -151,7 +151,7 @@ class PatternRepositoryImplRoomTest {
                     isReversible = false
                 )
             )
-            db.patternDao().insertRows(
+            db.patternDao().insertRowsOrThrow(
                 listOf(PatternRowEntity(id = 10L, patternId = 1L, rowNumber = 1))
             )
             db.patternDao().upsertOperations(

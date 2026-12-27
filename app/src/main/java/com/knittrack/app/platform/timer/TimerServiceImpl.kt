@@ -22,7 +22,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Таймер, который переживает смерть процесса и перезагрузку телефона.
@@ -32,7 +31,6 @@ import javax.inject.Singleton
  * сбросе и раз в минуту на ходу. Минутная запись нужна на случай, когда телефон
  * выключился, а часы потом перевели назад: теряется не больше минуты.
  */
-@Singleton
 class TimerServiceImpl @Inject constructor(
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
     private val timeProvider: TimeProvider,

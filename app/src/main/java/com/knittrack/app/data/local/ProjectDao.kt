@@ -69,8 +69,15 @@ interface ProjectDao {
     suspend fun detachPattern(patternId: Long, updatedAt: Long, pendingStatus: String = SyncStatus.PENDING.name): Int
 
     /** Сбрасывает прогресс проектов, остановившихся на ряду, который сейчас удалят. */
-    @Query("UPDATE projects SET current_pattern_row_id = NULL, current_stitch = 0 WHERE current_pattern_row_id = :rowId")
-    suspend fun clearProgressForRow(rowId: Long): Int
+    @Query("""
+        UPDATE projects
+        SET current_pattern_row_id = NULL,
+            current_stitch = 0,
+            updated_at = :updatedAt,
+            sync_status = :pendingStatus
+        WHERE current_pattern_row_id = :rowId
+    """)
+    suspend fun clearProgressForRow(rowId: Long, updatedAt: Long, pendingStatus: String = SyncStatus.PENDING.name): Int
 
     /** Удаляет проект вместе с сессиями (FK CASCADE). @return 0, если проекта не было. */
     @Query("DELETE FROM projects WHERE id = :id")

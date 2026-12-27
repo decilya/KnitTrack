@@ -1,5 +1,11 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.SymbolCategory
+import com.knittrack.app.domain.entity.Symbol
+import com.knittrack.app.domain.entity.ColumnStart
+import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.common.AppError
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.knittrack.app.core.common.FakeTimeProvider
@@ -46,10 +52,10 @@ class DeletionRoomTest {
     /** Проект остановился на ряду схемы, где стоит собственный символ этой схемы. */
     @Before
     fun seed() = runTest(UnconfinedTestDispatcher()) {
-        db.patternDao().insertPattern(
+        db.patternDao().insertPatternOrThrow(
             PatternEntity(id = PATTERN, name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false)
         )
-        db.patternDao().insertRows(listOf(PatternRowEntity(id = 10L, patternId = PATTERN, rowNumber = 1)))
+        db.patternDao().insertRowsOrThrow(listOf(PatternRowEntity(id = 10L, patternId = PATTERN, rowNumber = 1)))
         db.symbolDao().upsertSymbols(
             listOf(
                 SymbolEntity(
@@ -98,6 +104,38 @@ class DeletionRoomTest {
         assertEquals(40, project.totals.rows.value)
         assertEquals(0, db.patternDao().getRowCount(PATTERN))
         assertEquals("PENDING", db.projectDao().getProjectById(PROJECT)?.project?.syncStatus)
+    }
+
+    /** Удалили ряд, на котором стоял проект: прогресс сброшен, и проект снова ждёт синхронизации. */
+    @Test
+    fun deletedRowResetsProgress() = runTest(UnconfinedTestDispatcher()) {
+        assertEquals(Result.Success(Unit), patterns.deleteRow(PatternRowId.create(10L)))
+
+        val project = db.projectDao().getProjectById(PROJECT)?.project
+        assertEquals(listOf(null, 0, "PENDING"), listOf(project?.currentPatternRowId, project?.currentStitch, project?.syncStatus))
+    }
+
+    /** Символ, который стоит на схеме, не удаляется; освободившийся — удаляется один раз. */
+    @Test
+    fun usedSymbolIsKept() = runTest(UnconfinedTestDispatcher()) {
+        val pattern = PatternId.create(PATTERN)
+        val inUse = Result.Error(AppError.ValidationError(ErrorCode.SYMBOL_IN_USE, "code=OWN"))
+        assertEquals(inUse, patterns.deleteSymbol(pattern, "OWN"))
+
+        patterns.deleteOperation(PatternRowId.create(10L), ColumnStart.create(1))
+
+        assertEquals(Result.Success(Unit), patterns.deleteSymbol(pattern, "OWN"))
+        val missing = Result.Error(AppError.NotFoundError(ErrorCode.SYMBOL_NOT_FOUND, "code=OWN"))
+        assertEquals(missing, patterns.deleteSymbol(pattern, "OWN"))
+    }
+
+    /** Код символа один на все схемы: занятый не перезаписывается. */
+    @Test
+    fun takenSymbolCodeIsRejected() = runTest(UnconfinedTestDispatcher()) {
+        val same = Symbol(code = "OWN", displayName = "Другой", textGlyph = "y", category = SymbolCategory.CUSTOM)
+
+        val taken = Result.Error(AppError.ValidationError(ErrorCode.SYMBOL_ALREADY_EXISTS, "code=OWN"))
+        assertEquals(taken, patterns.addSymbol(same))
     }
 
     /** Правка меняет только название, категорию и цель. */

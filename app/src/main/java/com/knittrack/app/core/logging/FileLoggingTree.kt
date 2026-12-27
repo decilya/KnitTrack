@@ -9,7 +9,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
-import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -147,12 +146,9 @@ class FileLoggingTree(
                 formatEntry(entry.priority, entry.tag, entry.message, entry.throwable),
                 Charsets.UTF_8
             )
-        } catch (_: IOException) {
-            // Логирование не должно крашить приложение — даже если диск полон.
         } catch (_: Exception) {
-            // Catch всех остальных исключений: если consumer упадёт от
-            // RuntimeException, канал перестанет читаться и начнёт расти
-            // в памяти. Логирование никогда не должно ронять приложение.
+            // Сбой записи некуда записать: журнал не должен ронять приложение, а остановленный
+            // читатель оставил бы канал расти в памяти.
         }
     }
 

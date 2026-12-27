@@ -1,7 +1,6 @@
 package com.knittrack.app.data.mapper
 
 import com.knittrack.app.data.dto.PatternOperationDto
-import com.knittrack.app.data.local.entity.PatternOperationEntity
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.PatternRowId
@@ -33,18 +32,6 @@ fun PatternOperationDto.toDomain(): PatternOperation = PatternOperation(
     colorHex = colorHex,
     columnSpanOverride = columnSpanOverride?.let { Span.createOrNull(it) },
     rowSpanOverride = rowSpanOverride?.let { Span.createOrNull(it) },
-    repeatCode = repeatCode
-)
-
-/** Преобразует DTO в Room Entity. */
-fun PatternOperationDto.toEntity(): PatternOperationEntity = PatternOperationEntity(
-    patternRowId = patternRowId,
-    columnStart = columnStart,
-    symbolCode = symbolCode,
-    backSymbolCode = backSymbolCode,
-    colorHex = colorHex,
-    columnSpanOverride = columnSpanOverride,
-    rowSpanOverride = rowSpanOverride,
     repeatCode = repeatCode
 )
 

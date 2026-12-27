@@ -98,7 +98,7 @@ class SessionHistoryRoomTest {
 
         assertEquals(600L to 4, totals())
         assertEquals(1, sessions().size)
-        assertEquals(Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND)), repeated)
+        assertEquals(Result.Error(AppError.NotFoundError(ErrorCode.SESSION_NOT_FOUND, "id=${forgotten.id.value}")), repeated)
     }
 
     /** Обнулить сессию правкой нельзя, и правка удалённой сессии её не воскрешает. */
@@ -115,6 +115,17 @@ class SessionHistoryRoomTest {
             listOf(empty, late).map { (it as Result.Error).error.code }
         )
         assertEquals(600L to 4, totals())
+    }
+
+    /** Сессию удалённого проекта записать некуда. */
+    @Test
+    fun sessionOfMissingProjectIsRejected() = runTest(UnconfinedTestDispatcher()) {
+        projects.deleteProject(scarf)
+
+        val outcome = add(start = 1_000L, seconds = 60L, rows = 1)
+
+        assertEquals(Result.Error(AppError.NotFoundError(ErrorCode.PROJECT_NOT_FOUND, "id=1")), outcome)
+        assertEquals(Result.Success(0), repository.countSessions())
     }
 
     /** Число рядов ставится поверх сессий: они целы, а новая прибавляется к нему. */

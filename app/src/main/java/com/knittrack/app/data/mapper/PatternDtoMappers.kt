@@ -4,7 +4,6 @@ import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.PatternBackground
 import com.knittrack.app.data.dto.PatternDto
 import com.knittrack.app.data.dto.PatternRowDto
-import com.knittrack.app.data.local.entity.PatternRowEntity
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
@@ -58,11 +57,4 @@ fun PatternRow.toDto(patternId: Long): PatternRowDto = PatternRowDto(
 fun PatternRowDto.toDomain(): PatternRow = PatternRow(
     id = PatternRowId.create(id),
     rowNumber = RowNumber.create(rowNumber)
-)
-
-/** Преобразует DTO в Room Entity. */
-fun PatternRowDto.toEntity(): PatternRowEntity = PatternRowEntity(
-    id = id,
-    patternId = patternId,
-    rowNumber = rowNumber
 )

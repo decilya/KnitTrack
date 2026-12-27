@@ -272,9 +272,9 @@ class ImportIdCollisionTest {
             )
         )
         val entity = pattern.toEntity()
-        db.patternDao().insertPattern(if (uuid == null) entity else entity.copy(uuid = uuid))
+        db.patternDao().insertPatternOrThrow(if (uuid == null) entity else entity.copy(uuid = uuid))
         val row = PatternRow(id = PatternRowId.create(rowId), rowNumber = RowNumber.create(1))
-        db.patternDao().insertRows(listOf(row.toEntity(1L)))
+        db.patternDao().insertRowsOrThrow(listOf(row.toEntity(1L)))
         val repeat = PatternRepeat(code = "A", stitchCount = StitchCount.create(2), rowCount = RowCount.create(1))
         db.patternRepeatDao().upsertRepeats(listOf(repeat.toEntity(1L)))
         val operation = PatternOperation(

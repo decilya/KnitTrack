@@ -50,7 +50,7 @@ class ProjectRepositoryImplRoomTest {
             .build()
 
     private suspend fun seedPatternWithRows(db: AppDatabase) {
-        db.patternDao().insertPattern(
+        db.patternDao().insertPatternOrThrow(
             PatternEntity(
                 id = 1L,
                 name = "Схема",
@@ -59,7 +59,7 @@ class ProjectRepositoryImplRoomTest {
                 isReversible = false
             )
         )
-        db.patternDao().insertRows(
+        db.patternDao().insertRowsOrThrow(
             listOf(
                 PatternRowEntity(id = 10L, patternId = 1L, rowNumber = 5),
                 PatternRowEntity(id = 11L, patternId = 1L, rowNumber = 7)
@@ -227,7 +227,7 @@ class ProjectRepositoryImplRoomTest {
         val db = openDb(ApplicationProvider.getApplicationContext())
         try {
             seedPatternWithRows(db)
-            val other = db.patternDao().insertPattern(
+            val other = db.patternDao().insertPatternOrThrow(
                 PatternEntity(name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false)
             )
             val id = ProjectId.create(db.projectDao().insertProject(projectEntity(currentStitch = 3).copy(totalRows = 40)))

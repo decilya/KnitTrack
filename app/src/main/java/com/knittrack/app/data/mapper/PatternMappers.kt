@@ -11,6 +11,7 @@ import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternRepeat
+import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.PatternUuid
@@ -31,7 +32,7 @@ import com.knittrack.app.domain.entity.Technique
  * @param repeats Раппорты схемы.
  */
 fun PatternEntity.toDomain(
-    rows: List<PatternRowEntity>,
+    rows: List<PatternRow>,
     legend: Set<Symbol> = emptySet(),
     repeats: List<PatternRepeat> = emptyList()
 ): Pattern = Pattern(
@@ -50,7 +51,7 @@ fun PatternEntity.toDomain(
     ),
     content = PatternContent(
         legend = legend,
-        rows = rows.map { it.toDomain() },
+        rows = rows,
         repeats = repeats
     ),
     uuid = PatternUuid.createOrNull(uuid)
@@ -59,12 +60,12 @@ fun PatternEntity.toDomain(
 /**
  * Маппер [PatternRowEntity] (Data слой) в [PatternRow] (Domain слой).
  *
- * `operations` пуст: операции лежат в отдельной таблице и загружаются отдельно.
+ * @param operations Операции ряда: они лежат в отдельной таблице.
  */
-fun PatternRowEntity.toDomain(): PatternRow = PatternRow(
+fun PatternRowEntity.toDomain(operations: List<PatternOperation> = emptyList()): PatternRow = PatternRow(
     id = PatternRowId.createOrDefault(id),
     rowNumber = RowNumber.createOrDefault(rowNumber),
-    operations = emptyList()
+    operations = operations
 )
 
 /**
