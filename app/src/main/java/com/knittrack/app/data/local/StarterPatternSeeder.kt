@@ -7,35 +7,27 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.knittrack.app.domain.entity.PatternDirection
 
 /**
- * Кладёт в базу готовые схемы: при установке и один раз при обновлении.
+ * Кладёт в базу готовые схемы при установке; символы к этому времени уже есть.
  * Удалённая или изменённая пользователем схема сама не возвращается.
  *
  * @param nameOf Название по id строкового ресурса на языке приложения.
  */
 internal class StarterPatternSeeder(private val nameOf: (Int) -> String) : RoomDatabase.Callback() {
 
-    override fun onCreate(db: SupportSQLiteDatabase) = seed(db)
-
-    /**
-     * Добавляет схемы. Код символа уникален на всю базу: если пользователь уже
-     * занял его своим символом, схема с этим кодом пропускается, иначе она бы не открылась.
-     */
-    fun seed(db: SupportSQLiteDatabase) {
-        val spans = systemSymbolSpans(db)
-        STARTER_PATTERNS
-            .filter { pattern -> pattern.rows.flatten().all { it.code in spans } }
-            .forEach { insertPattern(db, it, spans) }
+    override fun onCreate(db: SupportSQLiteDatabase) {
+        val spans = symbolSpans(db)
+        STARTER_PATTERNS.forEach { insertPattern(db, it, spans) }
     }
 
-    private fun systemSymbolSpans(db: SupportSQLiteDatabase): Map<String, Int> =
-        db.query("SELECT code, default_column_span FROM symbols WHERE owner_pattern_id IS NULL").use { cursor ->
+    private fun symbolSpans(db: SupportSQLiteDatabase): Map<String, Int> =
+        db.query("SELECT code, default_column_span FROM symbols").use { cursor ->
             buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getInt(1)) }
         }
 
     private fun insertPattern(db: SupportSQLiteDatabase, pattern: StarterPattern, spans: Map<String, Int>) {
         val patternId = db.insert(
             "patterns",
-            SQLiteDatabase.CONFLICT_IGNORE,
+            SQLiteDatabase.CONFLICT_ABORT,
             contentValuesOf(
                 "name" to nameOf(pattern.nameRes),
                 "technique" to pattern.technique.name,
@@ -47,7 +39,6 @@ internal class StarterPatternSeeder(private val nameOf: (Int) -> String) : RoomD
                 "uuid" to pattern.uuid
             )
         )
-        if (patternId == ALREADY_THERE) return
         pattern.rows.forEachIndexed { index, stitches ->
             val rowId = db.insert(
                 "pattern_rows",
@@ -78,10 +69,5 @@ internal class StarterPatternSeeder(private val nameOf: (Int) -> String) : RoomD
             )
             column += spans.getValue(stitch.code)
         }
-    }
-
-    private companion object {
-        /** Что возвращает вставка, если схема с таким uuid уже есть. */
-        const val ALREADY_THERE = -1L
     }
 }

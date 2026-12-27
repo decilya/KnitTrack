@@ -122,197 +122,36 @@ data class PatternRepeat(
 
 ## 6. Инварианты и защита
 
-| # | Инвариант | Domain | Trigger | Presentation |
-|---|---|---|---|---|
-| A | `row IS NOT NULL → row принадлежит pattern` | `KnittingProgress.rowAfterMove` (ряд берётся из схемы проекта) | `trg_progress_check` (v10) | — |
-| B | `row IS NOT NULL → currentRowNumber = row.rowNumber` — **снят в v10 (3NF)** | — (derived через JOIN) | — | UI (derived) |
-| C | `row IS NULL → currentRowNumber = 0` — **снят в v10 (3NF)** | — (derived через JOIN) | — | UI (derived) |
-| D | `currentStitch > 0 → currentPatternRowId != null` | `UpdateStitchUseCase` | `trg_progress_check` (v10) | — |
-| E | `repeat_code ∈ pattern_repeats(pattern_id, code)` | `PatternOperationCheck` | `trg_repeat_code_check` (v9) | — |
+| # | Инвариант | Domain | База |
+|---|---|---|---|
+| A | Текущий ряд принадлежит схеме проекта | `KnittingProgress.rowAfterMove`: ряд берётся из схемы проекта | `trg_progress_check_*` |
+| D | Петли есть только при выбранном ряде | `UpdateStitchUseCase`; `MoveChartRowUseCase` при смене ряда обнуляет петли | `trg_progress_check_*` |
+| E | Раппорт операции описан в той же схеме | `PatternOperationCheck` | `trg_repeat_code_check_*` |
 
-**v10 (P2, 3NF):** `projects.current_row_number` удалена. `currentRowNumber` — derived
-через `LEFT JOIN pattern_rows pr ON pr.id = p.current_pattern_row_id` (маппер в
-`EntityMappers.ProjectWithCurrentRowNumber.toDomain`). Инварианты B и C больше не
-существуют физически: денормализация, которую они защищали, устранена. Триггер
-`trg_progress_check` в v10 содержит только A и D. Это открывает путь к D&D-reorder
-рядов: bulk-shift `pattern_rows.row_number` не требует второго writer-а на `projects`.
+Номер текущего ряда в проекте не хранится: он читается через `LEFT JOIN pattern_rows`
+(`ProjectWithCurrentRowNumber`). Поэтому перенумеровать ряды схемы можно, не трогая проекты.
 
-D-инвариант (`stitch > 0 → row IS NOT NULL`) — **закрыт в 7f-D-5** (`MIGRATION_7_8`), включается вместе с
-per-stitch tracking (7f-B). Петли пишет `UpdateStitchUseCase`, и только при
-выбранном ряде; `MoveChartRowUseCase` при смене ряда обнуляет их.
+### 6.1. Триггеры
 
-### 6.1. Триггер `trg_progress_check`
+Текст — в `DatabaseSchema.kt`, при установке их создаёт `DatabaseCallback`, проверяет `DatabaseCallbackTest`.
+Что важно не сломать:
 
-```sql
--- SQLite не поддерживает INSERT OR UPDATE в одном CREATE TRIGGER.
--- Два отдельных триггера: INSERT (без OF) + UPDATE OF (фильтр по колонкам).
+- SQLite не поддерживает `INSERT OR UPDATE` в одном `CREATE TRIGGER`, поэтому триггеров по два.
+  `UPDATE OF …` фильтрует только обновления: вставка проверяется всегда.
+- `pattern_id IS NEW.pattern_id`, а не `=`: у проекта без схемы `pattern_id` равен `NULL`,
+  и сравнение через `=` пропустило бы чужой ряд.
+- `repeat_code` не может быть внешним ключом: код раппорта уникален только внутри схемы.
+- `WHEN OLD.repeat_code IS NOT NEW.repeat_code`, а не `!=`: иначе переходы с `NULL` прошли бы без проверки.
+- Удаление раппорта не проверяется: в приложении его нет. Появится — понадобится третий триггер, `BEFORE DELETE`.
+- Room не видит триггеры, и в `app/schemas` их нет. Миграция, которая пересоздаёт таблицу, создаёт их снова.
 
-CREATE TRIGGER trg_progress_check_insert
-BEFORE INSERT ON projects
-BEGIN
-    -- A: ряд принадлежит схеме проекта
-    SELECT RAISE(ABORT, 'Ряд не принадлежит схеме проекта')
-    WHERE NEW.current_pattern_row_id IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM pattern_rows
-        WHERE id = NEW.current_pattern_row_id
-          AND pattern_id IS NEW.pattern_id
-      );
+### 6.2. Смена схемы у проекта
 
-    -- B: current_row_number = row_number
-    SELECT RAISE(ABORT, 'Номер ряда не соответствует денормализации')
-    WHERE NEW.current_pattern_row_id IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM pattern_rows
-        WHERE id = NEW.current_pattern_row_id
-          AND row_number = NEW.current_row_number
-      );
-
-    -- C: row IS NULL → number = 0
-    SELECT RAISE(ABORT, 'Прогресс без ряда должен иметь номер 0')
-    WHERE NEW.current_pattern_row_id IS NULL
-      AND NEW.current_row_number != 0;
-END;
-
-CREATE TRIGGER trg_progress_check_update
-BEFORE UPDATE OF
-    current_pattern_row_id, current_row_number, current_stitch, pattern_id
-ON projects
-BEGIN
-    SELECT RAISE(ABORT, 'Ряд не принадлежит схеме проекта')
-    WHERE NEW.current_pattern_row_id IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM pattern_rows
-        WHERE id = NEW.current_pattern_row_id
-          AND pattern_id IS NEW.pattern_id
-      );
-
-    SELECT RAISE(ABORT, 'Номер ряда не соответствует денормализации')
-    WHERE NEW.current_pattern_row_id IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM pattern_rows
-        WHERE id = NEW.current_pattern_row_id
-          AND row_number = NEW.current_row_number
-      );
-
-    SELECT RAISE(ABORT, 'Прогресс без ряда должен иметь номер 0')
-    WHERE NEW.current_pattern_row_id IS NULL
-      AND NEW.current_row_number != 0;
-END;
-```
-
-**Gotchas SQLite (зафиксировать явно):**
-
-- SQLite не поддерживает `INSERT OR UPDATE` в одном `CREATE TRIGGER` —
-  нужно два триггера (`_insert` без `OF`, `_update` с `UPDATE OF col1, col2, ...`).
-- `UPDATE OF col1, col2, ...` фильтрует только UPDATE-события. На INSERT
-  триггер срабатывает всегда, независимо от `OF`-списка.
-- `IS` (не `=`) в подзапросе A — NULL-safe. При `NEW.pattern_id IS NULL`
-  подзапрос даёт 0 строк (FK `pattern_rows.pattern_id` NOT NULL), триггер
-  корректно отбивает.
-
-### 6.1.1. Триггеры `trg_repeat_code_check_*` (P2 #19, 05.11.2026)
-
-SQLite **не может** сделать `FOREIGN KEY(repeat_code) → pattern_repeats(code)`:
-PK `pattern_repeats` — composite `(pattern_id, code)`, а `code` глобально
-не уникален (два паттерна могут иметь "A"). Валидация — через 3-way JOIN:
-
-```sql
-CREATE TRIGGER trg_repeat_code_check_insert
-BEFORE INSERT ON pattern_operations
-BEGIN
-    SELECT RAISE(ABORT, 'Раппорт не принадлежит схеме')
-    WHERE NEW.repeat_code IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pattern_repeats pr
-        INNER JOIN pattern_rows r ON r.pattern_id = pr.pattern_id
-        WHERE r.id = NEW.pattern_row_id
-          AND pr.code = NEW.repeat_code
-    );
-END;
-
-CREATE TRIGGER trg_repeat_code_check_update
-BEFORE UPDATE OF repeat_code ON pattern_operations
-BEGIN
-    SELECT RAISE(ABORT, 'Раппорт не принадлежит схеме')
-    WHERE NEW.repeat_code IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pattern_repeats pr
-        INNER JOIN pattern_rows r ON r.pattern_id = pr.pattern_id
-        WHERE r.id = NEW.pattern_row_id
-          AND pr.code = NEW.repeat_code
-    );
-END;
-```
-
-**DELETE из `pattern_repeats` не покрыт:** в app нет `deleteRepeat`/`DeleteRepeatService`.
-При появлении — третий триггер `BEFORE DELETE ON pattern_repeats` с `RAISE(ABORT)`.
-Зафиксировано в TECHDEBT.
-
-**Gotchas:**
-- `WHERE NEW.repeat_code IS NOT NULL` — обязателен, иначе 3-way JOIN на каждом INSERT.
-- `UPDATE OF repeat_code` срабатывает на **любом** UPDATE, где колонка в SET. **P3 (07.11.2026):** добавлен `WHEN OLD.repeat_code IS NOT NEW.repeat_code` — тело пропускается, если `repeat_code` не изменился (включая `NULL → NULL`). `IS NOT` (не `!=`) — NULL-safe.
-- Оба триггера создаются в `MIGRATION_8_9` **и** в `DATABASE_CALLBACK.onCreate`.
-  Миграция **идемпотентна**: `DROP TRIGGER IF EXISTS` перед CREATE.
-
-### 6.2. Порядок `MIGRATION_5_6` (историческое, v6)
-
-1. Санитизация A+B: `UPDATE projects SET current_pattern_row_id = NULL,
-   current_row_number = 0 WHERE current_pattern_row_id IS NOT NULL AND
-   (pattern_id IS NULL OR NOT EXISTS (SELECT 1 FROM pattern_rows WHERE
-   id = current_pattern_row_id AND pattern_id = projects.pattern_id))`.
-2. Санитизация B-fix: `UPDATE projects SET current_row_number = (SELECT
-   row_number FROM pattern_rows WHERE id = current_pattern_row_id) WHERE
-   current_pattern_row_id IS NOT NULL AND EXISTS (SELECT 1 FROM pattern_rows
-   WHERE id = current_pattern_row_id AND pattern_id = projects.pattern_id)
-   AND current_row_number != (SELECT row_number FROM pattern_rows WHERE
-   id = current_pattern_row_id)`. Не теряет row.
-3. Санитизация C: `UPDATE projects SET current_row_number = 0 WHERE
-   current_pattern_row_id IS NULL AND current_row_number != 0`.
-4. `CREATE TRIGGER trg_progress_check_insert` + `trg_progress_check_update`.
-5. Room при сборке генерирует `schemas/com.knittrackk.app.data.local.AppDatabase/6.json`.
-
-**Порядок обязателен:** триггер после всех UPDATE. Иначе санитизация упадёт
-на RAISE.
-
-`schemas/6.json` идентичен `5.json` — Room не экспортирует триггеры в schema
-JSON. Тест проверяет триггеры через `SELECT name FROM sqlite_master WHERE
-type='trigger' AND name LIKE 'trg_progress_check%'`, не через schema validation.
-
-### 6.2.1. Порядок `MIGRATION_8_9`
-
-1. **Санитизация:** `UPDATE pattern_operations SET repeat_code = NULL WHERE
-   repeat_code IS NOT NULL AND NOT EXISTS (3-way JOIN ...)` — orphan → NULL.
-2. `DROP TRIGGER IF EXISTS trg_repeat_code_check_insert` / `_update` — идемпотентность.
-3. `CREATE TRIGGER trg_repeat_code_check_insert` + `_update`.
-4. Room генерирует `schemas/9.json` (не экспортирует триггеры — как 6.json).
-
-**Порядок обязателен:** санитизация **до** CREATE триггеров.
-
-### 6.3. INSERT-путь
-
-`ProjectEntity` defaults: `patternId = null, currentRowNumber = 0,
-currentPatternRowId = null, currentStitch = 0`. `ProjectDao.insertProject`
-(`@Insert(onConflict = REPLACE)`) пишет эти дефолты. Триггер A/B/C не
-срабатывают. Raw INSERT вне Room — только `INSERT INTO projects_new` в
-`MIGRATION_2_3` и `MIGRATION_4_5` (новые таблицы, триггер ещё не создан).
-
-### 6.4. Смена `pattern_id`
-
-Если `pattern_id` меняется без сброса `current_pattern_row_id` /
-`current_row_number` → Trigger A отбивает (row старой схемы не принадлежит
-новой). Ответственность UI/Repository: сбросить progress перед сменой.
-
-### 6.5. `WHEN`-оптимизация (P3)
-
-`WHEN NEW.current_row_number != OLD.current_row_number OR
-NEW.current_pattern_row_id != OLD.current_pattern_row_id` пропускает
-подзапросы при неизменных progress-полях. В SQLite `WHEN` применяется
-до `BEGIN` — экономит и подзапросы, и `UPDATE`. Не «микрооптимизация»,
-но P3: на текущих объёмах не критично.
+Смена `pattern_id` без сброса текущего ряда отбивается триггером: ряд прежней схемы не принадлежит новой.
+Сбросить прогресс до смены — ответственность репозитория.
 
 ## 7. Что не покрыто (YAGNI)
 
-- **D: `stitch > 0 → row IS NOT NULL`** — **закрыт в 7f-D-5** (`MIGRATION_7_8`).
-  Защищён триггером в БД (v8) + проверкой в `UpdateStitchUseCase`.
 - **«Длина ряда = current_stitch»** — дорогой JOIN `pattern_operations` +
   `symbols` на каждый UPDATE `projects`. Domain (`StitchCount` +
   `ProgressService`) ограничивает.

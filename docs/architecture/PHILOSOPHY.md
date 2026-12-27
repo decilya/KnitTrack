@@ -298,10 +298,10 @@
 2. VO живут только в Domain. Entity, DTO, DAO — на примитивах
    (Persistence Ignorance). Room TypeConverters для VO не используются.
 3. Конверсия VO <-> примитив — только в мапперах, на чтении с fallback.
-4. Инварианты VO дублируются CHECK-констрейнтами в миграциях БД.
+4. Инварианты VO дублируются CHECK-констрейнтами в БД (`DatabaseSchema.kt`).
    Перед наложением CHECK старые данные санитизируются.
-5. Дефолты VO не содержат пользовательских строк, кроме согласованных с
-   миграциями (ProjectName.DEFAULT == строке санитизации MIGRATION_2_3).
+5. Дефолт VO — замена повреждённому значению. Обычные значения по умолчанию
+   для пользователя берутся из строковых ресурсов.
 6. Новый VO = файл + тесты границ + интеграция в модель + мапперы +
    миграция с CHECK, если меняется схема.
 
@@ -352,8 +352,8 @@
 ## 14. Room и миграции
 
 1. exportSchema = true; app/schemas/ коммитится в репозиторий.
-2. Любое изменение схемы — версионированная миграция плюс инструментальный тест
-   (MigrationTestHelper) в androidTest.
+2. Любое изменение схемы — версионированная миграция плюс тест на Robolectric:
+   прежняя база открывается, и данные в ней целы.
 3. SQLite не поддерживает ALTER TABLE ADD CONSTRAINT: таблицы пересоздаются
    через CREATE + INSERT SELECT + DROP + RENAME. CHECK переносится в новую
    CREATE TABLE вручную при КАЖДОЙ миграции — Room их не видит.
@@ -363,8 +363,8 @@
    длительности). Иначе миграция падает на constraint.
 6. FK ON DELETE CASCADE для дочерних сущностей; каскад проверяется тестом.
 7. fallbackToDestructiveMigration запрещён без явной причины и тестов.
-8. Коммит миграции включает: AppDatabase (version + MIGRATION), schema json,
-   инструментальный тест, KDoc с обоснованием.
+8. Коммит миграции включает: AppDatabase (version), миграцию, schema json,
+   тест, KDoc с обоснованием.
 
 ---
 
@@ -400,7 +400,7 @@
 Сервисы, репозитории (включая rows=0 и rows=1), мапперы (round-trip plus битые данные),
 VO (границы, trim, равенство), enum-контракты (fromString, стабильность name),
 ViewModel (State, Effect, errorRes, retry, guard), локализация и менеджеры,
-миграции БД (instrumented), файловое логирование (ротация, фильтр, устойчивость к I/O).
+проверки и миграции БД, файловое логирование (ротация, фильтр, устойчивость к I/O).
 
 ### Имена тестов
 1. Формат: метод_условие_ожидаемыйРезультат, camelCase, английский.
@@ -517,7 +517,6 @@ ViewModel (State, Effect, errorRes, retry, guard), локализация и м�
 | Service -> Repository напрямую | без Provider | ProjectProvider / SessionProvider где нужна агрегация |
 | AddProjectService, репозитории | System.currentTimeMillis() | TimeProvider |
 | Session.updatedAt | default = System.currentTimeMillis() | без default, время извне |
-| Migration2To3Test | собран, не запущен | прогон на эмуляторе (connectedDebugAndroidTest) |
 | Backtick-имена в части тестов | TimerManagerImplTest, ProjectsListViewModelTest, SaveSessionServiceTest, StatsViewModelTest, LocaleManagerTest, CategoryLocalizerTest, ThemeModeTest | camelCase без backtick |
 | AdManager / PaymentManager | NoOp-заглушки | реализация при включении монетизации |
 

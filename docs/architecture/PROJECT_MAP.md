@@ -28,7 +28,7 @@
 |---|---|---|
 | Core | core/base, core/common, core/di, core/localization, core/logging, core/preferences | Result, AppError, ErrorCode, ErrorMapper, AppErrorMapper, ErrorStringProvider, SyncStatus, TimeProvider, BaseUseCase, BaseFlowUseCase, LocaleService, FileLoggingTree, SettingsKeys, DI-квалификаторы |
 | Domain | domain/entity, domain/model, domain/service, domain/repository | Value Objects, агрегаты, Params, UseCase/Service, интерфейсы репозиториев |
-| Data | data/repository, data/mapper, data/local, data/dto, data/di | *RepositoryImpl, мапперы Entity/Dto <-> Domain, Room (DAO, Entity, AppDatabase, миграции), DTO бэкапа |
+| Data | data/repository, data/mapper, data/local, data/dto, data/di | *RepositoryImpl, мапперы Entity/Dto <-> Domain, Room (DAO, Entity, AppDatabase, DatabaseSchema), DTO бэкапа |
 | Platform | platform/timer, platform/notification, platform/di | Android-адаптеры: SystemTimeProvider, уведомление таймера (TimerNotifier) |
 | Presentation | presentation/feature_*, presentation/common, presentation/navigation | MVI: Screen + ViewModel + Contract/Intent/Effect, Compose-компоненты |
 
@@ -121,7 +121,8 @@ Enum-типы домена (не VO, но там же): `Category`, `Technique`,
 | Сценарий | `domain/service/*UseCase` и `*Service` — один класс на действие |
 | Контракт репозитория | `domain/repository/*Repository` |
 | Реализация репозитория | `data/repository/*RepositoryImpl`, обработка сбоев базы — `DatabaseAccess.kt` |
-| Room DAO / Entity / миграции | `data/local`, `data/local/entity`, `AppDatabaseMigrations` |
+| Room DAO / Entity | `data/local`, `data/local/entity` |
+| `CHECK`, триггеры, символы легенды | `data/local/DatabaseSchema.kt`, при установке их создаёт `DatabaseCallback` |
 | Контракт бэкапа | `data/dto`, версия — `CURRENT_VERSION` |
 | Маппинг слоёв | `data/mapper` (единственная точка конверсии) |
 | Общие части экранов | `presentation/common` |

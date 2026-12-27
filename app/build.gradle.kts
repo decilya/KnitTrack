@@ -26,7 +26,6 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         if (uploadKeystore != null) {
@@ -62,11 +61,6 @@ android {
         missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
     }
 
-    sourceSets {
-        getByName("androidTest").assets.directories.add("$projectDir/schemas")
-        getByName("test").assets.directories.add("$projectDir/schemas")
-        getByName("test").resources.directories.add("$projectDir/schemas")
-    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -122,12 +116,6 @@ dependencies {
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test:core-ktx:1.7.0")
-    testImplementation("androidx.room:room-testing:2.8.5")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    // Инструментальные тесты (эмулятор/устройство)
-    androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("androidx.test:runner:1.7.0")
-    androidTestImplementation("androidx.test:core-ktx:1.7.0")
-    androidTestImplementation("androidx.room:room-testing:2.8.5")
 }

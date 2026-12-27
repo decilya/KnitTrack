@@ -15,7 +15,7 @@ KnitTrac расширяется: заметки, схемы, счётчики р
 |---|---|---|
 | 1. UI-валидация | ViewModel | Мгновенная обратная связь пользователю |
 | 2. VO в Domain | Фабрики create / createOrNull / createOrDefault | Инварианты на уровне типа, компилятор |
-| 3. CHECK в SQLite | MIGRATION_N_M | Последний барьер: БД не примет мусор |
+| 3. CHECK в SQLite | `DatabaseSchema.kt` | Последний барьер: БД не примет мусор |
 
 ## Где живут VO
 
@@ -42,7 +42,8 @@ KnitTrac расширяется: заметки, схемы, счётчики р
 
 ## CHECK constraints в SQLite
 
-Добавляются ТОЛЬКО в миграции (Room не поддерживает их декларативно).
+Room их не поддерживает, поэтому такие таблицы описаны в `DatabaseSchema.kt`,
+а `DatabaseCallback` создаёт их при установке.
 
 Пример для ProjectName (длина 1-100, не пусто):
     name TEXT NOT NULL
@@ -52,8 +53,8 @@ KnitTrac расширяется: заметки, схемы, счётчики р
     duration_seconds INTEGER NOT NULL
         CHECK(duration_seconds >= 0)
 
-КРИТИЧНО: при каждой новой миграции version N -> N+1 переносить CHECK
-в новую CREATE TABLE вручную. Room их не видит и не сохранит.
+КРИТИЧНО: новую проверку вносить и в `DatabaseSchema.kt`, и в миграцию.
+Иначе у новых и обновившихся пользователей базы разойдутся.
 
 ## Шаблон для нового VO
 
@@ -63,7 +64,7 @@ KnitTrac расширяется: заметки, схемы, счётчики р
 4. Mappers (Entity и Dto): VO <-> примитив с createOrDefault на чтении.
 5. Сервис: использовать createOrNull -> Result.Error на входе.
 6. Презентация: .value или .seconds для отображения.
-7. Миграция: если меняется схема БД — CHECK constraint для нового поля.
+7. База: если меняется схема — CHECK для нового поля в `DatabaseSchema.kt` и в миграции.
 
 ## История изменений
 

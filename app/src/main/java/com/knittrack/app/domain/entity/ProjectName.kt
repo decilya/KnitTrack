@@ -23,7 +23,7 @@ value class ProjectName private constructor(val value: String) {
         /** Максимальная длина названия. */
         const val MAX_LENGTH: Int = 100
 
-        /** Fallback для миграции пустых значений и битых бэкапов. */
+        /** Подставляется вместо повреждённого названия, см. [createOrDefault]. */
         val DEFAULT: ProjectName = ProjectName("Untitled")
 
         /**

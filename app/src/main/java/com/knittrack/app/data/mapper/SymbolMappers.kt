@@ -41,13 +41,7 @@ fun SymbolEntity.toDomain(): Symbol = Symbol(
     defaultRowSpan = Span.createOrDefault(defaultRowSpan)
 )
 
-/**
- * Маппер [PatternRepeatEntity] (Data слой) в [PatternRepeat] (Domain слой).
- *
- * Инварианты `stitchCount > 0` и `rowCount > 0` защищены в [PatternRepeat.init];
- * при повреждённых данных с нулевыми значениями маппинг бросит
- * IllegalArgumentException — это P2 в TECHDEBT (нужен CHECK в БД, миграция v6).
- */
+/** Маппер [PatternRepeat] (Domain слой) в [PatternRepeatEntity] (Data слой). */
 fun PatternRepeat.toEntity(patternId: Long): PatternRepeatEntity = PatternRepeatEntity(
     patternId = patternId,
     code = code,

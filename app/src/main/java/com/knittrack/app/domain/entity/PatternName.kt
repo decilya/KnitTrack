@@ -17,11 +17,7 @@ value class PatternName private constructor(val value: String) {
         /** Максимальная длина названия схемы. */
         const val MAX_LENGTH = 100
 
-        /**
-         * Название по умолчанию, используется при восстановлении поврежденных
-         * данных из DTO/бэкапа (createOrDefault). Из БД не читается: там
-         * гарантирован CHECK-констрейнт на непустое имя (миграция v5).
-         */
+        /** Подставляется вместо повреждённого названия, см. [createOrDefault]. */
         val DEFAULT = PatternName("Untitled")
 
         /**

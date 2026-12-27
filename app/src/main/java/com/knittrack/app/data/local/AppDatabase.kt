@@ -17,9 +17,10 @@ import com.knittrack.app.data.local.entity.PatternRepeatEntity
  *
  * ВАЖНО:
  * 1. Все классы, аннотированные @Entity, перечислены в `entities`.
- * 2. Текущая версия схемы: 14 (см. `version = 14`).
- * 3. Каждая миграция должна вручную переносить CHECK constraints
- *    в новую CREATE TABLE — Room их не видит и не сохраняет.
+ * 2. История схемы начинается с версии 14: более ранних баз у приложения с именем
+ *    `com.decilya.knittrack` не было. Каждая следующая версия требует миграции.
+ * 3. `CHECK` и триггеры Room не видит: они лежат в `DatabaseSchema.kt`, и миграция,
+ *    которая пересоздаёт таблицу, переносит их вручную.
  *    См. docs/architecture/vo-pattern.md.
  */
 @Database(

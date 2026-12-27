@@ -9,6 +9,7 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+.kotlin/
 /captures
 .externalNativeBuild
 .cxx
@@ -33,3 +34,6 @@ logs/
 # Firebase secrets
 google-services.json
 .idea/
+
+# Graphify: локальный граф
+graphify-out/

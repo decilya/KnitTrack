@@ -5,10 +5,6 @@ import com.knittrack.app.core.common.SyncStatus
 /**
  * Доменная модель сессии вязания.
  *
- * VO-миграция: `id: SessionId`, `projectId: ProjectId`,
- * `rowCount: RowCount`. На границе с Room/DTO разворачиваются в примитивы
- * (в [SessionRepositoryImpl] и мапперах).
- *
  * @property id Уникальный идентификатор сессии.
  * @property projectId Идентификатор проекта-владельца.
  * @property startTimestamp Время начала сессии (в миллисекундах).
