@@ -77,15 +77,22 @@ class AddProjectViewModelTest : BaseTest() {
         assertEquals(false, viewModel.state.value.isSaving)
     }
 
-    /** «Сохранить и заполнить карточку» ведёт к карточке именно нового проекта. */
+    /** Обе кнопки ведут к новому проекту: одна к счётчику, другая ещё и к карточке. */
     @Test
-    fun saveAndFillCard_opensCardOfNewProject() = runTest {
+    fun newProjectIsOpenedAfterSaving() = runTest {
         coEvery { addProjectService(any()) } returns Result.Success(ProjectId.create(9L))
         fillValidForm()
 
-        viewModel.onIntent(AddProjectContract.Intent.SaveAndFillCard)
-
-        assertEquals(AddProjectContract.Effect.OpenCard(ProjectId.create(9L)), viewModel.effect.first())
+        listOf(
+            AddProjectContract.Intent.SaveProject to false,
+            AddProjectContract.Intent.SaveAndFillCard to true
+        ).forEach { (intent, fillCard) ->
+            viewModel.onIntent(intent)
+            assertEquals(
+                AddProjectContract.Effect.ProjectCreated(ProjectId.create(9L), fillCard),
+                viewModel.effect.first()
+            )
+        }
     }
 
     /**

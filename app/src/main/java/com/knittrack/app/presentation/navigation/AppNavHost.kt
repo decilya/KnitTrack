@@ -3,6 +3,7 @@ package com.knittrack.app.presentation.navigation
 import com.knittrack.app.presentation.feature_card.CraftCardScreen
 import com.knittrack.app.presentation.feature_projects.ProjectsDestination
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -32,27 +33,11 @@ fun AppNavHost() {
             route = "${Screen.EditProject.route}/{projectId}",
             arguments = listOf(navArgument("projectId") { type = NavType.LongType })
         ) {
-            AddProjectScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onProjectSaved = { navController.popBackStack() },
-                onFillCard = { projectId ->
-                    navController.navigate("${Screen.CraftCard.route}/$projectId") {
-                        popUpTo(Screen.ProjectsList.route)
-                    }
-                }
-            )
+            ProjectForm(navController)
         }
 
         composable(Screen.AddProject.route) {
-            AddProjectScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onProjectSaved = { navController.popBackStack() },
-                onFillCard = { projectId ->
-                    navController.navigate("${Screen.CraftCard.route}/$projectId") {
-                        popUpTo(Screen.ProjectsList.route)
-                    }
-                }
-            )
+            ProjectForm(navController)
         }
         
         composable(
@@ -105,6 +90,18 @@ fun AppNavHost() {
             )
         }
     }
+}
+
+/** Форма проекта. Новый проект ведёт к счётчику; карточка открывается поверх, чтобы закрыть её и сразу считать. */
+@Composable
+private fun ProjectForm(navController: NavController) {
+    AddProjectScreen(
+        onNavigateBack = { navController.popBackStack() },
+        onProjectCreated = { projectId, fillCard ->
+            navController.navigate("${Screen.Timer.route}/$projectId") { popUpTo(Screen.ProjectsList.route) }
+            if (fillCard) navController.navigate("${Screen.CraftCard.route}/$projectId")
+        }
+    )
 }
 
 private fun ProjectsDestination.route(): String = when (this) {

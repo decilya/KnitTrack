@@ -30,8 +30,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun AddProjectScreen(
     viewModel: AddProjectViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onProjectSaved: () -> Unit,
-    onFillCard: (Long) -> Unit
+    onProjectCreated: (projectId: Long, fillCard: Boolean) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     
@@ -39,8 +38,9 @@ fun AddProjectScreen(
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
-                is AddProjectContract.Effect.ProjectSaved -> onProjectSaved()
-                is AddProjectContract.Effect.OpenCard -> onFillCard(effect.projectId.value)
+                is AddProjectContract.Effect.ProjectUpdated -> onNavigateBack()
+                is AddProjectContract.Effect.ProjectCreated ->
+                    onProjectCreated(effect.projectId.value, effect.fillCard)
                 is AddProjectContract.Effect.ShowError ->
                     Toast.makeText(context, context.getString(effect.messageResId), Toast.LENGTH_SHORT).show()
             }
