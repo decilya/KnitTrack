@@ -1,34 +1,34 @@
 package com.knittrack.app.presentation.feature_projects
 
-import com.knittrack.app.domain.service.DeleteProjectService
-import com.knittrack.app.domain.service.CountProjectSessionsService
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.channels.Channel
-import com.knittrack.app.domain.service.GetAllPatternSummariesService
-import com.knittrack.app.domain.service.AttachPatternService
-import com.knittrack.app.domain.service.AttachPatternParams
-import com.knittrack.app.domain.model.PatternSummary
-import com.knittrack.app.domain.entity.ProjectId
-import com.knittrack.app.domain.entity.PatternId
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.entity.Project
-import com.knittrack.app.domain.entity.ProjectName
-import com.knittrack.app.domain.service.GetAllProjectsService
 import com.knittrack.app.R
+import com.knittrack.app.core.common.Result
+import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.service.AttachPatternParams
+import com.knittrack.app.domain.service.AttachPatternService
+import com.knittrack.app.domain.service.CountProjectSessionsService
+import com.knittrack.app.domain.service.DeleteProjectService
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
+import com.knittrack.app.domain.service.GetAllProjectsService
 import com.knittrack.app.presentation.common.labelRes
 import dagger.hilt.android.lifecycle.HiltViewModel
-import timber.log.Timber
+import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * MVI-контракт экрана списка проектов.
@@ -43,8 +43,7 @@ object ProjectsContract {
      */
     data class ProjectUiModel(
         val id: Long,
-        val name: String,
-        val isUntitled: Boolean,
+        val name: ProjectName,
         @StringRes val categoryRes: Int,
         val totalRows: Int = 0,
         val targetRowCount: Int? = null,
@@ -68,7 +67,7 @@ object ProjectsContract {
     /** Действия пользователя. */
     sealed class Action {
         /** Повторная попытка загрузки после ошибки. */
-        object Retry : Action()
+        data object Retry : Action()
 
         /** Привязать схему к проекту; null — отвязать. */
         data class AttachPattern(val projectId: ProjectId, val patternId: PatternId?) : Action()
@@ -212,8 +211,7 @@ class ProjectsListViewModel @Inject constructor(
     private fun Project.toUiModel(patterns: List<PatternSummary>): ProjectsContract.ProjectUiModel =
         ProjectsContract.ProjectUiModel(
             id = id.value,
-            name = name.value,
-            isUntitled = name == ProjectName.DEFAULT,
+            name = name,
             categoryRes = category.labelRes,
             totalRows = totals.rows.value,
             targetRowCount = totals.targetRows?.value,

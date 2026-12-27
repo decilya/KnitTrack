@@ -1,6 +1,5 @@
 package com.knittrack.app.presentation.feature_projects
 
-import com.knittrack.app.domain.entity.ProjectId
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -30,8 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.model.PatternSummary
 import com.knittrack.app.presentation.common.PatternPickerDialog
+import com.knittrack.app.presentation.common.projectTitle
 
 /**
  * Карточка проекта: тап открывает счётчик, меню — схему проекта.
@@ -112,17 +113,12 @@ private fun ProjectMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<Pa
     }
 }
 
-/** Название проекта; безымянный подписан на языке интерфейса. */
-@Composable
-internal fun ProjectsContract.ProjectUiModel.title(): String =
-    if (isUntitled) stringResource(R.string.project_untitled) else name
-
 /** Название, категория, схема и сколько связано. */
 @Composable
 private fun ProjectSummary(project: ProjectsContract.ProjectUiModel, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
-            text = project.title(),
+            text = projectTitle(project.name),
             style = MaterialTheme.typography.titleMedium
         )
         Text(

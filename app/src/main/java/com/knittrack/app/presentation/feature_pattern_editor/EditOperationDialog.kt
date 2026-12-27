@@ -1,24 +1,11 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,24 +15,43 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.Symbol
-import com.knittrack.app.presentation.common.chart.colorOrDefault
+import com.knittrack.app.presentation.common.DeleteDialog
+import com.knittrack.app.presentation.common.NumberField
+import com.knittrack.app.presentation.common.SymbolChips
 
-/**
- * Диалог редактирования операции.
- *
- * Позволяет сменить символ, цвет (сетка + HEX), span, удалить операцию.
- * Сетка предустановленных цветов для быстрого выбора.
- * HEX-поле — для точного ввода.
- */
+private val HEX_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
+
+/** Правка операции, как её набирают; пустая ширина или высота — как у символа, пустой цвет — без цвета. */
+private data class OperationForm(
+    val symbolCode: String,
+    val columnSpan: String,
+    val rowSpan: String,
+    val colorHex: String
+) {
+    val isColorValid: Boolean get() = colorHex.isBlank() || HEX_PATTERN.matches(colorHex)
+    val isColumnSpanValid: Boolean get() = isSpanValid(columnSpan)
+    val isRowSpanValid: Boolean get() = isSpanValid(rowSpan)
+    val isValid: Boolean get() = isColorValid && isColumnSpanValid && isRowSpanValid
+
+    private fun isSpanValid(text: String): Boolean = text.isBlank() || text.toSpan() != null
+}
+
+private fun String.toSpan(): Span? = toIntOrNull()?.let(Span::createOrNull)
+
+private fun PatternOperation.toForm() = OperationForm(
+    symbolCode = symbol.code,
+    columnSpan = columnSpanOverride?.value?.toString().orEmpty(),
+    rowSpan = rowSpanOverride?.value?.toString().orEmpty(),
+    colorHex = colorHex.orEmpty()
+)
+
+/** Правка операции: символ, размер, цвет; удаление спрашивает подтверждение. */
 @Composable
 fun EditOperationDialog(
     operation: PatternOperation,
@@ -54,146 +60,66 @@ fun EditOperationDialog(
     onUpdate: (symbolCode: String, newColumnSpan: Span?, newRowSpan: Span?, newColorHex: String?) -> Unit,
     onDelete: () -> Unit
 ) {
-    var selectedSymbolCode by remember { mutableStateOf(operation.symbol.code) }
-    var columnSpanText by remember { mutableStateOf(operation.columnSpanOverride?.value?.toString().orEmpty()) }
-    var rowSpanText by remember { mutableStateOf(operation.rowSpanOverride?.value?.toString().orEmpty()) }
-    var colorHex by remember { mutableStateOf(operation.colorHex.orEmpty()) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-
-    val isHexValid = colorHex.isBlank() || HEX_PATTERN.matches(colorHex)
-    val isColumnSpanValid = isSpanInputValid(columnSpanText)
-    val isRowSpanValid = isSpanInputValid(rowSpanText)
-
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.pattern_editor_edit_operation_delete_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
-                    Text(stringResource(R.string.pattern_editor_ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.pattern_editor_cancel))
-                }
-            }
-        )
-    }
-
+    var form by remember { mutableStateOf(operation.toForm()) }
+    var isDeleting by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pattern_editor_edit_operation_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.pattern_editor_edit_operation_symbol))
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 150.dp).padding(vertical = 8.dp)
-                ) {
-                    items(legend.toList(), key = { it.code }) { symbol ->
-                        FilterChip(
-                            selected = symbol.code == selectedSymbolCode,
-                            onClick = { selectedSymbolCode = symbol.code },
-                            label = { Text(symbol.textGlyph) }
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = columnSpanText,
-                    onValueChange = { columnSpanText = it },
-                    isError = !isColumnSpanValid,
-                    label = { Text(stringResource(R.string.pattern_editor_edit_operation_span)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                )
-
-                OutlinedTextField(
-                    value = rowSpanText,
-                    onValueChange = { rowSpanText = it },
-                    isError = !isRowSpanValid,
-                    label = { Text(stringResource(R.string.pattern_editor_edit_operation_row_span)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                )
-
-                Text(
-                    text = stringResource(R.string.pattern_editor_edit_operation_color),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(6),
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 100.dp).padding(vertical = 4.dp)
-                ) {
-                    items(PRESET_COLORS, key = { it }) { presetHex ->
-                        val isSelected = colorHex.equals(presetHex, ignoreCase = true)
-                        Box(
-                            modifier = Modifier
-                                .padding(4.dp)
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(colorOrDefault(presetHex, Color.Gray))
-                                .border(
-                                    width = if (isSelected) 3.dp else 1.dp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.outline,
-                                    shape = CircleShape
-                                )
-                                .clickable { colorHex = presetHex }
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = colorHex,
-                    onValueChange = { colorHex = it },
-                    label = { Text(stringResource(R.string.pattern_editor_edit_operation_color_hex)) },
-                    isError = !isHexValid,
-                    supportingText = if (!isHexValid) {
-                        { Text(stringResource(R.string.pattern_editor_edit_operation_color_invalid)) }
-                    } else null,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                )
-            }
-        },
+        text = { OperationFields(form, legend) { form = it } },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val columnSpan = columnSpanText.toIntOrNull()?.let { Span.createOrNull(it) }
-                    val rowSpan = rowSpanText.toIntOrNull()?.let { Span.createOrNull(it) }
-                    onUpdate(selectedSymbolCode, columnSpan, rowSpan, colorHex.ifBlank { null })
+                    onUpdate(form.symbolCode, form.columnSpan.toSpan(), form.rowSpan.toSpan(), form.colorHex.ifBlank { null })
                 },
-                enabled = isHexValid && isColumnSpanValid && isRowSpanValid
-            ) {
-                Text(stringResource(R.string.pattern_editor_ok))
-            }
+                enabled = form.isValid
+            ) { Text(stringResource(R.string.pattern_editor_ok)) }
         },
         dismissButton = {
-            TextButton(onClick = { showDeleteConfirm = true }) {
+            TextButton(onClick = { isDeleting = true }) {
                 Text(stringResource(R.string.pattern_editor_edit_operation_delete))
             }
         }
     )
+    if (isDeleting) {
+        DeleteDialog(
+            title = stringResource(R.string.pattern_editor_edit_operation_delete_confirm),
+            text = null,
+            onConfirm = {
+                isDeleting = false
+                onDelete()
+            },
+            onDismiss = { isDeleting = false }
+        )
+    }
 }
 
-/** Пустая строка — «без переопределения»; иначе требуется допустимый [Span]. */
-private fun isSpanInputValid(text: String): Boolean =
-    text.isBlank() || text.toIntOrNull()?.let { Span.createOrNull(it) } != null
-
-private val HEX_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
-
-private val PRESET_COLORS = listOf(
-    "#FF0000",
-    "#FF8C00",
-    "#FFD700",
-    "#00FF00",
-    "#00CED1",
-    "#1E90FF",
-    "#8A2BE2",
-    "#FF69B4",
-    "#8B4513",
-    "#000000",
-    "#808080",
-    "#FFFFFF"
-)
+@Composable
+private fun OperationFields(form: OperationForm, legend: Set<Symbol>, onChange: (OperationForm) -> Unit) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(stringResource(R.string.pattern_editor_edit_operation_symbol))
+        SymbolChips(legend, form.symbolCode, maxHeight = 150.dp) { onChange(form.copy(symbolCode = it)) }
+        NumberField(
+            R.string.pattern_editor_edit_operation_span, form.columnSpan, !form.isColumnSpanValid, Modifier.fillMaxWidth()
+        ) { onChange(form.copy(columnSpan = it)) }
+        NumberField(
+            R.string.pattern_editor_edit_operation_row_span, form.rowSpan, !form.isRowSpanValid, Modifier.fillMaxWidth()
+        ) { onChange(form.copy(rowSpan = it)) }
+        Text(stringResource(R.string.pattern_editor_edit_operation_color))
+        PresetColors(form.colorHex) { onChange(form.copy(colorHex = it)) }
+        OutlinedTextField(
+            value = form.colorHex,
+            onValueChange = { onChange(form.copy(colorHex = it)) },
+            label = { Text(stringResource(R.string.pattern_editor_edit_operation_color_hex)) },
+            isError = !form.isColorValid,
+            supportingText = if (form.isColorValid) {
+                null
+            } else {
+                { Text(stringResource(R.string.pattern_editor_edit_operation_color_invalid)) }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}

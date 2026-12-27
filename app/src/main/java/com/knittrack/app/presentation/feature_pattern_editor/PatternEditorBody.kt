@@ -3,17 +3,11 @@ package com.knittrack.app.presentation.feature_pattern_editor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.presentation.common.SymbolChips
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.Intent
 
 /**
@@ -22,7 +16,7 @@ import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContra
  * Содержит вертикальный стек из трёх элементов:
  * 1. Лента рядов ([PatternRowStrip]): выбор и перенос.
  * 2. Canvas с паттерном (PatternCanvas).
- * 3. Сетка символов (LazyVerticalGrid) в режиме sticky (если легенда не пуста).
+ * 3. Сетка символов ([SymbolChips]) в режиме sticky (если легенда не пуста).
  *
  * @param pattern Схема для отображения.
  * @param state Состояние экрана (выбранный ряд, символ, режим sticky).
@@ -50,18 +44,12 @@ internal fun PatternEditorBody(
             modifier = Modifier.weight(1f).fillMaxWidth()
         )
         if (state.selection.isStickyMode && pattern.content.legend.isNotEmpty()) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(6),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).padding(8.dp)
-            ) {
-                items(pattern.content.legend.toList(), key = { it.code }) { symbol ->
-                    FilterChip(
-                        selected = symbol.code == state.selection.selectedSymbolCode,
-                        onClick = { callbacks.onIntent(Intent.SelectSymbol(symbol.code)) },
-                        label = { Text(symbol.textGlyph) }
-                    )
-                }
-            }
+            SymbolChips(
+                symbols = pattern.content.legend,
+                selectedCode = state.selection.selectedSymbolCode,
+                maxHeight = 200.dp,
+                onSelect = { callbacks.onIntent(Intent.SelectSymbol(it)) }
+            )
         }
     }
 }

@@ -30,7 +30,6 @@ internal fun PatternEditorEffects(effects: Flow<PatternEditorContract.Effect>) {
                 is PatternEditorContract.Effect.ShowError -> context.showToast(effect.messageResId)
                 is PatternEditorContract.Effect.ExportSuccess -> context.showToast(R.string.export_success)
                 is PatternEditorContract.Effect.ExportError -> context.showToast(R.string.export_failed)
-                is PatternEditorContract.Effect.OperationAdded -> Unit
             }
         }
     }

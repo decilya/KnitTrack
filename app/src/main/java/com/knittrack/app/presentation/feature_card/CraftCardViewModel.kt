@@ -11,7 +11,9 @@ import com.knittrack.app.domain.entity.CraftCard
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.repository.CraftCardRepository
 import com.knittrack.app.domain.service.GetProjectByIdService
+import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 /** MVI-контракт карточки вещи. */
 object CraftCardContract {
@@ -69,7 +70,7 @@ class CraftCardViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val projectId = ProjectId.create(checkNotNull(savedStateHandle.get<Long>("projectId")))
+    private val projectId = ProjectId.create(checkNotNull(savedStateHandle.get<Long>(PROJECT_ID_ARG)))
 
     private val _state = MutableStateFlow(CraftCardContract.State())
     val state: StateFlow<CraftCardContract.State> = _state.asStateFlow()

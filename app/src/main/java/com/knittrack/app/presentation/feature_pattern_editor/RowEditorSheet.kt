@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.RowNumber
+import com.knittrack.app.presentation.common.DeleteDialog
 
 /**
  * Sheet редактирования ряда.
@@ -44,19 +44,14 @@ fun RowEditorSheet(
     val sheetState = rememberModalBottomSheetState()
 
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.pattern_editor_row_editor_delete_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
-                    Text(stringResource(R.string.pattern_editor_ok))
-                }
+        DeleteDialog(
+            title = stringResource(R.string.pattern_editor_row_editor_delete_confirm),
+            text = null,
+            onConfirm = {
+                showDeleteConfirm = false
+                onDelete()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.pattern_editor_cancel))
-                }
-            }
+            onDismiss = { showDeleteConfirm = false }
         )
     }
 

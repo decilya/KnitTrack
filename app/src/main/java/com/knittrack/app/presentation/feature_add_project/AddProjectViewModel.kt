@@ -1,25 +1,26 @@
 package com.knittrack.app.presentation.feature_add_project
 
-import com.knittrack.app.domain.service.UpdateProjectParams
-import com.knittrack.app.domain.service.UpdateProjectService
-import com.knittrack.app.domain.service.GetProjectByIdService
-import com.knittrack.app.domain.entity.ProjectName
-import com.knittrack.app.domain.entity.ProjectId
-import com.knittrack.app.domain.entity.Project
-import androidx.lifecycle.SavedStateHandle
-import timber.log.Timber
-import com.knittrack.app.domain.service.GetAllPatternSummariesService
-import com.knittrack.app.domain.model.PatternSummary
-import com.knittrack.app.domain.entity.PatternId
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Category
+import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.model.PatternSummary
 import com.knittrack.app.domain.service.AddProjectParams
 import com.knittrack.app.domain.service.AddProjectService
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
+import com.knittrack.app.domain.service.GetProjectByIdService
+import com.knittrack.app.domain.service.UpdateProjectParams
+import com.knittrack.app.domain.service.UpdateProjectService
+import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import timber.log.Timber
 
 /** MVI-контракт формы проекта: создание и правка. */
 object AddProjectContract {
@@ -36,7 +37,7 @@ object AddProjectContract {
         val isEditing: Boolean = false,
         val projectName: String = "",
         val selectedCategory: Category? = null,
-        val categories: List<Category> = Category.values().toList(),
+        val categories: List<Category> = Category.entries,
         @StringRes val nameError: Int? = null,
         @StringRes val categoryError: Int? = null,
         val targetRowCount: Int? = null,
@@ -57,15 +58,15 @@ object AddProjectContract {
         /** Выбрана схема; null — без схемы. */
         data class SelectPattern(val patternId: PatternId?) : Intent()
         /** Нажато «Сохранить». */
-        object SaveProject : Intent()
+        data object SaveProject : Intent()
         /** Нажато «Сохранить и заполнить карточку». */
-        object SaveAndFillCard : Intent()
+        data object SaveAndFillCard : Intent()
     }
     
     /** Одноразовые события экрана. */
     sealed class Effect {
         /** Правка проекта сохранена. */
-        object ProjectUpdated : Effect()
+        data object ProjectUpdated : Effect()
         /** Проект создан: открыть счётчик, а при [fillCard] поверх него карточку вещи. */
         data class ProjectCreated(val projectId: ProjectId, val fillCard: Boolean) : Effect()
         /** Показать сообщение об ошибке. */
@@ -83,7 +84,7 @@ class AddProjectViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val editedId = savedStateHandle.get<Long>("projectId")?.let(ProjectId::createOrNull)
+    private val editedId = savedStateHandle.get<Long>(PROJECT_ID_ARG)?.let(ProjectId::createOrNull)
     
     private val _state = MutableStateFlow(AddProjectContract.State(isEditing = editedId != null))
     val state: StateFlow<AddProjectContract.State> = _state.asStateFlow()

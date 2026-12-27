@@ -1,31 +1,29 @@
 package com.knittrack.app.presentation.feature_add_project
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.layout.FlowRow
-import com.knittrack.app.presentation.common.PatternPickerDialog
 import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.knittrack.app.presentation.common.labelRes
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
+import com.knittrack.app.presentation.common.BackTopBar
+import com.knittrack.app.presentation.common.PatternPickerDialog
+import com.knittrack.app.presentation.common.labelRes
 import kotlinx.coroutines.flow.collectLatest
 
 /** Форма проекта: создание и правка. Схему после создания меняют на карточке. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddProjectScreen(
     viewModel: AddProjectViewModel = hiltViewModel(),
@@ -33,7 +31,6 @@ fun AddProjectScreen(
     onProjectCreated: (projectId: Long, fillCard: Boolean) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
@@ -42,67 +39,62 @@ fun AddProjectScreen(
                 is AddProjectContract.Effect.ProjectCreated ->
                     onProjectCreated(effect.projectId.value, effect.fillCard)
                 is AddProjectContract.Effect.ShowError ->
-                    Toast.makeText(context, context.getString(effect.messageResId), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, effect.messageResId, Toast.LENGTH_SHORT).show()
             }
         }
     }
-    
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (state.isEditing) R.string.project_edit else R.string.add_project)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                }
-            )
+            val title = if (state.isEditing) R.string.project_edit else R.string.add_project
+            BackTopBar(onBack = onNavigateBack, title = { Text(stringResource(title)) })
         }
-    ) { paddingValues ->
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             CraftPicker(state, viewModel::onIntent)
-
-            OutlinedTextField(
-                value = state.projectName,
-                onValueChange = { viewModel.onIntent(AddProjectContract.Intent.UpdateName(it)) },
-                label = { Text(stringResource(R.string.project_name)) },
-                modifier = Modifier.fillMaxWidth(),
-                isError = state.nameError != null,
-                supportingText = state.nameError?.let { { Text(stringResource(it)) } }
-            )
-
-            OutlinedTextField(
-                value = state.targetRowCount?.toString().orEmpty(),
-                onValueChange = { input ->
-                    if (input.isBlank()) {
-                        viewModel.onIntent(AddProjectContract.Intent.UpdateTargetRowCount(null))
-                    } else {
-                        input.toIntOrNull()?.let {
-                            viewModel.onIntent(AddProjectContract.Intent.UpdateTargetRowCount(it))
-                        }
-                    }
-                },
-                label = { Text(stringResource(R.string.target_row_count)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-                isError = state.targetRowCountError != null,
-                supportingText = state.targetRowCountError?.let { { Text(stringResource(it)) } }
-            )
-            
+            NameField(state, viewModel::onIntent)
+            TargetField(state, viewModel::onIntent)
             if (!state.isEditing) PatternField(state, viewModel::onIntent)
-
             Spacer(modifier = Modifier.height(16.dp))
-            
             SaveButtons(state, viewModel::onIntent)
         }
     }
+}
+
+@Composable
+private fun NameField(state: AddProjectContract.State, onIntent: (AddProjectContract.Intent) -> Unit) {
+    OutlinedTextField(
+        value = state.projectName,
+        onValueChange = { onIntent(AddProjectContract.Intent.UpdateName(it)) },
+        label = { Text(stringResource(R.string.project_name)) },
+        modifier = Modifier.fillMaxWidth(),
+        isError = state.nameError != null,
+        supportingText = state.nameError?.let { { Text(stringResource(it)) } }
+    )
+}
+
+/** Цель по рядам; пустое поле — без цели, не число — ввод не принимается. */
+@Composable
+private fun TargetField(state: AddProjectContract.State, onIntent: (AddProjectContract.Intent) -> Unit) {
+    OutlinedTextField(
+        value = state.targetRowCount?.toString().orEmpty(),
+        onValueChange = { input ->
+            val rows = input.toIntOrNull()
+            if (rows != null || input.isBlank()) onIntent(AddProjectContract.Intent.UpdateTargetRowCount(rows))
+        },
+        label = { Text(stringResource(R.string.target_row_count)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth(),
+        isError = state.targetRowCountError != null,
+        supportingText = state.targetRowCountError?.let { { Text(stringResource(it)) } }
+    )
 }
 
 /** Первый вопрос проекта: от вида работы зависит, что спросит карточка вещи. */

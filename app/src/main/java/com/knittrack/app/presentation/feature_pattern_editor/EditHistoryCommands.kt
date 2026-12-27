@@ -16,12 +16,10 @@ import com.knittrack.app.presentation.feature_pattern_editor.EditorChange.RowMov
  *
  * @property patternId Схема, которую нужно перечитать.
  * @property update Новая история из прежней.
- * @property effect Эффект для экрана, если нужен.
  */
 internal data class HistoryStep(
     val patternId: PatternId,
-    val update: (EditHistory) -> EditHistory,
-    val effect: PatternEditorContract.Effect? = null
+    val update: (EditHistory) -> EditHistory
 )
 
 /** Отложенное действие с историей. */
@@ -39,11 +37,7 @@ internal class EditHistoryCommands(
     /** Добавляет новую операцию. */
     fun add(context: AddContext): HistoryAction = {
         operations.addPatternOperation(context.params).map { added ->
-            HistoryStep(
-                context.patternId,
-                { it.record(OperationAdded(added)) },
-                PatternEditorContract.Effect.OperationAdded(added)
-            )
+            HistoryStep(context.patternId) { it.record(OperationAdded(added)) }
         }
     }
 

@@ -1,12 +1,11 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.ErrorMapper
-import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.PatternId
-import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Span
@@ -32,38 +31,6 @@ import org.junit.Test
 class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
 
     /**
-     * Проверяет, что AddOperation при успехе эмитит OperationAdded
-     * и сбрасывает isSaving.
-     */
-    @Test
-    fun addOperationSuccessEmitsEffectAndResetsIsSaving() = runTest {
-        coEvery { getPatternByIdService(any()) } returns Result.Success(pattern())
-        coEvery { addPatternOperationUseCase(any()) } returns Result.Success(
-            PatternOperation(
-                patternRowId = PatternRowId.create(10L),
-                columnStart = ColumnStart.create(0),
-                symbol = symbol()
-            )
-        )
-        val vm = createViewModel()
-        vm.onIntent(PatternEditorContract.Intent.LoadPattern(PatternId.create(1L)))
-        advanceUntilIdle()
-        vm.onIntent(PatternEditorContract.Intent.SelectSymbol("K"))
-
-        val effectDeferred = async { vm.effect.first() }
-
-        vm.onIntent(PatternEditorContract.Intent.AddOperation(
-            rowId = PatternRowId.create(10L),
-            columnStart = ColumnStart.create(0)
-        ))
-        advanceUntilIdle()
-
-        val effect = effectDeferred.await()
-        assertEquals(false, vm.state.value.data.isSaving)
-        assertTrue(effect is PatternEditorContract.Effect.OperationAdded)
-    }
-
-    /**
      * Проверяет, что AddOperation при ошибке UseCase эмитит ShowError
      * с ресурсом от ErrorMapper для ErrorCode.INVALID_ARGUMENT.
      */
@@ -73,7 +40,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         coEvery { addPatternOperationUseCase(any()) } returns
             Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "overlap"))
         val vm = createViewModel()
-        vm.onIntent(PatternEditorContract.Intent.LoadPattern(PatternId.create(1L)))
+        vm.onIntent(PatternEditorContract.Intent.SelectPattern(PatternId.create(1L)))
         advanceUntilIdle()
         vm.onIntent(PatternEditorContract.Intent.SelectSymbol("K"))
 
@@ -94,7 +61,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
     }
 
     /**
-     * Проверяет, что успешный AddOperation кладёт операцию в undo-стек.
+     * Успешный AddOperation кладёт операцию в историю и снова разрешает правки.
      */
     @Test
     fun addOperationSuccessPushesToUndoStack() = runTest {
@@ -110,6 +77,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
 
         assertEquals(listOf(EditorChange.OperationAdded(operation(0))), vm.state.value.data.history.done)
+        assertEquals(false, vm.state.value.data.isSaving)
     }
 
     /**
@@ -182,7 +150,6 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
             columnStart = ColumnStart.create(0)
         ))
         advanceUntilIdle()
-        vm.effect.first()
         val effectDeferred = async { vm.effect.first() }
 
         vm.onIntent(PatternEditorContract.Intent.UndoLastOperation)
@@ -429,7 +396,7 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         coEvery { updatePatternRowNumberUseCase(any()) } returns Result.Success(Unit)
 
         val vm = createViewModel()
-        vm.onIntent(PatternEditorContract.Intent.LoadPattern(PatternId.create(1L)))
+        vm.onIntent(PatternEditorContract.Intent.SelectPattern(PatternId.create(1L)))
         advanceUntilIdle()
 
         vm.onIntent(

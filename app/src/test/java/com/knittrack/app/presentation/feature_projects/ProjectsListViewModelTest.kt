@@ -1,40 +1,40 @@
 package com.knittrack.app.presentation.feature_projects
 
-import com.knittrack.app.domain.service.DeleteProjectService
-import com.knittrack.app.domain.service.CountProjectSessionsService
-import io.mockk.every
-import kotlinx.coroutines.flow.first
-import com.knittrack.app.domain.model.PatternSummary
-import com.knittrack.app.domain.entity.PatternName
-import com.knittrack.app.domain.service.GetAllPatternSummariesService
-import com.knittrack.app.domain.service.AttachPatternService
-import com.knittrack.app.domain.service.AttachPatternParams
-import com.knittrack.app.domain.entity.KnittingProgress
-import com.knittrack.app.domain.entity.ProjectTotals
-import com.knittrack.app.domain.entity.RecordMetadata
-import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.domain.entity.Category
-import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.PatternId
-import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.entity.ProjectTotals
+import com.knittrack.app.domain.entity.RecordMetadata
+import com.knittrack.app.domain.entity.RowCount
+import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.domain.service.AttachPatternParams
+import com.knittrack.app.domain.service.AttachPatternService
+import com.knittrack.app.domain.service.CountProjectSessionsService
+import com.knittrack.app.domain.service.DeleteProjectService
+import com.knittrack.app.domain.service.GetAllPatternSummariesService
 import com.knittrack.app.domain.service.GetAllProjectsService
 import io.mockk.coEvery
 import io.mockk.coVerify
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.test.advanceUntilIdle
+import io.mockk.every
 import io.mockk.mockk
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -103,8 +103,7 @@ class ProjectsListViewModelTest {
         )
         val expectedUiModel = ProjectsContract.ProjectUiModel(
             id = 1L,
-            name = "Тестовый проект",
-            isUntitled = false,
+            name = ProjectName.create("Тестовый проект"),
             categoryRes = R.string.category_knitting,
             totalRows = 50,
             targetRowCount = 120
@@ -277,7 +276,7 @@ class ProjectsListViewModelTest {
 
         viewModel = ProjectsListViewModel(getAllProjectsService, getPatterns, attachPattern, countSessions, deleteProject)
 
-        assertEquals("Шапка", viewModel.state.value.projects.single().name)
+        assertEquals(ProjectName.create("Шапка"), viewModel.state.value.projects.single().name)
         assertNull(viewModel.state.value.errorRes)
     }
 
@@ -297,7 +296,7 @@ class ProjectsListViewModelTest {
     /** Удаление идёт только после вопроса с числом теряемых сессий и только один раз. */
     @Test
     fun deletionIsConfirmedOnce() = runTest {
-        val project = ProjectsContract.ProjectUiModel(4L, "Шарф", isUntitled = false, categoryRes = R.string.category_knitting)
+        val project = ProjectsContract.ProjectUiModel(4L, ProjectName.create("Шарф"), categoryRes = R.string.category_knitting)
         every { getAllProjectsService(Unit) } returns flowOf(Result.Success(emptyList()))
         coEvery { countSessions(ProjectId.create(4L)) } returns Result.Success(3)
         coEvery { deleteProject(any()) } returns Result.Success(Unit)

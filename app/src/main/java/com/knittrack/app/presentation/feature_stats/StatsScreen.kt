@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,28 +18,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.model.ProjectStatistics
+import com.knittrack.app.presentation.common.BackTopBar
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
+import com.knittrack.app.presentation.common.LoadingView
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/**
- * Экран статистики проекта.
- *
- * Четыре состояния (в правильном порядке):
- * 1. isLoading → CircularProgressIndicator.
- * 2. error != null → сообщение об ошибке.
- * 3. statistics.days.isEmpty() → EmptyStateView (нет данных).
- * 4. else → темп и остаток, ниже список дней и сессий; нажатие на сессию открывает правку.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Статистика проекта: темп и остаток, ниже дни и сессии; нажатие на сессию открывает правку. */
 @Composable
 fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
@@ -56,31 +48,12 @@ fun StatsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.stats_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
-                        )
-                    }
-                }
-            )
+            BackTopBar(onBack = onNavigateBack, title = { Text(stringResource(R.string.stats_title)) })
         }
     ) { padding ->
         val errorRes = state.errorRes
         when {
-            state.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+            state.isLoading -> LoadingView(Modifier.padding(padding))
             errorRes != null -> {
                 EmptyStateView(
                     icon = Icons.Default.Warning,

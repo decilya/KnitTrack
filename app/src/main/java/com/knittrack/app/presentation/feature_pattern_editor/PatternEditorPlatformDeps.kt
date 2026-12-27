@@ -1,16 +1,14 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
 import androidx.lifecycle.SavedStateHandle
-import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.core.common.ErrorStringProvider
+import com.knittrack.app.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 /**
  * Платформенные зависимости PatternEditorViewModel.
  *
- * Сгруппированы, чтобы держать конструктор VM ниже Detekt LongParameterList = 6
- * без @Suppress. Не нарушает SRP: DataStore + SavedStateHandle — инфраструктура
- * Presentation, единая причина изменения — платформенные нужды экрана.
+ * Сгруппированы, чтобы в конструкторе ViewModel было не больше пяти параметров.
  *
  * @property settingsRepository DataStore-репозиторий (настройка «видимость кнопки Add»).
  * @property savedStateHandle Process death state (patternId, selectedRowId, isStickyMode).

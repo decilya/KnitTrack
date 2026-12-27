@@ -14,19 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
 import com.knittrack.app.core.common.formatElapsedTime
 import com.knittrack.app.domain.service.TimerState
+import com.knittrack.app.presentation.common.BackTopBar
+import com.knittrack.app.presentation.common.projectTitle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 
@@ -141,7 +140,6 @@ private fun TimerEffects(effects: Flow<TimerContract.Effect>, onNavigateToProjec
 }
 
 /** Название проекта, «назад», схема на весь экран и её правка. [onExpandChart] равен null, если схемы нет. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimerTopBar(
     state: TimerContract.State,
@@ -150,18 +148,14 @@ private fun TimerTopBar(
     onNavigateToCard: (Long) -> Unit,
     onExpandChart: (() -> Unit)?
 ) {
-    TopAppBar(
+    BackTopBar(
+        onBack = onNavigateBack,
         title = {
             Text(
-                text = state.project?.name?.value ?: stringResource(R.string.select_project),
+                text = state.project?.let { projectTitle(it.name) } ?: stringResource(R.string.select_project),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        },
-        navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-            }
         },
         actions = {
             if (onExpandChart != null) {

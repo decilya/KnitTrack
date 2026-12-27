@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.core.common.ErrorStringProvider
-import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.PatternId
@@ -16,9 +15,11 @@ import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.SetProjectRowsParams
+import com.knittrack.app.domain.service.TimerState
 import com.knittrack.app.domain.service.UpdateStitchParams
+import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
-import timber.log.Timber
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * ViewModel экрана счётчика: собирает State и раздаёт действия координаторам
@@ -48,7 +49,7 @@ class TimerViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(
         TimerContract.State(
-            projectId = savedStateHandle.get<Long>("projectId")
+            projectId = savedStateHandle.get<Long>(PROJECT_ID_ARG)
         )
     )
     val state: StateFlow<TimerContract.State> = _state.asStateFlow()
@@ -202,7 +203,7 @@ class TimerViewModel @Inject constructor(
 
     private fun applyProject(projectId: Long) {
         _state.update { it.copy(projectId = projectId).withProgress() }
-        savedStateHandle["projectId"] = projectId
+        savedStateHandle[PROJECT_ID_ARG] = projectId
         refreshChart()
     }
 

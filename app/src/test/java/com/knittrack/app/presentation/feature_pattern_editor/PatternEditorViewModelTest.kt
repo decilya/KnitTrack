@@ -1,9 +1,9 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
-import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.ErrorMapper
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.common.ErrorMapper
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
@@ -48,14 +48,14 @@ class PatternEditorViewModelTest : PatternEditorViewModelTestBase() {
     }
 
     /**
-     * Проверяет, что LoadPattern обновляет pattern и currentPatternId.
+     * Проверяет, что SelectPattern обновляет pattern и currentPatternId.
      */
     @Test
     fun loadPatternSuccessSetsPatternAndCurrentPatternId() = runTest {
         coEvery { getPatternByIdService(any()) } returns Result.Success(pattern())
         val vm = createViewModel()
 
-        vm.onIntent(PatternEditorContract.Intent.LoadPattern(PatternId.create(1L)))
+        vm.onIntent(PatternEditorContract.Intent.SelectPattern(PatternId.create(1L)))
         advanceUntilIdle()
 
         assertEquals(PatternId.create(1L), vm.state.value.data.currentPatternId)

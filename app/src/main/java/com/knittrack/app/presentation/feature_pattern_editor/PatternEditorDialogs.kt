@@ -1,22 +1,14 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -25,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,27 +30,29 @@ import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.CreatePatternParams
+import com.knittrack.app.presentation.common.RadioRow
+import com.knittrack.app.presentation.common.SymbolChips
 import com.knittrack.app.presentation.common.labelRes
 
+/** Ячейка, для которой выбирают символ. */
 internal data class PendingCell(
     val rowId: PatternRowId,
     val column: ColumnStart
 )
 
+/** Выбор символа для ячейки, на которую нажали; в onSymbolSelected приходит код символа. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SymbolPickerBottomSheet(
-    cell: PendingCell,
     legend: Set<Symbol>,
     onSymbolSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState()
-    ) {
-        SymbolPickerSheet(symbols = legend) { code ->
-            onSymbolSelected(code)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+        if (legend.isEmpty()) {
+            Text(stringResource(R.string.pattern_editor_no_symbols), Modifier.padding(16.dp))
+        } else {
+            SymbolChips(legend, selectedCode = null, maxHeight = 300.dp, onSelect = onSymbolSelected)
         }
     }
 }
@@ -98,17 +91,11 @@ internal fun CreatePatternDialog(
                     onValueChange = { rowCountText = it },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-                Technique.entries.forEach { item ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = technique == item, onClick = { technique = item })
-                        Text(stringResource(item.labelRes))
-                    }
+                Technique.entries.forEach { option ->
+                    RadioRow(stringResource(option.labelRes), selected = technique == option) { technique = option }
                 }
-                PatternDirection.entries.forEach { item ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = direction == item, onClick = { direction = item })
-                        Text(stringResource(item.labelRes))
-                    }
+                PatternDirection.entries.forEach { option ->
+                    RadioRow(stringResource(option.labelRes), selected = direction == option) { direction = option }
                 }
                 if (error) Text(stringResource(R.string.pattern_editor_create_error))
             }
@@ -137,37 +124,5 @@ private fun parseCreateInput(
         CreatePatternParams(patternName, technique, direction, rowCount)
     } else {
         null
-    }
-}
-
-/**
- * Нижний шит (bottom sheet) с сеткой символов для выбора в sheet-режиме.
- *
- * @param symbols Множество доступных символов (легенда схемы).
- * @param onSymbolSelected Колбэк выбора символа (передаёт code).
- */
-@Composable
-internal fun SymbolPickerSheet(
-    symbols: Set<Symbol>,
-    onSymbolSelected: (String) -> Unit
-) {
-    if (symbols.isEmpty()) {
-        Text(
-            text = stringResource(R.string.pattern_editor_no_symbols),
-            modifier = Modifier.padding(16.dp)
-        )
-        return
-    }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(6),
-        modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp).padding(8.dp)
-    ) {
-        items(symbols.toList(), key = { it.code }) { symbol ->
-            FilterChip(
-                selected = false,
-                onClick = { onSymbolSelected(symbol.code) },
-                label = { Text(symbol.textGlyph) }
-            )
-        }
     }
 }

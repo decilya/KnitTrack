@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
@@ -28,6 +29,7 @@ import java.io.OutputStream
  * [PdfPatternExporter] и отсутствие закрытия [OutputStream] со стороны
  * UseCase (жизненным циклом потока управляет Presentation через SAF).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ExportPatternPdfUseCaseTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()

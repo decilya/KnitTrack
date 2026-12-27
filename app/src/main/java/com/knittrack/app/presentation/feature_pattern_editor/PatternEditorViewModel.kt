@@ -5,21 +5,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
-import com.knittrack.app.core.common.Result
-import java.io.OutputStream
-import com.knittrack.app.presentation.common.consume
-import com.knittrack.app.domain.service.ExportPatternSvgParams
-import com.knittrack.app.domain.service.ExportPatternPdfParams
-import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ColumnStart
+import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.service.AddSymbolParams
 import com.knittrack.app.domain.service.CreatePatternParams
 import com.knittrack.app.domain.service.DeleteOperationParams
 import com.knittrack.app.domain.service.DeletePatternRowParams
+import com.knittrack.app.domain.service.DeleteSymbolParams
+import com.knittrack.app.domain.service.ExportPatternPdfParams
+import com.knittrack.app.domain.service.ExportPatternSvgParams
+import com.knittrack.app.presentation.common.consume
+import com.knittrack.app.presentation.navigation.PATTERN_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.OutputStream
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,9 +33,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
-import com.knittrack.app.domain.service.AddSymbolParams
-import com.knittrack.app.domain.service.DeleteSymbolParams
 
 /**
  * ViewModel экрана Pattern Editor.
@@ -83,7 +84,7 @@ class PatternEditorViewModel @Inject constructor(
     init {
         observePatternSummaries()
         observeLegendAddButtonSetting()
-        platformDeps.savedStateHandle.get<Long>(KEY_PATTERN_ID)?.let { raw ->
+        platformDeps.savedStateHandle.get<Long>(PATTERN_ID_ARG)?.let { raw ->
             PatternId.createOrNull(raw)?.let { loadPattern(it) }
         }
     }
@@ -93,7 +94,6 @@ class PatternEditorViewModel @Inject constructor(
      */
     fun onIntent(intent: PatternEditorContract.Intent) {
         when (intent) {
-            is PatternEditorContract.Intent.LoadPattern -> loadPattern(intent.patternId)
             is PatternEditorContract.Intent.SelectPattern -> selectPattern(intent.patternId)
             is PatternEditorContract.Intent.SelectRow -> selectRow(intent.rowId)
             is PatternEditorContract.Intent.SelectColumn -> selectColumn(intent.columnStart)
@@ -202,7 +202,7 @@ class PatternEditorViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             when (val result = patternUseCases.getPatternById(id)) {
                 is Result.Success -> {
-                    platformDeps.savedStateHandle[KEY_PATTERN_ID] = id.value
+                    platformDeps.savedStateHandle[PATTERN_ID_ARG] = id.value
                     _state.update {
                         it.copy(data = it.data.copy(
                             pattern = result.data,
@@ -281,7 +281,7 @@ class PatternEditorViewModel @Inject constructor(
         _state.update { it.copy(data = it.data.copy(errorRes = null)) }
         observePatternSummaries()
         val current = _state.value.data.currentPatternId
-            ?: platformDeps.savedStateHandle.get<Long>(KEY_PATTERN_ID)?.let { PatternId.createOrNull(it) }
+            ?: platformDeps.savedStateHandle.get<Long>(PATTERN_ID_ARG)?.let { PatternId.createOrNull(it) }
             ?: return
         loadPattern(current)
     }
@@ -305,7 +305,6 @@ class PatternEditorViewModel @Inject constructor(
     private fun runHistory(action: HistoryAction) {
         executeWithSaving("Failed to change operation history", action) { step ->
             updateHistory(step.update)
-            step.effect?.let { _effect.send(it) }
             loadPattern(step.patternId)
         }
     }
@@ -381,7 +380,6 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private companion object {
-        const val KEY_PATTERN_ID = "patternId"
         const val KEY_SELECTED_ROW_ID = "selectedRowId"
         const val KEY_SELECTED_COLUMN = "selectedColumn"
         const val KEY_SELECTED_SYMBOL = "selectedSymbolCode"

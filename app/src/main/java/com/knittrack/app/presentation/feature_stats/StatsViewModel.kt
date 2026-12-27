@@ -16,7 +16,9 @@ import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.GetProjectStatisticsService
 import com.knittrack.app.domain.service.SessionCorrection
+import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +29,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 /** MVI-контракт экрана статистики. */
 object StatsContract {
@@ -47,7 +48,7 @@ object StatsContract {
     /** Действия пользователя. */
     sealed class Action {
         /** Повторная попытка загрузки после ошибки. */
-        object Retry : Action()
+        data object Retry : Action()
 
         /** Открыть правку сессии; null — закрыть. */
         data class Edit(val session: Session?) : Action()
@@ -70,7 +71,7 @@ class StatsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val projectId = savedStateHandle.get<Long>("projectId")?.let(ProjectId::createOrNull)
+    private val projectId = savedStateHandle.get<Long>(PROJECT_ID_ARG)?.let(ProjectId::createOrNull)
     private var loadJob: Job? = null
 
     private val _state = MutableStateFlow(StatsContract.State())

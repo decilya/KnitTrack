@@ -1,5 +1,6 @@
 package com.knittrack.app.presentation.feature_timer
 
+import androidx.annotation.StringRes
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternRow
@@ -70,47 +71,47 @@ object TimerContract {
     /** Действия пользователя. */
     sealed class Intent {
         /** Запустить таймер. */
-        object Start : Intent()
+        data object Start : Intent()
         /** Поставить на паузу. */
-        object Pause : Intent()
+        data object Pause : Intent()
         /** Сбросить время и ряды сессии, схема возвращается на столько же рядов. */
-        object Reset : Intent()
+        data object Reset : Intent()
         /** Сохранить сессию. */
-        object SaveSession : Intent()
+        data object SaveSession : Intent()
         /** Сохранить сессию с временем, которое подтвердил или поправил человек. */
         data class ConfirmTime(val duration: Duration) : Intent()
         /** Не сохранять пока: вернуться к счётчику. */
-        object PostponeSaving : Intent()
+        data object PostponeSaving : Intent()
         /** Прибавить ряд проекта и ряд схемы. */
-        object IncrementRow : Intent()
+        data object IncrementRow : Intent()
         /** Убрать ряд, набранный в этой сессии, и вернуть схему. */
-        object DecrementRow : Intent()
+        data object DecrementRow : Intent()
 
         /** Поставить число рядов проекта и повтор узора; схема сдвигается на ту же разницу. */
         data class SetRows(val total: RowCount, val repeat: RowRepeat?) : Intent()
 
         /** Перечитать схему: её могли изменить в редакторе. */
-        object RefreshChart : Intent()
+        data object RefreshChart : Intent()
 
         /** Увеличить счётчик петель. */
-        object IncrementStitch : Intent()
+        data object IncrementStitch : Intent()
         /** Уменьшить счётчик петель. */
-        object DecrementStitch : Intent()
+        data object DecrementStitch : Intent()
     }
 
     /** Одноразовые события экрана. */
     sealed class Effect {
         /** Показать сообщение об ошибке. */
-        data class ShowError(@androidx.annotation.StringRes val messageResId: Int) : Effect() {
+        data class ShowError(@StringRes val messageResId: Int) : Effect() {
             init {
                 require(messageResId != 0) { "messageResId должен быть строковым ресурсом" }
             }
         }
         /** Сессия сохранена. */
-        object SessionSaved : Effect()
+        data object SessionSaved : Effect()
         /** Показать окно оценки приложения. */
-        object RequestReview : Effect()
+        data object RequestReview : Effect()
         /** Перейти к списку проектов. */
-        object NavigateToProjects : Effect()
+        data object NavigateToProjects : Effect()
     }
 }

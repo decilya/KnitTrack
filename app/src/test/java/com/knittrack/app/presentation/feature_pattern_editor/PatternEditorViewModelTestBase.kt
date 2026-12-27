@@ -1,19 +1,19 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
-import com.knittrack.app.domain.entity.PatternReading
-import com.knittrack.app.domain.entity.PatternContent
-import com.knittrack.app.core.common.ErrorStringProvider
-import com.knittrack.app.core.common.ErrorMapper
-import com.knittrack.app.core.common.ErrorCode
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.core.base.BaseTest
+import com.knittrack.app.core.common.ErrorCode
+import com.knittrack.app.core.common.ErrorMapper
+import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternOperation
+import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowCount
@@ -28,11 +28,11 @@ import com.knittrack.app.domain.service.AddPatternOperationUseCase
 import com.knittrack.app.domain.service.AddSymbolUseCase
 import com.knittrack.app.domain.service.CreatePatternParams
 import com.knittrack.app.domain.service.CreatePatternUseCase
-import com.knittrack.app.domain.service.ExportPatternSvgUseCase
-import com.knittrack.app.domain.service.ExportPatternPdfUseCase
 import com.knittrack.app.domain.service.DeleteOperationUseCase
 import com.knittrack.app.domain.service.DeletePatternRowUseCase
 import com.knittrack.app.domain.service.DeleteSymbolUseCase
+import com.knittrack.app.domain.service.ExportPatternPdfUseCase
+import com.knittrack.app.domain.service.ExportPatternSvgUseCase
 import com.knittrack.app.domain.service.GetAllPatternSummariesService
 import com.knittrack.app.domain.service.GetPatternByIdService
 import com.knittrack.app.domain.service.UpdatePatternOperationUseCase
@@ -199,12 +199,12 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
     }
 
     /**
-     * ViewModel с уже загруженной схемой (через LoadPattern).
+     * ViewModel с уже загруженной схемой (через SelectPattern).
      */
     protected fun loadedVm(): PatternEditorViewModel {
         coEvery { getPatternByIdService(any()) } returns Result.Success(pattern())
         val vm = createViewModel()
-        vm.onIntent(PatternEditorContract.Intent.LoadPattern(PatternId.create(1L)))
+        vm.onIntent(PatternEditorContract.Intent.SelectPattern(PatternId.create(1L)))
         return vm
     }
 }

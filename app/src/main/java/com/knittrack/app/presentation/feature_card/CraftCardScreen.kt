@@ -10,17 +10,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,11 +29,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.Category
+import com.knittrack.app.presentation.common.BackTopBar
 import com.knittrack.app.presentation.feature_card.CraftCardContract.Effect
 import com.knittrack.app.presentation.feature_card.CraftCardContract.Intent
 
 /** Карточка вещи: её заполняют до первого ряда и сразу видят, сколько набрать петель и связать рядов. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CraftCardScreen(viewModel: CraftCardViewModel = hiltViewModel(), onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -60,13 +54,9 @@ fun CraftCardScreen(viewModel: CraftCardViewModel = hiltViewModel(), onClose: ()
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            BackTopBar(
+                onBack = leave,
                 title = { Text(stringResource(R.string.card_title)) },
-                navigationIcon = {
-                    IconButton(onClick = leave) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                    }
-                },
                 actions = {
                     TextButton(
                         enabled = state.saved != null && !state.isSaving,

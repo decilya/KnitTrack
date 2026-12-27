@@ -1,242 +1,72 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
-import androidx.compose.material.icons.filled.Add
-import com.knittrack.app.presentation.common.EmptyStateAction
-import com.knittrack.app.presentation.common.EmptyStateView
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AdsClick
-import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.ColumnStart
+import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternContent
+import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.presentation.common.EmptyStateAction
+import com.knittrack.app.presentation.common.EmptyStateView
+import com.knittrack.app.presentation.common.LoadingView
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.Intent
 
-/**
- * Экран редактора схемы: вся схема на Canvas, sticky-добавление операции.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Редактор схемы: список схем, а у открытой — вся схема на холсте и её правка. */
 @Composable
 fun PatternEditorScreen(
     viewModel: PatternEditorViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var menuExpanded by remember { mutableStateOf(false) }
-    var showCreateDialog by remember { mutableStateOf(false) }
+    var isCreating by remember { mutableStateOf(false) }
     var pendingCell by remember { mutableStateOf<PendingCell?>(null) }
-    val pattern = state.data.pattern
-
-    // Источник — SettingsRepository.editTutorialShownFlow (DataStore),
-    // не SharedPreferences (§25 Урок 27, §11.3).
-    if (state.ui.showEditTutorial) {
-        AlertDialog(
-            onDismissRequest = { viewModel.onIntent(PatternEditorContract.Intent.DismissEditTutorial) },
-            title = { Text(stringResource(R.string.pattern_editor_tutorial_title)) },
-            text = { Text(stringResource(R.string.pattern_editor_tutorial_message)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.onIntent(PatternEditorContract.Intent.DismissEditTutorial) }) {
-                    Text(stringResource(R.string.pattern_editor_ok))
-                }
-            }
-        )
-    }
-
-    val svgLauncher = rememberExportLauncher("image/svg+xml") { viewModel.onIntent(Intent.ExportSvg(it)) }
-    val pdfLauncher = rememberExportLauncher("application/pdf") { viewModel.onIntent(Intent.ExportPdf(it)) }
     PatternEditorEffects(viewModel.effect)
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.pattern_editor_back)
-                        )
-                    }
-                },
-                title = {
-                    Box {
-                        Text(
-                            text = pattern?.name?.value
-                                ?: stringResource(R.string.pattern_editor_select_pattern),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { menuExpanded = true }
-                        )
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            state.data.availablePatterns.forEach { summary ->
-                                DropdownMenuItem(
-                                    text = { Text(summary.name.value) },
-                                    onClick = {
-                                        viewModel.onIntent(Intent.SelectPattern(summary.id))
-                                        menuExpanded = false
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.pattern_editor_create_title)) },
-                                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
-                                onClick = {
-                                    menuExpanded = false
-                                    showCreateDialog = true
-                                }
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    pattern?.let { OperationListAction(it.content, viewModel::onIntent) }
-                    HistoryActions(state.data, viewModel::onIntent)
-                    IconButton(onClick = { viewModel.onIntent(Intent.ToggleMode) }) {
-                        Icon(
-                            imageVector = if (state.selection.isStickyMode) {
-                                Icons.Default.TouchApp
-                            } else {
-                                Icons.Default.AdsClick
-                            },
-                            contentDescription = stringResource(
-                                if (state.selection.isStickyMode) {
-                                    R.string.pattern_editor_mode_sticky
-                                } else {
-                                    R.string.pattern_editor_mode_sheet
-                                }
-                            )
-                        )
-                    }
-                    EditorOverflowMenu(
-                        onExportSvg = { pattern?.let { p -> svgLauncher.launch("pattern_${p.id.value}.svg") } },
-                        onExportPdf = { pattern?.let { p -> pdfLauncher.launch("pattern_${p.id.value}.pdf") } },
-                        onIntent = viewModel::onIntent
-                    )
-                }
-            )
+            PatternEditorTopBar(state, viewModel::onIntent, onBack = onNavigateBack, onCreate = { isCreating = true })
         }
     ) { padding ->
-        when {
-            state.data.isLoading && pattern == null -> CircularProgressIndicator(Modifier.padding(padding))
-            state.data.errorRes != null && pattern == null -> EmptyStateView(
-                icon = Icons.Default.Warning,
-                title = stringResource(R.string.pattern_editor_load_error),
-                description = stringResource(R.string.pattern_editor_load_error_hint),
-                action = EmptyStateAction(stringResource(R.string.error_retry)) { viewModel.onIntent(Intent.Retry) },
-                modifier = Modifier.padding(padding).fillMaxSize()
-            )
-            pattern == null -> PatternCatalog(
-                patterns = state.data.availablePatterns,
-                onSelect = { viewModel.onIntent(Intent.SelectPattern(it)) },
-                onCreate = { showCreateDialog = true },
-                onDelete = { viewModel.onIntent(Intent.DeletePattern(it)) },
-                modifier = Modifier.padding(padding)
-            )
-            pattern.content.rows.isEmpty() -> Text(
-                text = stringResource(R.string.pattern_editor_no_rows),
-                modifier = Modifier.padding(padding)
-            )
-            else -> PatternEditorBody(
-                pattern = pattern,
-                state = state,
-                callbacks = PatternEditorCallbacks(
-                    onIntent = viewModel::onIntent,
-                    onCellTap = { rowId, column -> pendingCell = PendingCell(rowId, column) },
-                    onCellLongPress = { rowId, column ->
-                        val row = pattern.content.rows.find { it.id == rowId }
-                        val op = row?.operations?.find { it.columnStart == column }
-                        when {
-                            op != null -> viewModel.onIntent(Intent.EditOperation(op))
-                            row != null -> viewModel.onIntent(Intent.EditRow(row))
-                        }
-                    }
-                ),
-                modifier = Modifier.padding(padding)
-            )
-        }
+        PatternEditorContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onCreate = { isCreating = true },
+            onCellTap = { rowId, column -> pendingCell = PendingCell(rowId, column) },
+            modifier = Modifier.padding(padding)
+        )
     }
-    if (showCreateDialog) {
+
+    if (isCreating) {
         CreatePatternDialog(
-            onDismiss = { showCreateDialog = false },
+            onDismiss = { isCreating = false },
             onCreate = { params ->
-                viewModel.onIntent(PatternEditorContract.Intent.CreatePattern(params))
-                showCreateDialog = false
+                viewModel.onIntent(Intent.CreatePattern(params))
+                isCreating = false
             }
         )
     }
-    val opToEdit = state.ui.editingOperation
-    if (opToEdit != null && pattern != null) {
-        EditOperationDialog(
-            operation = opToEdit,
-            legend = pattern.content.legend,
-            onDismiss = { viewModel.onIntent(Intent.DismissEditor) },
-            onUpdate = { code, columnSpan, rowSpan, color ->
-                viewModel.onIntent(Intent.UpdateOperation(opToEdit, code, columnSpan, color, rowSpan))
-            },
-            onDelete = { viewModel.onIntent(Intent.DeleteOperationFromDialog(opToEdit)) }
-        )
-    }
-
-    val rowToEdit = state.ui.editingRow
-    if (rowToEdit != null) {
-        RowEditorSheet(
-            row = rowToEdit,
-            onDismiss = { viewModel.onIntent(Intent.DismissEditor) },
-            onMove = { newNum -> viewModel.onIntent(Intent.UpdateRowNumber(rowToEdit.id, newNum)) },
-            onDelete = { viewModel.onIntent(Intent.DeleteRow(rowToEdit.id)) }
-        )
-    }
-
-    // Управление легендой.
-    // Открывается по IconButton Palette в TopAppBar. Partial detent по умолчанию.
-    if (state.ui.isLegendEditorOpen && pattern != null) {
-        LegendEditorSheet(
-            pattern = pattern,
-            showAddButton = state.ui.showLegendAddButton,
-            callbacks = LegendEditorCallbacks(
-                onAddSymbol = { code, name, glyph, span ->
-                    viewModel.onIntent(Intent.AddSymbol(code, name, glyph, span))
-                },
-                onDeleteSymbol = { code ->
-                    viewModel.onIntent(Intent.DeleteSymbol(code))
-                },
-                onDismiss = { viewModel.onIntent(Intent.CloseLegendEditor) }
-            )
-        )
-    }
-
+    if (state.ui.showEditTutorial) EditTutorialDialog { viewModel.onIntent(Intent.DismissEditTutorial) }
+    state.data.pattern?.let { pattern -> EditingWindows(pattern, state.ui, viewModel::onIntent) }
     val cell = pendingCell
-    val legend = pattern?.content?.legend
+    val legend = state.data.pattern?.content?.legend
     if (cell != null && legend != null) {
         SymbolPickerBottomSheet(
-            cell = cell,
             legend = legend,
             onSymbolSelected = { code ->
                 viewModel.onIntent(Intent.SelectSymbol(code))
@@ -248,4 +78,98 @@ fun PatternEditorScreen(
     }
 }
 
+/** Загрузка, ошибка, список схем или открытая схема. */
+@Composable
+private fun PatternEditorContent(
+    state: PatternEditorContract.State,
+    onIntent: (Intent) -> Unit,
+    onCreate: () -> Unit,
+    onCellTap: (PatternRowId, ColumnStart) -> Unit,
+    modifier: Modifier
+) {
+    val pattern = state.data.pattern
+    when {
+        state.data.isLoading && pattern == null -> LoadingView(modifier)
+        state.data.errorRes != null && pattern == null -> EmptyStateView(
+            icon = Icons.Default.Warning,
+            title = stringResource(R.string.pattern_editor_load_error),
+            description = stringResource(R.string.pattern_editor_load_error_hint),
+            action = EmptyStateAction(stringResource(R.string.error_retry)) { onIntent(Intent.Retry) },
+            modifier = modifier.fillMaxSize()
+        )
+        pattern == null -> PatternCatalog(
+            patterns = state.data.availablePatterns,
+            onSelect = { onIntent(Intent.SelectPattern(it)) },
+            onCreate = onCreate,
+            onDelete = { onIntent(Intent.DeletePattern(it)) },
+            modifier = modifier
+        )
+        pattern.content.rows.isEmpty() -> Text(stringResource(R.string.pattern_editor_no_rows), modifier)
+        else -> PatternEditorBody(
+            pattern = pattern,
+            state = state,
+            callbacks = PatternEditorCallbacks(
+                onIntent = onIntent,
+                onCellTap = onCellTap,
+                onCellLongPress = { rowId, column -> pattern.content.editingOf(rowId, column)?.let(onIntent) }
+            ),
+            modifier = modifier
+        )
+    }
+}
 
+/** Что править в ячейке: операцию, а в пустой — её ряд. */
+private fun PatternContent.editingOf(rowId: PatternRowId, column: ColumnStart): Intent? {
+    val row = findRowById(rowId)
+    val operation = row?.operations?.find { it.columnStart == column }
+    return operation?.let { Intent.EditOperation(it) } ?: row?.let { Intent.EditRow(it) }
+}
+
+/** Окна правки операции, ряда и легенды. */
+@Composable
+private fun EditingWindows(pattern: Pattern, ui: PatternEditorContract.UiState, onIntent: (Intent) -> Unit) {
+    val dismiss = { onIntent(Intent.DismissEditor) }
+    ui.editingOperation?.let { operation ->
+        EditOperationDialog(
+            operation = operation,
+            legend = pattern.content.legend,
+            onDismiss = dismiss,
+            onUpdate = { code, columnSpan, rowSpan, color ->
+                onIntent(Intent.UpdateOperation(operation, code, columnSpan, color, rowSpan))
+            },
+            onDelete = { onIntent(Intent.DeleteOperationFromDialog(operation)) }
+        )
+    }
+    ui.editingRow?.let { row ->
+        RowEditorSheet(
+            row = row,
+            onDismiss = dismiss,
+            onMove = { number -> onIntent(Intent.UpdateRowNumber(row.id, number)) },
+            onDelete = { onIntent(Intent.DeleteRow(row.id)) }
+        )
+    }
+    if (ui.isLegendEditorOpen) {
+        LegendEditorSheet(
+            pattern = pattern,
+            showAddButton = ui.showLegendAddButton,
+            callbacks = LegendEditorCallbacks(
+                onAddSymbol = { code, name, glyph, span -> onIntent(Intent.AddSymbol(code, name, glyph, span)) },
+                onDeleteSymbol = { code -> onIntent(Intent.DeleteSymbol(code)) },
+                onDismiss = { onIntent(Intent.CloseLegendEditor) }
+            )
+        )
+    }
+}
+
+/** Подсказка, как править схему; показывается один раз и из меню. */
+@Composable
+private fun EditTutorialDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pattern_editor_tutorial_title)) },
+        text = { Text(stringResource(R.string.pattern_editor_tutorial_message)) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.pattern_editor_ok)) }
+        }
+    )
+}

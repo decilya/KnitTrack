@@ -1,9 +1,5 @@
 package com.knittrack.app.presentation.feature_projects
 
-import com.knittrack.app.domain.model.PatternSummary
-import com.knittrack.app.domain.entity.ProjectId
-import com.knittrack.app.domain.entity.PatternName
-import com.knittrack.app.domain.entity.PatternId
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.longClick
@@ -12,6 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.PatternId
+import com.knittrack.app.domain.entity.PatternName
+import com.knittrack.app.domain.entity.ProjectId
+import com.knittrack.app.domain.entity.ProjectName
+import com.knittrack.app.domain.model.PatternSummary
 import com.knittrack.app.presentation.ComposeUiTestBase
 import io.mockk.every
 import io.mockk.mockk
@@ -29,8 +30,7 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
 
     private val project = ProjectsContract.ProjectUiModel(
         id = 7L,
-        name = "Свитер",
-        isUntitled = false,
+        name = ProjectName.create("Свитер"),
         categoryRes = R.string.category_knitting,
         patternId = 3L
     )

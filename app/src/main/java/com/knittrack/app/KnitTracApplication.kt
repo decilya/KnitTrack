@@ -7,13 +7,13 @@ import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.core.logging.FileLoggingTree
 import com.knittrack.app.platform.notification.TimerNotifier
 import dagger.hilt.android.HiltAndroidApp
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.io.File
-import javax.inject.Inject
 
 /**
  * Точка входа приложения.
@@ -66,15 +66,7 @@ class KnitTracApplication : Application() {
 
         applicationScope.launch { timerNotifier.follow() }
 
-        applicationScope.launch {
-            try {
-                localeService.ensureLanguageInitialized()
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to initialize locale, using system default")
-            }
-        }
+        applicationScope.launch { localeService.ensureLanguageInitialized() }
     }
 }
 
@@ -94,7 +86,7 @@ private class CrashlyticsTree : Timber.Tree() {
             } catch (e: Exception) {
                 // Firebase не инициализирован (нет google-services.json или это unit-тест).
                 // Не используем Timber, чтобы избежать рекурсии.
-                android.util.Log.w("CrashlyticsTree", "Firebase not initialized", e)
+                Log.w("CrashlyticsTree", "Firebase not initialized", e)
             }
         }
     }

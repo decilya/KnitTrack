@@ -20,7 +20,6 @@
     <string name="category_beading">Beading</string>
     <string name="category_macrame">Macrame</string>
     <string name="category_other">Other</string>
-    <string name="category">Category</string>
 
     <!-- Projects -->
     <string name="add_project">Add project</string>
@@ -29,7 +28,6 @@
     <string name="no_projects_yet">No projects yet. Create your first one!</string>
     <string name="no_projects_available">No projects available</string>
     <string name="select_project">Select a project</string>
-    <string name="row_count">Row count</string>
     <string name="project_rows_count">%1$d rows</string>
     <string name="project_rows_progress">%1$d / %2$d rows</string>
 
@@ -38,14 +36,11 @@
     <string name="timer_paused">Timer paused</string>
     <string name="timer_channel_name">KnitTrack timer</string>
     <string name="timer_channel_description">Notifications about timer operation</string>
-    <string name="timer_save_error">Failed to save session</string>
     <string name="decrease_row_content_description">Take one row back</string>
     <string name="pattern_row_label_format">Chart row %1$d of %2$d · %3$s</string>
     <string name="pattern_editor_load_error">Failed to load the pattern</string>
     <string name="pattern_editor_add_error">Failed to add the operation</string>
-    <string name="pattern_editor_title">Pattern editor</string>
     <string name="pattern_editor_open">Open pattern editor</string>
-    <string name="pattern_editor_back">Back</string>
     <string name="pattern_editor_select_pattern">Select a pattern</string>
     <string name="pattern_editor_mode_sticky">Symbol then cell</string>
     <string name="pattern_editor_mode_sheet">Cell then symbol</string>
@@ -59,7 +54,6 @@
     <string name="pattern_editor_cancel">Cancel</string>
     <string name="pattern_editor_create_error">Could not create the pattern</string>
     <string name="pattern_editor_undo">Undo</string>
-    <string name="pattern_editor_undo_error">Failed to undo operation</string>
     <string name="pattern_editor_no_symbols">No symbols in legend</string>
     <string name="add_mode_project">Project</string>
     <string name="add_mode_pattern">Patterns</string>
@@ -117,8 +111,6 @@
     <string name="pattern_editor_row_editor_delete">Delete row</string>
     <string name="pattern_editor_row_editor_delete_confirm">Delete row? Progress on this row will be reset.</string>
     <string name="pattern_editor_operation_not_found">Operation not found</string>
-    <string name="pattern_editor_update_error">Failed to update</string>
-    <string name="pattern_editor_delete_error">Failed to delete</string>
     <string name="pattern_editor_tutorial_title">Quick tip</string>
     <string name="pattern_editor_tutorial_message">Long-press a cell to edit an operation, or a row chip to edit the row.</string>
     <string name="pattern_editor_tutorial_open">Repeat tutorial</string>
@@ -132,11 +124,8 @@
     <string name="pattern_editor_legend_glyph">Glyph</string>
     <string name="pattern_editor_legend_span">Width (columns)</string>
     <string name="pattern_editor_legend_delete">Delete symbol</string>
-    <string name="pattern_editor_add_symbol_error">Failed to add symbol</string>
-    <string name="pattern_editor_delete_symbol_error">Failed to delete symbol</string>
     <string name="settings_pattern_editor">Pattern Editor</string>
     <string name="settings_legend_add_button">Always show Add button in legend</string>
-    <string name="error_save_stitch">Failed to save stitch counter</string>
     <string name="stitch_counter_label">Stitches per row: %1$d</string>
 
     <string name="error_invalid_backup">Invalid backup data</string>
@@ -367,4 +356,16 @@
     <string name="forecast_done">Goal reached</string>
     <string name="forecast_no_target">Set a row goal in the project to see how much is left.</string>
     <string name="forecast_no_pace">Your pace appears after %1$d sessions with both time and rows.</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_turquoise">Turquoise</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_brown">Brown</string>
+    <string name="color_black">Black</string>
+    <string name="color_grey">Grey</string>
+    <string name="color_white">White</string>
 </resources>

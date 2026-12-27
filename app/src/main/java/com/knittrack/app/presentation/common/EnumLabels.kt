@@ -7,6 +7,7 @@ import com.knittrack.app.R
 import com.knittrack.app.core.localization.systemSymbolNameRes
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.domain.entity.PatternDirection
+import com.knittrack.app.domain.entity.ProjectName
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.Technique
 
@@ -28,6 +29,11 @@ internal val PatternDirection.labelRes: Int
         PatternDirection.RTL -> R.string.direction_rtl
         PatternDirection.ALTERNATING -> R.string.direction_alternating
     }
+
+/** Название проекта; безымянный подписан на языке приложения. */
+@Composable
+internal fun projectTitle(name: ProjectName): String =
+    if (name == ProjectName.DEFAULT) stringResource(R.string.project_untitled) else name.value
 
 /** Название символа: системного — на языке приложения, своего — как назвал пользователь. */
 @Composable

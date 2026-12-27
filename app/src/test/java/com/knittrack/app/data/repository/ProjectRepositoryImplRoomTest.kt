@@ -195,7 +195,6 @@ class ProjectRepositoryImplRoomTest {
 
             collector.cancel()
             received.close()
-            Unit
         } finally {
             db.close()
         }

@@ -1,16 +1,17 @@
 package com.knittrack.app.presentation.navigation
 
-import com.knittrack.app.presentation.feature_card.CraftCardScreen
-import com.knittrack.app.presentation.feature_projects.ProjectsDestination
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.knittrack.app.presentation.feature_add_project.AddProjectScreen
+import com.knittrack.app.presentation.feature_card.CraftCardScreen
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorScreen
+import com.knittrack.app.presentation.feature_projects.ProjectsDestination
 import com.knittrack.app.presentation.feature_projects.ProjectsListScreen
 import com.knittrack.app.presentation.feature_settings.SettingsScreen
 import com.knittrack.app.presentation.feature_stats.StatsScreen
@@ -20,76 +21,34 @@ import com.knittrack.app.presentation.feature_timer.TimerScreen
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
-    
-    NavHost(
-        navController = navController,
-        startDestination = Screen.ProjectsList.route
-    ) {
+    val goBack: () -> Unit = { navController.popBackStack() }
+
+    NavHost(navController = navController, startDestination = Screen.ProjectsList.route) {
         composable(Screen.ProjectsList.route) {
             ProjectsListScreen(onNavigate = { navController.navigate(it.route()) })
         }
-
-        composable(
-            route = "${Screen.EditProject.route}/{projectId}",
-            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
-        ) {
-            ProjectForm(navController)
-        }
-
-        composable(Screen.AddProject.route) {
-            ProjectForm(navController)
-        }
-        
-        composable(
-            route = "${Screen.CraftCard.route}/{projectId}",
-            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
-        ) {
-            CraftCardScreen(onClose = { navController.popBackStack() })
-        }
-
-        composable(
-            route = "${Screen.Timer.route}/{projectId}",
-            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
-        ) {
+        composable(Screen.AddProject.route) { ProjectForm(navController) }
+        recordScreen(Screen.EditProject) { ProjectForm(navController) }
+        recordScreen(Screen.CraftCard) { CraftCardScreen(onClose = goBack) }
+        recordScreen(Screen.Timer) {
             TimerScreen(
-                onNavigateToProjects = { navController.popBackStack() },
-                onNavigateToPatternEditor = { patternId ->
-                    navController.navigate("${Screen.PatternEditor.route}/$patternId")
-                },
-                onNavigateToCard = { projectId -> navController.navigate("${Screen.CraftCard.route}/$projectId") }
+                onNavigateToProjects = goBack,
+                onNavigateToPatternEditor = { navController.navigate(Screen.PatternEditor.of(it)) },
+                onNavigateToCard = { navController.navigate(Screen.CraftCard.of(it)) }
             )
         }
-
-        composable(
-            route = "${Screen.Stats.route}/{projectId}",
-            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
-        ) {
-            StatsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(Screen.Settings.route) {
-            SettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(Screen.PatternEditorNew.route) {
-            PatternEditorScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(
-            route = "${Screen.PatternEditor.route}/{patternId}",
-            arguments = listOf(navArgument("patternId") { type = NavType.LongType })
-        ) {
-            PatternEditorScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
+        recordScreen(Screen.Stats) { StatsScreen(onNavigateBack = goBack) }
+        composable(Screen.Settings.route) { SettingsScreen(onNavigateBack = goBack) }
+        composable(Screen.PatternEditorNew.route) { PatternEditorScreen(onNavigateBack = goBack) }
+        recordScreen(Screen.PatternEditor) { PatternEditorScreen(onNavigateBack = goBack) }
     }
+}
+
+private fun NavGraphBuilder.recordScreen(screen: Screen.OfRecord, content: @Composable () -> Unit) {
+    composable(
+        route = screen.route,
+        arguments = listOf(navArgument(screen.argument) { type = NavType.LongType })
+    ) { content() }
 }
 
 /** Форма проекта. Новый проект ведёт к счётчику; карточка открывается поверх, чтобы закрыть её и сразу считать. */
@@ -98,8 +57,8 @@ private fun ProjectForm(navController: NavController) {
     AddProjectScreen(
         onNavigateBack = { navController.popBackStack() },
         onProjectCreated = { projectId, fillCard ->
-            navController.navigate("${Screen.Timer.route}/$projectId") { popUpTo(Screen.ProjectsList.route) }
-            if (fillCard) navController.navigate("${Screen.CraftCard.route}/$projectId")
+            navController.navigate(Screen.Timer.of(projectId)) { popUpTo(Screen.ProjectsList.route) }
+            if (fillCard) navController.navigate(Screen.CraftCard.of(projectId))
         }
     )
 }
@@ -108,9 +67,9 @@ private fun ProjectsDestination.route(): String = when (this) {
     ProjectsDestination.NewProject -> Screen.AddProject.route
     ProjectsDestination.Patterns -> Screen.PatternEditorNew.route
     ProjectsDestination.Settings -> Screen.Settings.route
-    is ProjectsDestination.Counter -> "${Screen.Timer.route}/$projectId"
-    is ProjectsDestination.Stats -> "${Screen.Stats.route}/$projectId"
-    is ProjectsDestination.Card -> "${Screen.CraftCard.route}/$projectId"
-    is ProjectsDestination.EditProject -> "${Screen.EditProject.route}/$projectId"
-    is ProjectsDestination.PatternEditor -> "${Screen.PatternEditor.route}/$patternId"
+    is ProjectsDestination.Counter -> Screen.Timer.of(projectId)
+    is ProjectsDestination.Stats -> Screen.Stats.of(projectId)
+    is ProjectsDestination.Card -> Screen.CraftCard.of(projectId)
+    is ProjectsDestination.EditProject -> Screen.EditProject.of(projectId)
+    is ProjectsDestination.PatternEditor -> Screen.PatternEditor.of(patternId)
 }
