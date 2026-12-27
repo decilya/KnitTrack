@@ -16,7 +16,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,9 +26,7 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Тесты персистентности [TimerSnapshot] в [SettingsRepositoryImpl].
- *
- * DataStore Preferences работает на JVM — Robolectric не нужен.
+ * Снимок таймера на настоящем DataStore: что записано, то и поднимется после смерти процесса.
  *
  * **Ключевой момент:** DataStore создаётся в [TestScope.backgroundScope],
  * а не в `coroutineContext` теста. Если передать `coroutineContext`,
@@ -45,7 +42,7 @@ import java.util.UUID
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
-class SettingsRepositoryImplTest {
+class TimerSnapshotRepositoryImplTest {
 
     @get:Rule
     val tmpDir = TemporaryFolder()
@@ -58,14 +55,14 @@ class SettingsRepositoryImplTest {
      * Один вызов — один тест, один временный файл.
      */
     private suspend fun TestScope.withRepository(
-        block: suspend (SettingsRepositoryImpl, DataStore<Preferences>) -> Unit
+        block: suspend (TimerSnapshotRepositoryImpl, DataStore<Preferences>) -> Unit
     ) {
         val file = File(tmpDir.root, "test_${UUID.randomUUID()}.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(
             scope = backgroundScope,
             produceFile = { file }
         )
-        block(SettingsRepositoryImpl(dataStore), dataStore)
+        block(TimerSnapshotRepositoryImpl(dataStore), dataStore)
         // Ждём, пока DataStore применит все накопленные edit (flush).
         dataStore.data.first()
     }
@@ -78,48 +75,38 @@ class SettingsRepositoryImplTest {
         measuredAt = ClockReading(monotonic = 500L, wallClock = 1_700L, bootCount = 3)
     )
 
-    /** Пустой DataStore — flow эмитит null. */
+    /** Поднимается ровно тот снимок, который сохранили. */
     @Test
-    fun timerSnapshotFlow_isNullWhenNoData() = runTest {
+    fun savedSnapshotIsFound() = runTest {
         withRepository { repository, _ ->
-            assertNull(repository.timerSnapshotFlow.first())
+            assertNull(repository.find())
+
+            assertEquals(Result.Success(Unit), repository.save(snapshot()))
+
+            assertEquals(snapshot(), repository.find())
         }
     }
 
-    /** save → flow эмитит сохранённый снимок. */
+    /** После сброса снимка нет. */
     @Test
-    fun saveTimerSnapshot_emitsSnapshotOnFlow() = runTest {
-        withRepository { repository, dataStore ->
-            val s = snapshot()
-            val result = repository.saveTimerSnapshot(s)
-            assertTrue(result is Result.Success)
-            dataStore.data.first() // flush save перед чтением flow
-            assertEquals(s, repository.timerSnapshotFlow.first())
+    fun clearedSnapshotIsGone() = runTest {
+        withRepository { repository, _ ->
+            repository.save(snapshot())
+
+            assertEquals(Result.Success(Unit), repository.clear())
+
+            assertNull(repository.find())
         }
     }
 
-    /** clear → flow снова null. */
+    /** Неизвестное состояние в записи — снимка нет, а не сбой при запуске. */
     @Test
-    fun clearTimerSnapshot_flowBecomesNull() = runTest {
+    fun corruptedSnapshotIsIgnored() = runTest {
         withRepository { repository, dataStore ->
-            repository.saveTimerSnapshot(snapshot())
-            dataStore.data.first() // flush save
-            assertTrue(repository.timerSnapshotFlow.first() != null)
-            val result = repository.clearTimerSnapshot()
-            assertTrue(result is Result.Success)
-            dataStore.data.first() // flush clear
-            assertNull(repository.timerSnapshotFlow.first())
-        }
-    }
-
-    /** Повреждённый state (неизвестное имя) — flow null, не крэш. */
-    @Test
-    fun timerSnapshotFlow_isNullWhenStateCorrupted() = runTest {
-        withRepository { repository, dataStore ->
+            repository.save(snapshot())
             dataStore.edit { it[SettingsKeys.TIMER_STATE] = "BROKEN" }
-            dataStore.edit { it[SettingsKeys.TIMER_SESSION_START_TIME] = 1_000L }
-            dataStore.data.first() // flush оба edit перед чтением flow
-            assertNull(repository.timerSnapshotFlow.first())
+
+            assertNull(repository.find())
         }
     }
 }

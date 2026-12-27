@@ -91,15 +91,11 @@ A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Cl
 
 ## Testing
 
-549 unit tests (JUnit 4, MockK, Robolectric), including Room migrations, DAOs and Compose screens.
+507 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
 
     .\gradlew.bat clean test
 
 XML report: `app/build/test-results/testDebugUnitTest/`.
-
-One instrumentation test (the 2 to 3 migration) lives in `app/src/androidTest` and requires a running emulator:
-
-    .\gradlew.bat connectedDebugAndroidTest
 
 ## Lint
 

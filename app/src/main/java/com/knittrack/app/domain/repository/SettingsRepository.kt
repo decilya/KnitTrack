@@ -2,7 +2,6 @@ package com.knittrack.app.domain.repository
 
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ThemeMode
-import com.knittrack.app.domain.model.TimerSnapshot
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -55,30 +54,4 @@ interface SettingsRepository {
 
     /** Запоминает, что оценку попросили: второй раз не спрашиваем. */
     suspend fun markReviewRequested(): Result<Unit>
-
-    /**
-     * Реактивный поток снимка таймера для восстановления после смерти
-     * процесса.
-     *
-     * `null` — снапшота нет (таймер никогда не запускался, был сброшен,
-     * или данные повреждены/неполны). Восстановление в `TimerServiceImpl`
-     * при null переходит в [com.knittrack.app.domain.service.TimerState.IDLE].
-     */
-    val timerSnapshotFlow: Flow<TimerSnapshot?>
-
-    /**
-     * Сохраняет снимок таймера (атомарно, все поля).
-     *
-     * Вызывается `TimerServiceImpl` при старте, паузе и раз в минуту на ходу.
-     * Не блокирует: `TimerServiceImpl` — Singleton, save в его scope.
-     */
-    suspend fun saveTimerSnapshot(snapshot: TimerSnapshot): Result<Unit>
-
-    /**
-     * Очищает снимок таймера (все его ключи).
-     *
-     * Вызывается `TimerServiceImpl.reset()` — чтобы после явного
-     * сброса не осталось мусора.
-     */
-    suspend fun clearTimerSnapshot(): Result<Unit>
 }

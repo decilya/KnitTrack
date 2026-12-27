@@ -87,15 +87,11 @@ adb не в PATH. Эмулятор запускать через Android Studio,
 
 ## Тесты
 
-549 unit-тестов (JUnit 4, MockK, Robolectric), включая миграции Room, DAO и экраны Compose.
+507 unit-тестов (JUnit 4, MockK, Robolectric), включая DAO, проверки базы и экраны Compose.
 
     .\gradlew.bat clean test
 
 XML-отчёт: app/build/test-results/testDebugUnitTest/.
-
-Один инструментальный тест (миграция 2→3) — в app/src/androidTest, требует запущенного эмулятора:
-
-    .\gradlew.bat connectedDebugAndroidTest
 
 ## Линтер
 

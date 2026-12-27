@@ -1,7 +1,7 @@
 package com.knittrack.app.platform.timer
 
 import com.knittrack.app.core.common.AppError
-import com.knittrack.app.core.common.FakeSettingsRepository
+import com.knittrack.app.core.common.FakeTimerSnapshotRepository
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.domain.model.ClockReading
 import com.knittrack.app.domain.model.TimerSnapshot
@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -58,15 +59,15 @@ class TimerServiceImplTest {
 
     private lateinit var timerManager: TimerServiceImpl
     private lateinit var fakeTime: FakeTimeProvider
-    private lateinit var fakeRepo: FakeSettingsRepository
+    private lateinit var snapshots: FakeTimerSnapshotRepository
     private val testDispatcher = StandardTestDispatcher()
 
     /** Готовит сервис таймера и фальшивое время. */
     @Before
     fun setUp() {
         fakeTime = FakeTimeProvider(wallClock = INITIAL_WALL_MILLIS)
-        fakeRepo = FakeSettingsRepository()
-        timerManager = TimerServiceImpl(testDispatcher, fakeTime, fakeRepo)
+        snapshots = FakeTimerSnapshotRepository()
+        timerManager = TimerServiceImpl(testDispatcher, fakeTime, snapshots)
     }
 
     /**
@@ -322,8 +323,8 @@ class TimerServiceImplTest {
     /** Новый экземпляр сервиса поверх сохранённого [saved] — так выглядит запуск после смерти процесса. */
     private fun restoreTest(saved: TimerSnapshot, check: suspend TestScope.(TimerServiceImpl) -> Unit) =
         runTimerTest {
-            fakeRepo.setSnapshot(saved)
-            val restored = TimerServiceImpl(testDispatcher, fakeTime, fakeRepo)
+            snapshots.snapshot = saved
+            val restored = TimerServiceImpl(testDispatcher, fakeTime, snapshots)
             try {
                 advanceTimeBy(1L)
                 check(restored)
@@ -358,7 +359,7 @@ class TimerServiceImplTest {
             assertEquals(TimerState.PAUSED, restored.state.value)
             assertEquals(65L, restored.elapsedTime.value)
             assertEquals(INITIAL_WALL_MILLIS, restored.sessionStartTime)
-            assertEquals(TimerState.PAUSED, fakeRepo.snapshot?.state)
+            assertEquals(TimerState.PAUSED, snapshots.snapshot?.state)
         }
     }
 
@@ -370,24 +371,24 @@ class TimerServiceImplTest {
         fakeTime.monotonic += 60_000L
 
         advanceTimeBy(59_000L)
-        assertEquals(0L, fakeRepo.snapshot?.elapsedMillis)
+        assertEquals(0L, snapshots.snapshot?.elapsedMillis)
         advanceTimeBy(1_000L)
-        assertEquals(60_000L, fakeRepo.snapshot?.elapsedMillis)
+        assertEquals(60_000L, snapshots.snapshot?.elapsedMillis)
     }
 
-    /** start() сохраняет snapshot в SettingsRepository (async). */
+    /** Начатая сессия сразу сохранена: процесс могут убить в любой момент. */
     @Test
     fun startSavesSnapshot() = runTimerTest {
         timerManager.start()
         advanceTimeBy(1L)
-        val s = fakeRepo.snapshot
+        val s = snapshots.snapshot
         assertEquals(TimerState.RUNNING, s?.state)
         assertEquals(INITIAL_WALL_MILLIS, s?.sessionStartTime)
     }
 
     /**
      * Сбой сохранения снимка не глотается молча: [Result.Error] из
-     * `saveTimerSnapshot` логируется через `Timber.e`. Состояние таймера
+     * `save` логируется через `Timber.e`. Состояние таймера
      * при этом не меняется.
      */
     @Test
@@ -401,7 +402,7 @@ class TimerServiceImplTest {
         Timber.plant(tree)
         try {
             val failure = RuntimeException("disk full")
-            fakeRepo.saveFailure = AppError.IoError(failure)
+            snapshots.saveFailure = AppError.IoError(failure)
 
             timerManager.start()
             advanceTimeBy(1L)
@@ -413,16 +414,14 @@ class TimerServiceImplTest {
         }
     }
 
-    /** reset() очищает snapshot (async). */
+    /** После сброса сохранённой сессии нет: она не вернётся при следующем запуске. */
     @Test
     fun resetClearsSnapshot() = runTimerTest {
         timerManager.start()
         advanceTimeBy(1L)
-        fakeRepo.setSnapshot(
-            running(elapsedMillis = 0L)
-        )
+        assertNotNull(snapshots.snapshot)
         timerManager.reset()
         advanceTimeBy(1L)
-        assertNull(fakeRepo.snapshot)
+        assertNull(snapshots.snapshot)
     }
 }

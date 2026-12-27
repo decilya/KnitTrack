@@ -4,7 +4,7 @@ import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.model.ClockReading
 import com.knittrack.app.domain.model.TimerSnapshot
-import com.knittrack.app.domain.repository.SettingsRepository
+import com.knittrack.app.domain.repository.TimerSnapshotRepository
 import com.knittrack.app.domain.service.TimerService
 import com.knittrack.app.domain.service.TimerState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,7 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -27,14 +26,14 @@ import javax.inject.Inject
  * Таймер, который переживает смерть процесса и перезагрузку телефона.
  *
  * Идущая сессия целиком лежит в [session]; как считать её время, знает [TimerSnapshot].
- * Здесь остаются тики раз в секунду и запись в [SettingsRepository]: при старте, паузе,
+ * Здесь остаются тики раз в секунду и запись в [TimerSnapshotRepository]: при старте, паузе,
  * сбросе и раз в минуту на ходу. Минутная запись нужна на случай, когда телефон
  * выключился, а часы потом перевели назад: теряется не больше минуты.
  */
 class TimerServiceImpl @Inject constructor(
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
     private val timeProvider: TimeProvider,
-    private val settingsRepository: SettingsRepository
+    private val snapshotRepository: TimerSnapshotRepository
 ) : TimerService {
 
     private val _elapsedTime = MutableStateFlow(0L)
@@ -120,7 +119,7 @@ class TimerServiceImpl @Inject constructor(
     /** Поднимает сохранённую сессию, если за это время не начали новую. */
     private suspend fun restore() {
         try {
-            val saved = settingsRepository.timerSnapshotFlow.first() ?: return
+            val saved = snapshotRepository.find() ?: return
             if (session != null) return
             val now = readClock()
             val restored = saved.restored(now)
@@ -136,9 +135,9 @@ class TimerServiceImpl @Inject constructor(
     private suspend fun persist() = persistLock.withLock {
         val current = session
         val result = if (current == null) {
-            settingsRepository.clearTimerSnapshot()
+            snapshotRepository.clear()
         } else {
-            settingsRepository.saveTimerSnapshot(current.measured(readClock()))
+            snapshotRepository.save(current.measured(readClock()))
         }
         result.onError { Timber.e(it.cause, "Не удалось сохранить таймер: %s", it.code) }
     }
