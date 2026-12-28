@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
-import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternOperation
@@ -33,19 +32,8 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * ViewModel экрана Pattern Editor.
- *
- * UseCase разбиты на 4 группы по причине изменения:
- * - [PatternEditorPatternUseCases] — жизненный цикл Pattern (read + create).
- * - [PatternEditorOperationUseCases] — операции в рядах (add/update/delete).
- * - [PatternEditorRowUseCases] — ряды (add, update rowNumber, delete).
- * - [PatternEditorSymbolUseCases] — легенда (add/delete CUSTOM).
- *
- * [PatternEditorPlatformDeps] — платформенные зависимости
- * (DataStore + SavedStateHandle).
- *
- * 5 параметров (< порога Detekt LongParameterList = 6) — @Suppress("LongParameterList")
- * не нужен. Domain не меняется.
+ * Редактор схемы: собирает State, выполняет правки по одной и ведёт историю отмены
+ * ([EditHistoryCommands]). Выделение переживает выгрузку приложения ([SelectionMemory]).
  */
 @HiltViewModel
 class PatternEditorViewModel @Inject constructor(
@@ -56,18 +44,9 @@ class PatternEditorViewModel @Inject constructor(
     private val platformDeps: PatternEditorPlatformDeps
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(
-        PatternEditorContract.State(
-            selection = PatternEditorContract.SelectionState(
-                selectedRowId = platformDeps.savedStateHandle.get<Long>(KEY_SELECTED_ROW_ID)
-                    ?.let { PatternRowId.createOrNull(it) },
-                selectedColumn = platformDeps.savedStateHandle.get<Int>(KEY_SELECTED_COLUMN)
-                    ?.let { ColumnStart.createOrNull(it) },
-                selectedSymbolCode = platformDeps.savedStateHandle.get<String>(KEY_SELECTED_SYMBOL),
-                isStickyMode = platformDeps.savedStateHandle.get<Boolean>(KEY_IS_STICKY_MODE) ?: true
-            )
-        )
-    )
+    private val selectionMemory = SelectionMemory(platformDeps.savedStateHandle)
+
+    private val _state = MutableStateFlow(PatternEditorContract.State(selection = selectionMemory.restore()))
     val state: StateFlow<PatternEditorContract.State> = _state.asStateFlow()
 
     private val _effect = Channel<PatternEditorContract.Effect>(Channel.BUFFERED)
@@ -84,7 +63,7 @@ class PatternEditorViewModel @Inject constructor(
 
     init {
         observePatternSummaries()
-        observeLegendAddButtonSetting()
+        observeSettings()
         platformDeps.savedStateHandle.get<Long>(PATTERN_ID_ARG)?.let { raw ->
             PatternId.createOrNull(raw)?.let { loadPattern(it) }
         }
@@ -96,10 +75,7 @@ class PatternEditorViewModel @Inject constructor(
     fun onIntent(intent: PatternEditorContract.Intent) {
         when (intent) {
             is PatternEditorContract.Intent.SelectPattern -> selectPattern(intent.patternId)
-            is PatternEditorContract.Intent.SelectRow -> selectRow(intent.rowId)
-            is PatternEditorContract.Intent.SelectColumn -> selectColumn(intent.columnStart)
-            is PatternEditorContract.Intent.SelectSymbol -> selectSymbol(intent.symbolCode)
-            is PatternEditorContract.Intent.ToggleMode -> toggleMode()
+            is PatternEditorContract.Intent.Selecting -> select(intent)
             is PatternEditorContract.Intent.AddOperation -> addOperation(intent)
             is PatternEditorContract.Intent.CreatePattern -> createPattern(intent.params)
             is PatternEditorContract.Intent.DeletePattern -> deletePattern(intent.patternId)
@@ -107,8 +83,12 @@ class PatternEditorViewModel @Inject constructor(
             is PatternEditorContract.Intent.ShowEditTutorial -> showEditTutorialManually()
             is PatternEditorContract.Intent.DismissEditTutorial -> dismissEditTutorial()
             is PatternEditorContract.Intent.Retry -> retry()
-            is PatternEditorContract.Intent.ExportSvg -> exportSvg(intent.open)
-            is PatternEditorContract.Intent.ExportPdf -> exportPdf(intent.open)
+            is PatternEditorContract.Intent.ExportSvg -> export(intent.open) { pattern, stream ->
+                patternUseCases.exportSvg(ExportPatternSvgParams(pattern, stream))
+            }
+            is PatternEditorContract.Intent.ExportPdf -> export(intent.open) { pattern, stream ->
+                patternUseCases.exportPdf(ExportPatternPdfParams(pattern, stream))
+            }
             is PatternEditorContract.Intent.Dialog -> _state.update { it.copy(ui = it.ui.after(intent)) }
             is PatternEditorContract.Intent.AddSymbol -> addSymbol(intent)
             is PatternEditorContract.Intent.DeleteSymbol -> deleteSymbol(intent.code)
@@ -118,14 +98,6 @@ class PatternEditorViewModel @Inject constructor(
             is PatternEditorContract.Intent.AddRow -> addRow()
             is PatternEditorContract.Intent.DeleteRow -> deleteRow(intent.rowId)
         }
-    }
-
-    private fun PatternEditorContract.UiState.after(intent: PatternEditorContract.Intent.Dialog) = when (intent) {
-        is PatternEditorContract.Intent.OpenLegendEditor -> copy(isLegendEditorOpen = true)
-        is PatternEditorContract.Intent.CloseLegendEditor -> copy(isLegendEditorOpen = false)
-        is PatternEditorContract.Intent.EditOperation -> copy(editingOperation = intent.operation)
-        is PatternEditorContract.Intent.EditRow -> copy(editingRow = intent.row)
-        is PatternEditorContract.Intent.DismissEditor -> copy(editingOperation = null, editingRow = null)
     }
 
     private fun observePatternSummaries() {
@@ -145,14 +117,8 @@ class PatternEditorViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Подписка на настройку видимости кнопки «Добавить» в LegendEditorSheet.
-     *
-     * Источник — [SettingsRepository.legendAddButtonVisibleFlow] (DataStore).
-     * При смене в SettingsScreen State обновится автоматически.
-     * Кнопка всегда видна по умолчанию (default = true в SettingsKeys).
-     */
-    private fun observeLegendAddButtonSetting() {
+    /** Следит за кнопкой «Добавить» в легенде и за тем, показан ли туториал. */
+    private fun observeSettings() {
         viewModelScope.launch {
             platformDeps.settingsRepository.legendAddButtonVisibleFlow.collect { visible ->
                 _state.update { it.copy(ui = it.ui.copy(showLegendAddButton = visible)) }
@@ -166,21 +132,10 @@ class PatternEditorViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Смена активной схемы: сброс undo-стека и загрузка новой схемы.
-     * Вынесено из [onIntent] ради detekt LongMethod (30/30 = предел).
-     */
+    /** Открывает другую схему; отменять правки прежней больше нельзя. */
     private fun selectPattern(patternId: PatternId) {
         _state.update { it.copy(data = it.data.copy(history = EditHistory())) }
         loadPattern(patternId)
-    }
-
-    private fun exportSvg(open: () -> OutputStream?) = export(open) { pattern, stream ->
-        patternUseCases.exportSvg(ExportPatternSvgParams(pattern, stream))
-    }
-
-    private fun exportPdf(open: () -> OutputStream?) = export(open) { pattern, stream ->
-        patternUseCases.exportPdf(ExportPatternPdfParams(pattern, stream))
     }
 
     private fun export(open: () -> OutputStream?, write: suspend (Pattern, OutputStream) -> Result<Unit>) {
@@ -223,25 +178,9 @@ class PatternEditorViewModel @Inject constructor(
         }
     }
 
-    private fun selectRow(rowId: PatternRowId) {
-        platformDeps.savedStateHandle[KEY_SELECTED_ROW_ID] = rowId.value
-        _state.update { it.copy(selection = it.selection.copy(selectedRowId = rowId)) }
-    }
-
-    private fun selectColumn(columnStart: ColumnStart) {
-        platformDeps.savedStateHandle[KEY_SELECTED_COLUMN] = columnStart.value
-        _state.update { it.copy(selection = it.selection.copy(selectedColumn = columnStart)) }
-    }
-
-    private fun selectSymbol(symbolCode: String) {
-        platformDeps.savedStateHandle[KEY_SELECTED_SYMBOL] = symbolCode
-        _state.update { it.copy(selection = it.selection.copy(selectedSymbolCode = symbolCode)) }
-    }
-
-    private fun toggleMode() {
-        val next = !_state.value.selection.isStickyMode
-        platformDeps.savedStateHandle[KEY_IS_STICKY_MODE] = next
-        _state.update { it.copy(selection = it.selection.copy(isStickyMode = next)) }
+    private fun select(intent: PatternEditorContract.Intent.Selecting) {
+        _state.update { it.copy(selection = it.selection.after(intent)) }
+        selectionMemory.save(_state.value.selection)
     }
 
     /** Одна правка за раз; сбой пишет в журнал как [failureMessage] и показывает пользователю. */
@@ -384,28 +323,12 @@ class PatternEditorViewModel @Inject constructor(
         viewModelScope.launch { _effect.send(PatternEditorContract.Effect.ShowError(platformDeps.errorStringProvider.getStringRes(error.code))) }
     }
 
-    private companion object {
-        const val KEY_SELECTED_ROW_ID = "selectedRowId"
-        const val KEY_SELECTED_COLUMN = "selectedColumn"
-        const val KEY_SELECTED_SYMBOL = "selectedSymbolCode"
-        const val KEY_IS_STICKY_MODE = "isStickyMode"
-    }
-
-    /**
-     * Открывает туториал вручную (иконка `?` в TopAppBar).
-     *
-     * Устанавливает tutorialManuallyRequested = true, чтобы collect из
-     * editTutorialShownFlow не закрыл диалог следующим эмитом (например,
-     * если в DataStore уже true от предыдущего закрытия).
-     */
+    /** Открывает туториал из меню; настройка «уже показан» такой показ не закрывает. */
     private fun showEditTutorialManually() {
         _state.update { it.copy(ui = it.ui.copy(showEditTutorial = true, tutorialManuallyRequested = true)) }
     }
 
-    /**
-     * Закрывает туториал и сохраняет флаг в DataStore. При сбое записи
-     * туториал всё равно скрыт до конца сеанса.
-     */
+    /** Закрывает туториал насовсем; если это не записалось — до конца сеанса. */
     private fun dismissEditTutorial() {
         _state.update { it.copy(ui = it.ui.copy(showEditTutorial = false, tutorialManuallyRequested = false)) }
         viewModelScope.launch {

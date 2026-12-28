@@ -231,7 +231,7 @@ EventDispatcher — _effect.emit.
 
 ### 4.7. Пакеты
 
-core — Result, AppError, TimeProvider, LocaleService, SyncStatus, logging, localization, common.
+core — Result, AppError, TimeProvider, LocaleService, SyncStatus, localization, common.
 data — dto, local, mapper, repository, di.
 domain — entity, repository, service.
 platform — timer, service, notification, di.

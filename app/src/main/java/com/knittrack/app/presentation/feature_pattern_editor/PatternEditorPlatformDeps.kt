@@ -12,7 +12,7 @@ import javax.inject.Inject
  * Сгруппированы, чтобы в конструкторе ViewModel было не больше пяти параметров.
  *
  * @property settingsRepository DataStore-репозиторий (настройка «видимость кнопки Add»).
- * @property savedStateHandle Process death state (patternId, selectedRowId, isStickyMode).
+ * @property savedStateHandle Переживает выгрузку приложения: открытая схема и выделение.
  * @property errorStringProvider Провайдер строковых ресурсов для ошибок.
  * @property userFiles Файлы, в которые сохраняется схема.
  */

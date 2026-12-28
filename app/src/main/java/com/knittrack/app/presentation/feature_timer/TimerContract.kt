@@ -8,6 +8,7 @@ import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.RepeatPosition
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowRepeat
+import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.service.TimerState
 
 /**
@@ -66,6 +67,17 @@ object TimerContract {
         /** Текущий ряд схемы. */
         val currentRow: PatternRow?
             get() = chart?.content?.rows?.find { it.rowNumber.value == currentPatternRowNumber }
+
+        /** State с прогрессом открытого проекта; без проекта — с пустым. */
+        fun withProgress(): State = copy(
+            savedRowCount = (project?.totals?.rows ?: RowCount.ZERO).value,
+            targetRowCount = project?.totals?.targetRows?.value,
+            repeat = project?.totals?.repeat,
+            currentStitch = (project?.progress?.currentStitch ?: StitchCount.ZERO).value,
+            currentPatternRowNumber = project?.progress
+                ?.takeIf { it.currentPatternRowId != null }
+                ?.currentRowNumber?.value
+        )
     }
 
     /** Действия пользователя. */

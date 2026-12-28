@@ -6,17 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Duration
-import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
-import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.repository.SettingsRepository
-import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.SetProjectRowsParams
 import com.knittrack.app.domain.service.TimerState
-import com.knittrack.app.domain.service.UpdateStitchParams
 import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -36,7 +32,7 @@ import timber.log.Timber
 
 /**
  * ViewModel экрана счётчика: собирает State и раздаёт действия координаторам
- * сессии ([TimerSessionCoordinator]) и прогресса по схеме ([ProjectProgressCoordinator]).
+ * сессии ([TimerSessionCoordinator]), прогресса ([ProjectProgressCoordinator]) и схемы ([TimerChart]).
  *
  * Ряды сессии живут в State и черновике, ряд схемы — в базе. «+1», «−» и сброс
  * меняют их на одно и то же число; если схему сдвинуть не удалось, счётчик возвращается.
@@ -60,7 +56,7 @@ class TimerViewModel @Inject constructor(
     private val _effect = Channel<TimerContract.Effect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
-    private var chartLoading: Job? = null
+    private val chart = TimerChart(viewModelScope, _state, progressCoordinator, ::showError)
 
     /** Пока идёт, счётчик ещё не знает о прежней сессии. */
     private val resuming: Job
@@ -69,14 +65,6 @@ class TimerViewModel @Inject constructor(
     private var afterConfirmedSave: () -> Unit = {}
 
     init {
-        // combine: elapsedTime + status из sessionCoordinator.
-        //
-        // ВАЖНО: не читать _state.value в combine-лямбде и не делать
-        // _state.value = it в collect. combine-эмиссии и onIntent-апдейты
-        // конкурируют: чтение снимка + полная замена затирают конкурентные
-        // _state.update { } (rowCount, isSaving, projects и т.д.) — race.
-        // Безопасно только _state.update { current -> current.copy(...) } —
-        // CAS по контракту MutableStateFlow, non-flow поля сохраняются.
         viewModelScope.launch {
             combine(
                 sessionCoordinator.elapsedTime,
@@ -99,7 +87,7 @@ class TimerViewModel @Inject constructor(
                 when (result) {
                     is Result.Success -> {
                         _state.update { it.copy(projects = result.data).withProgress() }
-                        if (attachedPatternId() != _state.value.chart?.id) refreshChart()
+                        chart.refreshIfReplaced()
                     }
                     is Result.Error -> {
                         Timber.e(result.error.cause, "Failed to load projects in TimerViewModel")
@@ -158,9 +146,9 @@ class TimerViewModel @Inject constructor(
             is TimerContract.Intent.IncrementRow -> moveRows(1)
             is TimerContract.Intent.DecrementRow -> moveRows(-1)
             is TimerContract.Intent.SetRows -> setRows(intent)
-            is TimerContract.Intent.RefreshChart -> refreshChart()
-            is TimerContract.Intent.IncrementStitch -> changeStitches(1)
-            is TimerContract.Intent.DecrementStitch -> changeStitches(-1)
+            is TimerContract.Intent.RefreshChart -> chart.refresh()
+            is TimerContract.Intent.IncrementStitch -> chart.changeStitches(1)
+            is TimerContract.Intent.DecrementStitch -> chart.changeStitches(-1)
         }
     }
 
@@ -218,7 +206,7 @@ class TimerViewModel @Inject constructor(
     private fun applyProject(projectId: Long) {
         _state.update { it.copy(projectId = projectId).withProgress() }
         savedStateHandle[PROJECT_ID_ARG] = projectId
-        refreshChart()
+        chart.refresh()
     }
 
     /**
@@ -229,7 +217,7 @@ class TimerViewModel @Inject constructor(
         val current = _state.value
         if (current.isSaving || current.rowCount + delta < 0) return
         addSessionRows(delta)
-        moveChart(delta, onFailure = { addSessionRows(-delta) })
+        chart.move(delta, onFailure = { addSessionRows(-delta) })
     }
 
     private fun addSessionRows(delta: Int) {
@@ -244,21 +232,13 @@ class TimerViewModel @Inject constructor(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             withContext(NonCancellable) {
-                when (val returned = returnChart(current)) {
+                when (val returned = chart.returnToSessionStart()) {
                     is Result.Success -> resetSession()
                     is Result.Error -> showError(returned)
                 }
                 _state.update { it.copy(isSaving = false) }
             }
         }
-    }
-
-    /** Возвращает схему туда, где она была до начала сессии. */
-    private suspend fun returnChart(current: TimerContract.State): Result<Unit> {
-        val projectId = current.projectId?.let(ProjectId::createOrNull)
-        if (projectId == null || current.rowCount == 0) return Result.Success(Unit)
-        val rowsBefore = RowCount.createOrDefault(current.savedRowCount)
-        return progressCoordinator.moveChart(MoveChartRowParams(projectId, -current.rowCount, rowsBefore))
     }
 
     /** Пока число записывается, «+1» ждёт: иначе ряд посчитался бы от старого. */
@@ -279,56 +259,8 @@ class TimerViewModel @Inject constructor(
         }
     }
 
-    private fun moveChart(delta: Int, onFailure: () -> Unit) {
-        val current = _state.value
-        val projectId = current.projectId?.let(ProjectId::createOrNull) ?: return
-        val params = MoveChartRowParams(projectId, delta, RowCount.createOrDefault(current.knittedRows))
-        viewModelScope.launch {
-            val result = progressCoordinator.moveChart(params)
-            if (result is Result.Error) {
-                onFailure()
-                showError(result)
-            }
-        }
-    }
-
-    private fun attachedPatternId(): PatternId? = _state.value.project?.progress?.patternId
-
-    /** Перечитывает схему открытого проекта; схема другого проекта убирается сразу. */
-    private fun refreshChart() {
-        chartLoading?.cancel()
-        val patternId = attachedPatternId()
-        _state.update { current -> current.copy(chart = current.chart?.takeIf { it.id == patternId }) }
-        if (patternId == null) return
-        chartLoading = viewModelScope.launch {
-            when (val result = progressCoordinator.chart(patternId)) {
-                is Result.Success -> _state.update { it.copy(chart = result.data) }
-                is Result.Error -> showError(result)
-            }
-        }
-    }
-
     private suspend fun showError(result: Result.Error) {
         _effect.send(TimerContract.Effect.ShowError(errorStringProvider.getStringRes(result.error.code)))
-    }
-
-    /** Переносит в State прогресс открытого проекта; без проекта — пустой прогресс. */
-    private fun TimerContract.State.withProgress(): TimerContract.State = copy(
-        savedRowCount = (project?.totals?.rows ?: RowCount.ZERO).value,
-        targetRowCount = project?.totals?.targetRows?.value,
-        repeat = project?.totals?.repeat,
-        currentStitch = (project?.progress?.currentStitch ?: StitchCount.ZERO).value,
-        currentPatternRowNumber = project?.progress
-            ?.takeIf { it.currentPatternRowId != null }
-            ?.currentRowNumber?.value
-    )
-
-    private fun changeStitches(delta: Int) {
-        val projectId = _state.value.projectId?.let(ProjectId::createOrNull) ?: return
-        viewModelScope.launch {
-            val result = progressCoordinator.updateStitch(UpdateStitchParams(projectId, delta))
-            if (result is Result.Error) showError(result)
-        }
     }
 
     /**

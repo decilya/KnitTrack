@@ -51,7 +51,16 @@ object PatternEditorContract {
         val showLegendAddButton: Boolean = true,
         val showEditTutorial: Boolean = false,
         val tutorialManuallyRequested: Boolean = false
-    )
+    ) {
+        /** Окна после действия [intent]. */
+        fun after(intent: Intent.Dialog): UiState = when (intent) {
+            is Intent.OpenLegendEditor -> copy(isLegendEditorOpen = true)
+            is Intent.CloseLegendEditor -> copy(isLegendEditorOpen = false)
+            is Intent.EditOperation -> copy(editingOperation = intent.operation)
+            is Intent.EditRow -> copy(editingRow = intent.row)
+            is Intent.DismissEditor -> copy(editingOperation = null, editingRow = null)
+        }
+    }
 
     /**
      * Выделение на схеме и способ добавления.
@@ -63,24 +72,35 @@ object PatternEditorContract {
         val selectedColumn: ColumnStart? = null,
         val selectedSymbolCode: String? = null,
         val isStickyMode: Boolean = true
-    )
+    ) {
+        /** Выделение после действия [intent]. */
+        fun after(intent: Intent.Selecting): SelectionState = when (intent) {
+            is Intent.SelectRow -> copy(selectedRowId = intent.rowId)
+            is Intent.SelectColumn -> copy(selectedColumn = intent.columnStart)
+            is Intent.SelectSymbol -> copy(selectedSymbolCode = intent.symbolCode)
+            is Intent.ToggleMode -> copy(isStickyMode = !isStickyMode)
+        }
+    }
 
     /**
      * Действия пользователя.
      */
     sealed class Intent {
+        /** Что выделено на схеме и как ставятся символы. */
+        sealed class Selecting : Intent()
+
         /** Открыть или закрыть окно редактора; схема не меняется. */
         sealed class Dialog : Intent()
         /** Открыть схему. */
         data class SelectPattern(val patternId: PatternId) : Intent()
         /** Выбран ряд. */
-        data class SelectRow(val rowId: PatternRowId) : Intent()
+        data class SelectRow(val rowId: PatternRowId) : Selecting()
         /** Выбрана колонка. */
-        data class SelectColumn(val columnStart: ColumnStart) : Intent()
+        data class SelectColumn(val columnStart: ColumnStart) : Selecting()
         /** Выбран символ легенды. */
-        data class SelectSymbol(val symbolCode: String) : Intent()
+        data class SelectSymbol(val symbolCode: String) : Selecting()
         /** Переключить sticky/sheet. */
-        data object ToggleMode : Intent()
+        data object ToggleMode : Selecting()
         /** Добавить операцию в выбранную ячейку. */
         data class AddOperation(
             val rowId: PatternRowId,
