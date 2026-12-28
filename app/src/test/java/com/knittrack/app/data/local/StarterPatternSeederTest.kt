@@ -117,7 +117,7 @@ class StarterPatternSeederTest {
     private fun List<Pattern>.summary() = associate { it.name.value to it.stitches() } to size
 
     private fun exporter(db: AppDatabase) = DataExporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider()),
         GsonBackupParser(Gson()),
         FakeTimeProvider(wallClock = 1L),
         noBackupPreferences(),
@@ -125,7 +125,7 @@ class StarterPatternSeederTest {
     )
 
     private fun importer(db: AppDatabase) = DataImporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider()),
         GsonBackupParser(Gson()),
         noBackupPreferences(),
         Dispatchers.IO

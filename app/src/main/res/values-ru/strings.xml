@@ -120,7 +120,6 @@
     <string name="pattern_editor_legend_add">Добавить символ</string>
     <string name="pattern_editor_legend_system">Встроенные символы</string>
     <string name="pattern_editor_legend_custom">Свои символы</string>
-    <string name="pattern_editor_legend_code">Код</string>
     <string name="pattern_editor_legend_name">Название</string>
     <string name="pattern_editor_legend_glyph">Знак</string>
     <string name="pattern_editor_legend_span">Ширина (колонки)</string>
@@ -146,7 +145,6 @@
     <string name="error_schema_empty">В схеме нет рядов</string>
     <string name="error_session_not_found">Сессия не найдена</string>
     <string name="error_stitch_without_row">Нельзя считать петли без ряда</string>
-    <string name="error_symbol_already_exists">Символ уже существует</string>
     <string name="error_symbol_in_use">Символ используется в операциях</string>
     <string name="error_symbol_not_found">Символ не найден</string>
     <string name="error_symbol_not_in_legend">Символ отсутствует в легенде</string>

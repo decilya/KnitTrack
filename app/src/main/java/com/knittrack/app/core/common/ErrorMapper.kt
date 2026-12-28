@@ -17,7 +17,6 @@ object ErrorMapper {
         ErrorCode.IMPORT_ROW_CONFLICT to R.string.error_import_row_conflict,
         ErrorCode.STITCH_WITHOUT_ROW to R.string.error_stitch_without_row,
         ErrorCode.REPEAT_NOT_FOUND_IN_SCHEMA to R.string.error_repeat_not_in_schema,
-        ErrorCode.SYMBOL_ALREADY_EXISTS to R.string.error_symbol_already_exists,
         ErrorCode.INVALID_ROW_COUNT to R.string.error_invalid_row_count,
         ErrorCode.SYMBOL_SYSTEM_DELETE_FORBIDDEN to R.string.error_system_symbol_delete,
         ErrorCode.SYMBOL_IN_USE to R.string.error_symbol_in_use,

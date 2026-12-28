@@ -36,6 +36,10 @@ interface SymbolDao {
     @Query("SELECT * FROM symbols ORDER BY code ASC")
     suspend fun getAllSymbols(): List<SymbolEntity>
 
+    /** Символ по коду или null. */
+    @Query("SELECT * FROM symbols WHERE code = :code")
+    suspend fun getSymbolByCode(code: String): SymbolEntity?
+
     /**
      * Вставка символа. ABORT при конфликте по PK (code).
      */
@@ -66,4 +70,7 @@ interface SymbolDao {
     @Query("DELETE FROM symbols WHERE code = :code AND owner_pattern_id = :patternId")
     suspend fun deleteSymbol(code: String, patternId: Long): Int
 
+    /** Удаляет все свои символы схемы. */
+    @Query("DELETE FROM symbols WHERE owner_pattern_id = :patternId")
+    suspend fun deleteSymbolsOfPattern(patternId: Long)
 }

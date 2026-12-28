@@ -133,7 +133,6 @@ object PatternEditorContract {
 
         /** Добавить свой символ в легенду схемы. */
         data class AddSymbol(
-            val code: String,
             val displayName: String,
             val textGlyph: String,
             val defaultColumnSpan: Span

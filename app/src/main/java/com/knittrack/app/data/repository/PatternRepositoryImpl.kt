@@ -83,12 +83,8 @@ class PatternRepositoryImpl @Inject constructor(
             Result.Success(symbolDao.getSymbolsForPattern(patternId.value).map { it.toDomain() })
         }
 
-    /** Код уникален на всю базу, а легенда схемы чужих символов не показывает — поэтому конфликт возможен. */
-    override suspend fun addSymbol(symbol: Symbol): Result<Unit> {
-        val codeIsTaken = AppError.ValidationError(ErrorCode.SYMBOL_ALREADY_EXISTS, "code=${symbol.code}")
-        return databaseCall("addSymbol ${symbol.code}", conflict = codeIsTaken) {
-            Result.Success(symbolDao.insertSymbolOrThrow(symbol.toEntity()))
-        }
+    override suspend fun addSymbol(symbol: Symbol): Result<Unit> = databaseCall("addSymbol ${symbol.code}") {
+        Result.Success(symbolDao.insertSymbolOrThrow(symbol.toEntity()))
     }
 
     override suspend fun deleteSymbol(patternId: PatternId, code: String): Result<Unit> {

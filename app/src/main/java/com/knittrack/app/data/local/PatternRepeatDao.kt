@@ -39,6 +39,10 @@ interface PatternRepeatDao {
     @Update
     suspend fun updateRepeat(repeat: PatternRepeatEntity): Int
 
+    /** Удаляет раппорты схемы. */
+    @Query("DELETE FROM pattern_repeats WHERE pattern_id = :patternId")
+    suspend fun deleteRepeatsOfPattern(patternId: Long)
+
     /**
      * Upsert списка раппортов для импорта (UPDATE по PK; при 0 — INSERT).
      */

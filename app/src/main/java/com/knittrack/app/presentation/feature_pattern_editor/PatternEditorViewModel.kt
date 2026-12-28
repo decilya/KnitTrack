@@ -357,7 +357,6 @@ class PatternEditorViewModel @Inject constructor(
         val patternId = _state.value.data.currentPatternId ?: return
         val params = AddSymbolParams(
             patternId = patternId,
-            code = intent.code,
             displayName = intent.displayName,
             textGlyph = intent.textGlyph,
             defaultColumnSpan = intent.defaultColumnSpan

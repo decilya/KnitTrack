@@ -115,7 +115,7 @@ class BackupPreferencesRoundTripTest {
         suspend fun export(): ByteArray {
             val bytes = ByteArrayOutputStream()
             val exporter = DataExporterImpl(
-                BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
+                BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider()),
                 GsonBackupParser(Gson()), FakeTimeProvider(wallClock = 1L), preferences, dispatcher
             )
             assertTrue(exporter.exportTo(bytes) is Result.Success)
@@ -123,7 +123,7 @@ class BackupPreferencesRoundTripTest {
         }
 
         suspend fun import(backup: ByteArray): Result<Unit> = DataImporterImpl(
-            BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
+            BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider()),
             GsonBackupParser(Gson()), preferences, dispatcher
         ).importFrom(ByteArrayInputStream(backup))
     }

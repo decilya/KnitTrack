@@ -116,7 +116,7 @@ class ImportProjectIdentityTest {
             .addCallback(DatabaseCallback)
             .build()
 
-    private fun backupRepository() = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator())
+    private fun backupRepository() = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider())
 
     private suspend fun import(json: String): Result<Unit> = DataImporterImpl(
         backupRepository(), GsonBackupParser(Gson()), noBackupPreferences(), UnconfinedTestDispatcher()

@@ -121,7 +121,6 @@
     <string name="pattern_editor_legend_add">Add symbol</string>
     <string name="pattern_editor_legend_system">Built-in symbols</string>
     <string name="pattern_editor_legend_custom">Custom symbols</string>
-    <string name="pattern_editor_legend_code">Code</string>
     <string name="pattern_editor_legend_name">Display name</string>
     <string name="pattern_editor_legend_glyph">Glyph</string>
     <string name="pattern_editor_legend_span">Width (columns)</string>
@@ -134,7 +133,6 @@
     <string name="error_import_row_conflict">Backup rows conflict with local pattern rows. Update the backup and try again</string>
     <string name="error_stitch_without_row">Cannot count stitches without a row</string>
     <string name="error_repeat_not_in_schema">Repeat not found in the pattern</string>
-    <string name="error_symbol_already_exists">Symbol already exists</string>
     <string name="error_invalid_row_count">Row count must be at least 1</string>
     <string name="error_system_symbol_delete">Built-in symbols cannot be deleted</string>
     <string name="error_symbol_in_use">Symbol is used in operations</string>

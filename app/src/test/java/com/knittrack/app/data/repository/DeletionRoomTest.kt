@@ -1,7 +1,5 @@
 package com.knittrack.app.data.repository
 
-import com.knittrack.app.domain.entity.SymbolCategory
-import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.core.common.ErrorCode
@@ -127,15 +125,6 @@ class DeletionRoomTest {
         assertEquals(Result.Success(Unit), patterns.deleteSymbol(pattern, "OWN"))
         val missing = Result.Error(AppError.NotFoundError(ErrorCode.SYMBOL_NOT_FOUND, "code=OWN"))
         assertEquals(missing, patterns.deleteSymbol(pattern, "OWN"))
-    }
-
-    /** Код символа один на все схемы: занятый не перезаписывается. */
-    @Test
-    fun takenSymbolCodeIsRejected() = runTest(UnconfinedTestDispatcher()) {
-        val same = Symbol(code = "OWN", displayName = "Другой", textGlyph = "y", category = SymbolCategory.CUSTOM)
-
-        val taken = Result.Error(AppError.ValidationError(ErrorCode.SYMBOL_ALREADY_EXISTS, "code=OWN"))
-        assertEquals(taken, patterns.addSymbol(same))
     }
 
     /** Правка меняет только название, категорию и цель. */

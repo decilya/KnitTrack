@@ -8,7 +8,6 @@ import com.knittrack.app.domain.entity.Span
  */
 data class AddSymbolParams(
     val patternId: PatternId,
-    val code: String,
     val displayName: String,
     val textGlyph: String,
     val defaultColumnSpan: Span = Span.ONE

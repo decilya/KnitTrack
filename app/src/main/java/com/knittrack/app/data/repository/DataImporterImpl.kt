@@ -58,6 +58,7 @@ class DataImporterImpl @Inject constructor(
                 backupRepository.withTransaction {
                     parser.parse(inputStream, visitor)
                     visitor.requireBackup()
+                    visitor.deleteRowsMissingInBackup()
                     backupRepository.recomputeProjectTotals()
                 }
                 visitor.settings?.let { preferences.apply(it) }
@@ -89,11 +90,11 @@ class DataImporterImpl @Inject constructor(
 private fun invalidBackup() = AppError.ValidationError(ErrorCode.INVALID_BACKUP_OPERATIONS)
 
 /**
- * Visitor импорта, переписывающий ссылки на схемы и ряды при коллизии id.
+ * Visitor импорта, переписывающий ссылки на схемы, ряды и символы при занятых ключах.
  *
  * Бэкап с другого устройства может содержать `patterns.id` / `pattern_rows.id`,
  * уже занятые другими локальными данными. Репозиторий возвращает карту
- * переназначенных id; visitor применяет её ко всем зависимым сущностям
+ * переназначенных id и кодов; visitor применяет её ко всем зависимым сущностям
  * (ряды, символы, раппорты, операции, проекты, сессии). Порядок секций в бэкапе
  * гарантирует, что родитель сохраняется раньше потомков.
  */
@@ -109,11 +110,17 @@ private class RemappingImportVisitor(
     private val patternIdMap = mutableMapOf<Long, Long>()
     private val rowIdMap = mutableMapOf<Long, Long>()
     private val projectIdMap = mutableMapOf<Long, Long>()
+    private val symbolCodeMap = mutableMapOf<String, String>()
     private val patternsMatchedByUuid = mutableSetOf<Long>()
+
+    /** Последний номер ряда в бэкапе у каждой схемы, которую он заменяет. */
+    private val lastRowNumbers = mutableMapOf<Long, Int>()
 
     private fun patternId(backupId: Long): Long = patternIdMap.getOrDefault(backupId, backupId)
 
     private fun rowId(backupId: Long): Long = rowIdMap.getOrDefault(backupId, backupId)
+
+    private fun symbolCode(backupCode: String): String = symbolCodeMap.getOrDefault(backupCode, backupCode)
 
     override suspend fun onVersion(version: String) {
         currentVersion = version
@@ -131,6 +138,11 @@ private class RemappingImportVisitor(
         if (currentVersion.isEmpty()) throw ImportRollbackException(invalidBackup())
     }
 
+    /** Лишние ряды заменённых схем видны, только когда прочитан весь файл: ряды приходят частями. */
+    suspend fun deleteRowsMissingInBackup() = lastRowNumbers.forEach { (patternId, lastRowNumber) ->
+        backupRepository.deleteRowsAfter(PatternId.create(patternId), lastRowNumber)
+    }
+
     override suspend fun onSettings(settings: SettingsDto) {
         this.settings = settings
     }
@@ -139,17 +151,19 @@ private class RemappingImportVisitor(
         val saved = backupRepository.savePatternsBatch(batch.map { it.toDomain() })
         patternIdMap += saved.remappedIds
         patternsMatchedByUuid += saved.matchedByUuid
+        lastRowNumbers += saved.replacedIds.associateWith { 0 }
     }
 
     override suspend fun onPatternRowsBatch(batch: List<PatternRowDto>) {
-        rowIdMap += backupRepository.savePatternRowsBatch(
-            batch.map { PatternRowWithId(PatternId.createOrDefault(patternId(it.patternId)), it.toDomain()) },
-            patternsMatchedByUuid
-        )
+        val rows = batch.map { PatternRowWithId(PatternId.createOrDefault(patternId(it.patternId)), it.toDomain()) }
+        rowIdMap += backupRepository.savePatternRowsBatch(rows, patternsMatchedByUuid)
+        for ((patternId, row) in rows) {
+            lastRowNumbers.computeIfPresent(patternId.value) { _, last -> maxOf(last, row.rowNumber.value) }
+        }
     }
 
     override suspend fun onSymbolsBatch(batch: List<SymbolDto>) {
-        backupRepository.saveSymbolsBatch(
+        symbolCodeMap += backupRepository.saveSymbolsBatch(
             batch.map { dto -> dto.copy(ownerPatternId = dto.ownerPatternId?.let(::patternId)).toDomain() }
         )
     }
@@ -161,7 +175,13 @@ private class RemappingImportVisitor(
     }
 
     override suspend fun onPatternOperationsBatch(batch: List<PatternOperationDto>) {
-        val operations = batch.map { it.copy(patternRowId = rowId(it.patternRowId)).toDomain() }
+        val operations = batch.map { dto ->
+            dto.copy(
+                patternRowId = rowId(dto.patternRowId),
+                symbolCode = symbolCode(dto.symbolCode),
+                backSymbolCode = dto.backSymbolCode?.let(::symbolCode)
+            ).toDomain()
+        }
         when (val result = backupRepository.savePatternOperationsBatch(operations)) {
             is Result.Success -> Unit
             is Result.Error -> throw ImportRollbackException(result.error)

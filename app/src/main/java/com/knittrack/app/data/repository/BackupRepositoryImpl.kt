@@ -7,9 +7,9 @@ import androidx.room.withTransaction
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.data.local.AppDatabase
-import com.knittrack.app.data.local.ImportedPatternEntity
 import com.knittrack.app.domain.model.PatternImport
 import com.knittrack.app.data.local.ProjectDao
 import com.knittrack.app.data.local.SessionDao
@@ -20,7 +20,6 @@ import com.knittrack.app.data.mapper.toEntity
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.Project
-import com.knittrack.app.domain.entity.PatternUuid
 import com.knittrack.app.domain.entity.ProjectUuid
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionUuid
@@ -38,30 +37,37 @@ class BackupRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val projectDao: ProjectDao,
     private val sessionDao: SessionDao,
-    private val uuids: UuidGenerator
+    private val uuids: UuidGenerator,
+    private val timeProvider: TimeProvider
 ) : BackupRepository {
+
+    private val patternWriter =
+        PatternImportWriter(database.patternDao(), database.patternRepeatDao(), database.symbolDao(), uuids)
 
     override suspend fun <T> withTransaction(block: suspend () -> T): T {
         return database.withTransaction { block() }
     }
 
     override suspend fun savePatternsBatch(patterns: List<Pattern>): PatternImport =
-        database.patternDao().upsertPatterns(
-            patterns.map { pattern ->
-                val uuid = pattern.uuid ?: PatternUuid.create(uuids.next())
-                ImportedPatternEntity(pattern.copy(uuid = uuid).toEntity(), hasBackupUuid = pattern.uuid != null)
-            }
-        )
+        patternWriter.savePatterns(patterns)
 
     override suspend fun savePatternRowsBatch(
         rows: List<PatternRowWithId>,
         matchByNumber: Set<Long>
     ): Map<Long, Long> =
-        database.patternDao().upsertRows(rows.map { it.row.toEntity(it.patternId.value) }, matchByNumber)
+        patternWriter.saveRows(rows.map { it.row.toEntity(it.patternId.value) }, matchByNumber)
 
-    override suspend fun saveSymbolsBatch(symbols: List<Symbol>) {
-        database.symbolDao().upsertSymbols(symbols.map { it.toEntity() })
+    override suspend fun deleteRowsAfter(patternId: PatternId, lastRowNumber: Int) {
+        val patternDao = database.patternDao()
+        for (row in patternDao.getRowsForPattern(patternId.value).filter { it.rowNumber > lastRowNumber }) {
+            // Сначала прогресс проектов на этом ряду: иначе триггер не даст удалить ряд.
+            projectDao.clearProgressForRow(row.id, timeProvider.currentTimeMillis())
+            patternDao.deleteRow(row.id)
+        }
     }
+
+    override suspend fun saveSymbolsBatch(symbols: List<Symbol>): Map<String, String> =
+        patternWriter.saveSymbols(symbols)
 
     override suspend fun savePatternRepeatsBatch(repeats: List<PatternRepeatWithId>) {
         database.patternRepeatDao().upsertRepeats(

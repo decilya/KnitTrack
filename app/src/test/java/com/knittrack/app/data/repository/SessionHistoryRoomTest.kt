@@ -161,7 +161,7 @@ class SessionHistoryRoomTest {
     fun correctionSurvivesBackup() = runTest(UnconfinedTestDispatcher()) {
         projects.setRows(scarf, RowCount.create(47), RowRepeat.create(6), KnittingProgress())
         val copy = ByteArrayOutputStream()
-        val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator())
+        val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider())
         val dispatcher = UnconfinedTestDispatcher()
         DataExporterImpl(backup, GsonBackupParser(Gson()), FakeTimeProvider(), noBackupPreferences(), dispatcher)
             .exportTo(copy)

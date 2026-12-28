@@ -48,7 +48,7 @@ class CraftCardRoomTest {
         .addCallback(DatabaseCallback)
         .build()
     private val cards = CraftCardRepositoryImpl(db.craftCardDao())
-    private val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator())
+    private val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator(), FakeTimeProvider())
     private val socks = ProjectId.create(1L)
     private val card = CraftCard(
         notes = CardNotes("Илья", "42", "Пятка классическая"),

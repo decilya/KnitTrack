@@ -338,7 +338,6 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
         advanceUntilIdle()
 
         vm.onIntent(PatternEditorContract.Intent.AddSymbol(
-            code = "NEW",
             displayName = "New",
             textGlyph = "X",
             defaultColumnSpan = Span.ONE
@@ -349,18 +348,17 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
     }
 
     /**
-     * Проверяет, что AddSymbol при ошибке (дубликат) эмитит ShowError.
+     * Проверяет, что AddSymbol при ошибке эмитит ShowError.
      */
     @Test
     fun addSymbolErrorEmitsShowError() = runTest {
         coEvery { addSymbolUseCase(any()) } returns
-            Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "duplicate"))
+            Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT, "span"))
         val vm = loadedVm()
         advanceUntilIdle()
         val effectDeferred = async { vm.effect.first() }
 
         vm.onIntent(PatternEditorContract.Intent.AddSymbol(
-            code = "NEW",
             displayName = "New",
             textGlyph = "X",
             defaultColumnSpan = Span.ONE

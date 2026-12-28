@@ -4,7 +4,6 @@ import com.knittrack.app.core.common.FakeTimeProvider
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.data.local.AppDatabase
 import com.knittrack.app.data.local.DatabaseCallback
@@ -18,6 +17,7 @@ import com.knittrack.app.domain.entity.SymbolCategory
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,7 +96,7 @@ class PatternRowNumberingRoomTest {
 
         val duplicate = repository.addSymbol(customSymbol(PATTERN_ID, "Свой"))
 
-        assertEquals(ErrorCode.SYMBOL_ALREADY_EXISTS, (duplicate as Result.Error).error.code)
+        assertTrue(duplicate is Result.Error)
         assertEquals("Чужой", db.symbolDao().getAllSymbols().single { it.code == "C1" }.displayName)
     }
 

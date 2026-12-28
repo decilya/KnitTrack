@@ -20,7 +20,6 @@ import com.knittrack.app.domain.entity.Span
 
 /** Свой символ, как его набирают. */
 private data class SymbolForm(
-    val code: String = "",
     val name: String = "",
     val glyph: String = "",
     val width: String = "1"
@@ -29,14 +28,14 @@ private data class SymbolForm(
     val span: Span? get() = width.toIntOrNull()?.let(Span::createOrNull)
 
     /** Все поля заполнены. */
-    val isFilled: Boolean get() = listOf(code, name, glyph).none { it.isBlank() }
+    val isFilled: Boolean get() = name.isNotBlank() && glyph.isNotBlank()
 }
 
 /** Диалог своего символа; «ОК» доступна, когда всё заполнено и ширина верна. */
 @Composable
 internal fun AddSymbolDialog(
     onDismiss: () -> Unit,
-    onAdd: (code: String, displayName: String, textGlyph: String, span: Span) -> Unit
+    onAdd: (displayName: String, textGlyph: String, span: Span) -> Unit
 ) {
     var form by remember { mutableStateOf(SymbolForm()) }
     val span = form.span
@@ -45,7 +44,6 @@ internal fun AddSymbolDialog(
         title = { Text(stringResource(R.string.pattern_editor_legend_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SymbolField(R.string.pattern_editor_legend_code, form.code) { form = form.copy(code = it) }
                 SymbolField(R.string.pattern_editor_legend_name, form.name) { form = form.copy(name = it) }
                 SymbolField(R.string.pattern_editor_legend_glyph, form.glyph) { form = form.copy(glyph = it) }
                 OutlinedTextField(
@@ -60,7 +58,7 @@ internal fun AddSymbolDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { if (span != null) onAdd(form.code, form.name, form.glyph, span) },
+                onClick = { if (span != null) onAdd(form.name, form.glyph, span) },
                 enabled = span != null && form.isFilled
             ) { Text(stringResource(R.string.pattern_editor_ok)) }
         },

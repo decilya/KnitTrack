@@ -83,7 +83,7 @@ class PatternEditorSheetsTest : ComposeUiTestBase() {
                 pattern = pattern,
                 showAddButton = showAddButton,
                 callbacks = LegendEditorCallbacks(
-                    onAddSymbol = { code, name, glyph, span -> events += "add:$code:$name:$glyph:${span.value}" },
+                    onAddSymbol = { name, glyph, span -> events += "add:$name:$glyph:${span.value}" },
                     onDeleteSymbol = { events += "delete:$it" },
                     onDismiss = {}
                 )
@@ -152,13 +152,12 @@ class PatternEditorSheetsTest : ComposeUiTestBase() {
     fun legendAddsSymbol() {
         showLegend()
         composeRule.onNodeWithText(text(R.string.pattern_editor_legend_add)).performClick()
-        field(0).performTextInput("k3")
-        field(1).performTextInput("Три")
-        field(2).performTextInput("#")
+        field(0).performTextInput("Три")
+        field(1).performTextInput("#")
 
         composeRule.onNodeWithText(text(R.string.pattern_editor_ok)).performClick()
 
-        assertEquals(listOf("add:k3:Три:#:1"), events)
+        assertEquals(listOf("add:Три:#:1"), events)
     }
 
     /** Незаполненный символ и неверная ширина не добавляются, и кнопка это показывает. */
@@ -167,14 +166,13 @@ class PatternEditorSheetsTest : ComposeUiTestBase() {
         showLegend()
         composeRule.onNodeWithText(text(R.string.pattern_editor_legend_add)).performClick()
         val ok = composeRule.onNodeWithText(text(R.string.pattern_editor_ok))
-        field(0).performTextInput("k3")
-        field(1).performTextInput("Три")
+        field(0).performTextInput("Три")
         ok.assertIsNotEnabled()
 
-        field(2).performTextInput("#")
+        field(1).performTextInput("#")
         ok.assertIsEnabled()
 
-        field(3).performTextInput("x")
+        field(2).performTextInput("x")
         ok.assertIsNotEnabled()
     }
 }

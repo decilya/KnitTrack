@@ -153,7 +153,7 @@ private fun EditingWindows(pattern: Pattern, ui: PatternEditorContract.UiState, 
             pattern = pattern,
             showAddButton = ui.showLegendAddButton,
             callbacks = LegendEditorCallbacks(
-                onAddSymbol = { code, name, glyph, span -> onIntent(Intent.AddSymbol(code, name, glyph, span)) },
+                onAddSymbol = { name, glyph, span -> onIntent(Intent.AddSymbol(name, glyph, span)) },
                 onDeleteSymbol = { code -> onIntent(Intent.DeleteSymbol(code)) },
                 onDismiss = { onIntent(Intent.CloseLegendEditor) }
             )

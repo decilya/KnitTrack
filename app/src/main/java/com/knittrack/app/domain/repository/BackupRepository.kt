@@ -3,6 +3,7 @@ package com.knittrack.app.domain.repository
 import com.knittrack.app.domain.model.CraftCardWithProject
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.Session
@@ -22,24 +23,32 @@ interface BackupRepository {
     /**
      * Сохраняет батч схем. Если локальная схема с тем же id — другая
      * (бэкап с другого устройства), схема из бэкапа получает новый id.
+     * У узнанной схемы петли, раппорты и свои символы удаляются: их заменит содержимое бэкапа.
      *
-     * @return Карта «id в бэкапе → новый id» только для переназначенных схем.
+     * @return Какие схемы узнаны и какие получили новый id.
      */
     suspend fun savePatternsBatch(patterns: List<Pattern>): PatternImport
     /**
      * Сохраняет батч рядов схем вместе с их patternId. Ряд, чей id занят
      * рядом другой схемы, получает новый id.
      *
-     * @param rows Список пар (patternId, row).
+     * @param rows Ряды с id схемы.
+     * @param matchByNumber Схемы, ряды которых узнаются по номеру, а не по id.
      * @return Карта «id в бэкапе → новый id» только для переназначенных рядов.
      */
     suspend fun savePatternRowsBatch(rows: List<PatternRowWithId>, matchByNumber: Set<Long>): Map<Long, Long>
-    /** Сохраняет пачку символов. */
-    suspend fun saveSymbolsBatch(symbols: List<Symbol>)
+    /** Удаляет ряды схемы с номером больше [lastRowNumber]: в бэкапе их нет. Место проектов на них сбрасывается. */
+    suspend fun deleteRowsAfter(patternId: PatternId, lastRowNumber: Int)
+    /**
+     * Сохраняет пачку символов. Код, занятый символом другой схемы, заменяется новым.
+     *
+     * @return Карта «код в бэкапе → новый код» только для заменённых.
+     */
+    suspend fun saveSymbolsBatch(symbols: List<Symbol>): Map<String, String>
     /**
      * Сохраняет батч раппортов схем вместе с их patternId.
      *
-     * @param repeats Список пар (patternId, repeat).
+     * @param repeats Раппорты с id схемы.
      */
     suspend fun savePatternRepeatsBatch(repeats: List<PatternRepeatWithId>)
     /**

@@ -44,7 +44,7 @@ import com.knittrack.app.presentation.common.symbolLabel
  * @property onDismiss Закрыть легенду.
  */
 data class LegendEditorCallbacks(
-    val onAddSymbol: (code: String, displayName: String, textGlyph: String, span: Span) -> Unit,
+    val onAddSymbol: (displayName: String, textGlyph: String, span: Span) -> Unit,
     val onDeleteSymbol: (code: String) -> Unit,
     val onDismiss: () -> Unit
 )
@@ -63,8 +63,8 @@ fun LegendEditorSheet(pattern: Pattern, showAddButton: Boolean, callbacks: Legen
     if (isAdding) {
         AddSymbolDialog(
             onDismiss = { isAdding = false },
-            onAdd = { code, displayName, glyph, span ->
-                callbacks.onAddSymbol(code, displayName, glyph, span)
+            onAdd = { displayName, glyph, span ->
+                callbacks.onAddSymbol(displayName, glyph, span)
                 isAdding = false
             }
         )
