@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
 import com.knittrack.app.domain.entity.ColumnStart
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternRowId
@@ -96,7 +97,7 @@ internal fun CreatePatternDialog(
                 PatternDirection.entries.forEach { option ->
                     RadioRow(stringResource(option.labelRes), selected = direction == option) { direction = option }
                 }
-                if (error) Text(stringResource(R.string.pattern_editor_create_error))
+                if (error) Text(stringResource(R.string.pattern_editor_create_error, PatternContent.MAX_ROWS))
             }
         },
         confirmButton = {
@@ -118,7 +119,7 @@ private fun parseCreateInput(
     direction: PatternDirection
 ): CreatePatternParams? {
     val patternName = PatternName.createOrNull(name.trim())
-    val rowCount = rowCountText.toIntOrNull()?.takeIf { it >= 1 }?.let { RowCount.createOrNull(it) }
+    val rowCount = rowCountText.toIntOrNull()?.takeIf { it in 1..PatternContent.MAX_ROWS }?.let { RowCount.createOrNull(it) }
     return if (patternName != null && rowCount != null) {
         CreatePatternParams(patternName, technique, direction, rowCount)
     } else {

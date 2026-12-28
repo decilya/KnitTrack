@@ -61,4 +61,10 @@ data class PatternContent(
      */
     fun indexOf(row: PatternRow): Int =
         requireNotNull(rowIndexes[row.id]) { "PatternRow с id=${row.id.value} не найден в схеме" }
+
+    /** Пределы размера схемы. */
+    companion object {
+        /** Больше рядов в схеме не бывает: такую ни нарисовать, ни прочесть. */
+        const val MAX_ROWS = 999
+    }
 }

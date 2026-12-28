@@ -10,6 +10,7 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.repository.PatternRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,7 +26,7 @@ class CreatePatternUseCase @Inject constructor(
 ) : BaseUseCase<CreatePatternParams, PatternId>(dispatcher) {
 
     override suspend fun execute(params: CreatePatternParams): Result<PatternId> {
-        if (params.rowCount.value < 1) {
+        if (params.rowCount.value !in 1..PatternContent.MAX_ROWS) {
             return Result.Error(AppError.ValidationError(ErrorCode.INVALID_ROW_COUNT))
         }
         val pattern = Pattern(

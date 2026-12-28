@@ -61,6 +61,16 @@ class ChartLayoutTest {
         assertEquals(1, layout.rowIndexAt(2))
     }
 
+    /** Петля находится по любой своей клетке, а в пустой клетке петли нет. */
+    @Test
+    fun stitchIsFoundInAnyOfItsCells() {
+        val layout = layout(row(1, 0 to 2), row(2, 1 to 1))
+        val tall = layout.content.rows.first().operations.single()
+
+        assertEquals(listOf(tall, tall), listOf(0, 1).map { layout.operationAt(rowIndex = it, column = 0) })
+        assertNull(layout.operationAt(rowIndex = 0, column = 1))
+    }
+
     /** Высокие символы рисуются поверх соседних рядов. */
     @Test
     fun tallSymbolsAreDrawnLast() {

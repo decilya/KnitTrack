@@ -52,7 +52,7 @@
     <string name="pattern_editor_row_count">Row count</string>
     <string name="pattern_editor_ok">OK</string>
     <string name="pattern_editor_cancel">Cancel</string>
-    <string name="pattern_editor_create_error">Could not create the pattern</string>
+    <string name="pattern_editor_create_error">Enter a name and a row count from 1 to %1$d</string>
     <string name="pattern_editor_undo">Undo</string>
     <string name="pattern_editor_no_symbols">No symbols in legend</string>
     <string name="add_mode_project">Project</string>
@@ -114,7 +114,7 @@
     <string name="pattern_editor_row_editor_delete_confirm">Delete row? Progress on this row will be reset.</string>
     <string name="pattern_editor_operation_not_found">Operation not found</string>
     <string name="pattern_editor_tutorial_title">Quick tip</string>
-    <string name="pattern_editor_tutorial_message">Long-press a cell to edit an operation, or a row chip to edit the row.</string>
+    <string name="pattern_editor_tutorial_message">Long-press a stitch to edit it, or an empty cell to edit its row.</string>
     <string name="pattern_editor_tutorial_open">Repeat tutorial</string>
     <string name="pattern_editor_legend_title">Legend</string>
     <string name="pattern_editor_legend_open">Legend</string>
@@ -133,7 +133,7 @@
     <string name="error_import_row_conflict">Backup rows conflict with local pattern rows. Update the backup and try again</string>
     <string name="error_stitch_without_row">Cannot count stitches without a row</string>
     <string name="error_repeat_not_in_schema">Repeat not found in the pattern</string>
-    <string name="error_invalid_row_count">Row count must be at least 1</string>
+    <string name="error_invalid_row_count">A pattern can have 1 to 999 rows</string>
     <string name="error_system_symbol_delete">Built-in symbols cannot be deleted</string>
     <string name="error_symbol_in_use">Symbol is used in operations</string>
     <string name="error_schema_empty">The pattern has no rows</string>

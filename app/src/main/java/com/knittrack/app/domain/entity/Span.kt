@@ -3,8 +3,8 @@ package com.knittrack.app.domain.entity
 /**
  * Длина (span) операции в колонках или рядах.
  *
- * Защищает инвариант: значение >= 1. Span = 0 бессмыслен (операция
- * занимает 0 колонок/рядов). Используется в [Symbol] (defaultColumnSpan,
+ * Защищает инвариант: значение от 1 до [MAX]. Span = 0 бессмыслен (операция
+ * занимает 0 колонок/рядов), а сетку под огромное число не нарисовать. Используется в [Symbol] (defaultColumnSpan,
  * defaultRowSpan) и [PatternOperation] (columnSpanOverride, rowSpanOverride).
  */
 @JvmInline
@@ -15,14 +15,17 @@ value class Span private constructor(val value: Int) {
         /** Минимальный span (одна колонка/ряд). */
         val ONE = Span(1)
 
+        /** Максимальный span: шире и выше петель не бывает. */
+        const val MAX = 100
+
         /**
          * Создает [Span] или бросает IllegalArgumentException.
          *
          * @param value Длина в колонках/рядах.
-         * @throws IllegalArgumentException Если значение < 1.
+         * @throws IllegalArgumentException Если значение вне 1..[MAX].
          */
         fun create(value: Int): Span {
-            require(value >= 1) { "Span должен быть >= 1" }
+            require(value in 1..MAX) { "Span должен быть от 1 до $MAX" }
             return Span(value)
         }
 
@@ -33,7 +36,7 @@ value class Span private constructor(val value: Int) {
          * @return [Span] или null.
          */
         fun createOrNull(value: Int): Span? =
-            if (value >= 1) Span(value) else null
+            if (value in 1..MAX) Span(value) else null
 
         /**
          * Создает [Span] или возвращает [ONE] при невалидном значении.
@@ -42,6 +45,6 @@ value class Span private constructor(val value: Int) {
          * @return [Span] или [ONE].
          */
         fun createOrDefault(value: Int): Span =
-            if (value >= 1) Span(value) else ONE
+            if (value in 1..MAX) Span(value) else ONE
     }
 }

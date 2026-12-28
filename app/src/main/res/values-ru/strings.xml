@@ -18,7 +18,7 @@
     <string name="pattern_editor_row_count">Число рядов</string>
     <string name="pattern_editor_ok">ОК</string>
     <string name="pattern_editor_cancel">Отмена</string>
-    <string name="pattern_editor_create_error">Не удалось создать схему</string>
+    <string name="pattern_editor_create_error">Введите название и число рядов от 1 до %1$d</string>
     <string name="pattern_editor_undo">Отменить</string>
     <string name="pattern_editor_no_symbols">В легенде нет символов</string>
     <string name="add_mode_project">Проект</string>
@@ -112,7 +112,7 @@
     <string name="pattern_editor_row_editor_delete_confirm">Удалить ряд? Прогресс на этом ряду будет сброшен.</string>
     <string name="pattern_editor_operation_not_found">Операция не найдена</string>
     <string name="pattern_editor_tutorial_title">Подсказка</string>
-    <string name="pattern_editor_tutorial_message">Зажмите ячейку, чтобы изменить операцию, или чип ряда, чтобы изменить ряд.</string>
+    <string name="pattern_editor_tutorial_message">Зажмите петлю, чтобы изменить её, или пустую клетку, чтобы изменить её ряд.</string>
     <string name="decrease_row_content_description">Убавить ряд</string>
     <string name="pattern_row_label_format">Ряд схемы %1$d из %2$d · %3$s</string>
     <string name="pattern_editor_legend_title">Легенда</string>
@@ -133,7 +133,7 @@
     <string name="error_invalid_argument">Некорректный аргумент</string>
     <string name="error_invalid_backup">Файл копии повреждён или не подходит</string>
     <string name="error_import_row_conflict">Ряды схемы в копии не совпадают с рядами на телефоне. Сделайте новую копию и повторите импорт</string>
-    <string name="error_invalid_row_count">Количество рядов должно быть не меньше 1</string>
+    <string name="error_invalid_row_count">В схеме может быть от 1 до 999 рядов</string>
     <string name="error_io">Ошибка ввода-вывода</string>
     <string name="error_operation_not_found">Операция не найдена</string>
     <string name="error_pattern_not_found">Схема не найдена</string>

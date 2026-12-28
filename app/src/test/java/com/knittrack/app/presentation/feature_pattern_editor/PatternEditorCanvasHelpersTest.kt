@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * `maxColumnsOf` и `colorOrDefault` — file-level хелперы Canvas.
+ * `editableColumnsOf` и `colorOrDefault` — file-level хелперы Canvas.
  * Robolectric нужен для `android.graphics.Color.parseColor`.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -65,23 +65,13 @@ class PatternEditorCanvasHelpersTest {
             operations = ops
         )
 
-    /** Для пустой схемы холст имеет 10 колонок. */
+    /** Справа всегда остаётся место для самого широкого символа, а пустая схема не уже десяти столбцов. */
     @Test
-    fun maxColumnsOf_emptyRows_returns10() {
-        assertEquals(10, maxColumnsOf(pattern(emptyList())))
-    }
+    fun chartAlwaysHasRoomToGrow() {
+        assertEquals(10, editableColumnsOf(pattern(emptyList())))
 
-    /**
-     * Пол ниже 10: колонка 5 + span 3 = 8, результат всё равно 10.
-     * Кейс выше пола: колонка 8 + span 3 = 11.
-     */
-    @Test
-    fun maxColumnsOf_singleOperation_returnsColumnPlusSpan() {
-        val belowFloor = pattern(listOf(row(1L, 1, listOf(operation(columnStart = 5, span = 3)))))
-        assertEquals(10, maxColumnsOf(belowFloor))
-
-        val aboveFloor = pattern(listOf(row(1L, 1, listOf(operation(columnStart = 8, span = 3)))))
-        assertEquals(11, maxColumnsOf(aboveFloor))
+        val wide = pattern(listOf(row(1L, 1, listOf(operation(columnStart = 8, span = 3)))))
+        assertEquals(11 + 6, editableColumnsOf(wide))
     }
 
     /** Без цвета берётся запасной. */

@@ -2,9 +2,11 @@ package com.knittrack.app.domain.service
 
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.AppError
+import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
@@ -49,13 +51,12 @@ class CreatePatternUseCaseTest : BaseTest() {
         assertNotNull(captured.captured.uuid)
     }
 
-    /** Схема без рядов отклоняется. */
+    /** Схема без рядов и слишком длинная отклоняются. */
     @Test
-    fun execute_rowCountZero_returnsValidationError() = runTest {
-        val result = useCase(params(0))
-
-        assertTrue(result is Result.Error)
-        assertTrue((result as Result.Error).error is AppError.ValidationError)
+    fun impossibleRowCountIsRejected() = runTest {
+        for (rows in listOf(0, PatternContent.MAX_ROWS + 1)) {
+            assertEquals(Result.Error(AppError.ValidationError(ErrorCode.INVALID_ROW_COUNT)), useCase(params(rows)))
+        }
         coVerify(exactly = 0) { repository.addPattern(any(), any()) }
     }
 

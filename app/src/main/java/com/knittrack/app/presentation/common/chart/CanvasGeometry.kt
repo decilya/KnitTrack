@@ -1,10 +1,8 @@
 package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.knittrack.app.domain.model.ChartLayout
-
-/** Текущее преобразование холста: масштаб вокруг начала координат и смещение. */
-internal data class CanvasTransform(val scale: Float, val offset: Offset)
 
 /** Клетка сетки: индекс ряда в схеме и номер колонки с нуля. */
 internal data class CanvasCell(val rowIndex: Int, val column: Int)
@@ -29,21 +27,15 @@ internal data class CanvasGeometry(
     /** Высота сетки. */
     val height: Float = layout.height * cell
 
-    /**
-     * Преобразование для холста высотой [canvasHeight]: без сдвига первый ряд
-     * стоит у нижнего края, поэтому новый ряд сверху не смещает остальные.
-     */
-    fun anchoredToBottom(canvasHeight: Float, scale: Float, pan: Offset) =
-        CanvasTransform(scale, Offset(pan.x, canvasHeight - height * scale + pan.y))
+    /** Размер сетки вместе с номерами рядов. */
+    val size: Size get() = Size(width, height)
 
-    /** Клетка под точкой [tap] или `null`, если точка вне сетки. */
-    fun cellAt(tap: Offset, transform: CanvasTransform): CanvasCell? {
-        val local = (tap - transform.offset) / transform.scale
-        val inside = local.x >= header && local.y >= 0f &&
-            local.x < width && local.y < height
+    /** Клетка в точке сетки [point] или `null`, если точка вне сетки. */
+    fun cellAt(point: Offset): CanvasCell? {
+        val inside = point.x >= header && point.y >= 0f && point.x < width && point.y < height
         return if (inside) {
-            layout.rowIndexAt((local.y / cell).toInt())
-                ?.let { CanvasCell(rowIndex = it, column = ((local.x - header) / cell).toInt()) }
+            layout.rowIndexAt((point.y / cell).toInt())
+                ?.let { CanvasCell(rowIndex = it, column = ((point.x - header) / cell).toInt()) }
         } else {
             null
         }

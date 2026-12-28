@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.res.stringResource
 import com.knittrack.app.R
+import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.CreatePatternParams
@@ -31,7 +32,7 @@ class CreatePatternDialogTest : ComposeUiTestBase() {
     private fun showDialog() {
         composeRule.setContent {
             okText = stringResource(R.string.pattern_editor_ok)
-            errorText = stringResource(R.string.pattern_editor_create_error)
+            errorText = stringResource(R.string.pattern_editor_create_error, PatternContent.MAX_ROWS)
             CreatePatternDialog(onDismiss = {}, onCreate = { created = it })
         }
     }

@@ -10,8 +10,6 @@ class ChartViewportTest {
 
     private val view = ChartViewport(content = Size(1000f, 2000f), window = Size(400f, 500f))
 
-    private fun ChartViewport.contentAt(point: Offset) = (point - offset) / scale
-
     /** Точка схемы между пальцами остаётся на месте и при увеличении, и при уменьшении. */
     @Test
     fun zoomKeepsPointUnderFingers() {
@@ -40,6 +38,17 @@ class ChartViewportTest {
         assertEquals(Offset(0f, 0f), view.movedBy(Offset(900f, 900f)).offset)
         assertEquals(Offset(-600f, -1500f), view.movedBy(Offset(-9000f, -9000f)).offset)
         assertEquals(Offset(150f, 200f), view.copy(content = Size(100f, 100f)).movedBy(Offset(70f, 70f)).offset)
+    }
+
+    /** При правке новый ряд сверху не сдвигает остальные, помещается схема в окно или нет. */
+    @Test
+    fun newRowKeepsTheOthersInPlace() {
+        for (height in listOf(100f, 2000f)) {
+            val before = view.copy(content = Size(100f, height), anchor = ChartAnchor.FIRST_STITCH).pannedTo(Offset(0f, 30f))
+            val after = before.copy(content = Size(100f, height + 32f)).pannedTo(before.pan)
+
+            assertEquals(before.offset.y + height, after.offset.y + height + 32f, 0.01f)
+        }
     }
 
     /** Ряд встаёт в середину окна при любом увеличении. */

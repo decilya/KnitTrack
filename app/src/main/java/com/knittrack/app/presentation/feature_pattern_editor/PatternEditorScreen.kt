@@ -22,6 +22,7 @@ import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternRowId
+import com.knittrack.app.domain.model.ChartLayout
 import com.knittrack.app.presentation.common.EmptyStateAction
 import com.knittrack.app.presentation.common.EmptyStateView
 import com.knittrack.app.presentation.common.LoadingView
@@ -118,11 +119,11 @@ private fun PatternEditorContent(
     }
 }
 
-/** Что править в ячейке: операцию, а в пустой — её ряд. */
+/** Что править в клетке: петлю, которая её занимает, а в пустой — её ряд. */
 private fun PatternContent.editingOf(rowId: PatternRowId, column: ColumnStart): Intent? {
-    val row = findRowById(rowId)
-    val operation = row?.operations?.find { it.columnStart == column }
-    return operation?.let { Intent.EditOperation(it) } ?: row?.let { Intent.EditRow(it) }
+    val row = findRowById(rowId) ?: return null
+    val operation = ChartLayout(this).operationAt(indexOf(row), column.value)
+    return if (operation == null) Intent.EditRow(row) else Intent.EditOperation(operation)
 }
 
 /** Окна правки операции, ряда и легенды. */
