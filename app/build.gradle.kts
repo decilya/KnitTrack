@@ -49,6 +49,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    bundle {
+        // Язык выбирают в приложении, а Play по умолчанию отдаёт только языки телефона.
+        language { enableSplit = false }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
