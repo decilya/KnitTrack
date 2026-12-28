@@ -7,6 +7,7 @@ import androidx.room.withTransaction
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.data.local.AppDatabase
 import com.knittrack.app.data.local.ImportedPatternEntity
 import com.knittrack.app.domain.model.PatternImport
@@ -19,7 +20,10 @@ import com.knittrack.app.data.mapper.toEntity
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.Project
+import com.knittrack.app.domain.entity.PatternUuid
+import com.knittrack.app.domain.entity.ProjectUuid
 import com.knittrack.app.domain.entity.Session
+import com.knittrack.app.domain.entity.SessionUuid
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.repository.BackupRepository
 import javax.inject.Inject
@@ -33,7 +37,8 @@ import com.knittrack.app.domain.model.PatternRowWithId
 class BackupRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val projectDao: ProjectDao,
-    private val sessionDao: SessionDao
+    private val sessionDao: SessionDao,
+    private val uuids: UuidGenerator
 ) : BackupRepository {
 
     override suspend fun <T> withTransaction(block: suspend () -> T): T {
@@ -42,7 +47,10 @@ class BackupRepositoryImpl @Inject constructor(
 
     override suspend fun savePatternsBatch(patterns: List<Pattern>): PatternImport =
         database.patternDao().upsertPatterns(
-            patterns.map { ImportedPatternEntity(it.toEntity(), hasBackupUuid = it.uuid != null) }
+            patterns.map { pattern ->
+                val uuid = pattern.uuid ?: PatternUuid.create(uuids.next())
+                ImportedPatternEntity(pattern.copy(uuid = uuid).toEntity(), hasBackupUuid = pattern.uuid != null)
+            }
         )
 
     override suspend fun savePatternRowsBatch(
@@ -77,10 +85,11 @@ class BackupRepositoryImpl @Inject constructor(
         batch.associate { it.id.value to saveProject(it) }
 
     private suspend fun saveProject(project: Project): Long {
-        val imported = project.toEntity()
         val local = findLocal(project)
+        val uuid = local?.uuid ?: project.uuid?.value ?: uuids.next()
+        val imported = project.copy(uuid = ProjectUuid.create(uuid)).toEntity()
         if (local != null) {
-            projectDao.updateProject(imported.copy(id = local.id, uuid = local.uuid))
+            projectDao.updateProject(imported.copy(id = local.id))
             return local.id
         }
         return projectDao.insertProject(if (projectDao.exists(imported.id)) imported.copy(id = 0L) else imported)
@@ -97,10 +106,11 @@ class BackupRepositoryImpl @Inject constructor(
     override suspend fun saveSessionsBatch(batch: List<Session>) = batch.forEach { saveSession(it) }
 
     private suspend fun saveSession(session: Session) {
-        val imported = session.toEntity()
         val local = findLocal(session)
+        val uuid = local?.uuid ?: session.uuid?.value ?: uuids.next()
+        val imported = session.copy(uuid = SessionUuid.create(uuid)).toEntity()
         when {
-            local != null -> sessionDao.updateSession(imported.copy(id = local.id, uuid = local.uuid))
+            local != null -> sessionDao.updateSession(imported.copy(id = local.id))
             sessionDao.getSessionById(imported.id) != null -> sessionDao.insertSession(imported.copy(id = 0L))
             else -> sessionDao.insertSession(imported)
         }

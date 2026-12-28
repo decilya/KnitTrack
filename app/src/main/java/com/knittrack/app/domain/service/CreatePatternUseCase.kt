@@ -1,11 +1,13 @@
 package com.knittrack.app.domain.service
 
 import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternUuid
 import com.knittrack.app.core.common.ErrorCode
 
 import com.knittrack.app.core.base.BaseUseCase
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternId
@@ -18,6 +20,7 @@ import javax.inject.Inject
  */
 class CreatePatternUseCase @Inject constructor(
     private val patternRepository: PatternRepository,
+    private val uuids: UuidGenerator,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : BaseUseCase<CreatePatternParams, PatternId>(dispatcher) {
 
@@ -32,7 +35,8 @@ class CreatePatternUseCase @Inject constructor(
                 technique = params.technique,
                 direction = params.direction,
                 isReversible = false
-            )
+            ),
+            uuid = PatternUuid.create(uuids.next())
         )
         return patternRepository.addPattern(pattern, params.rowCount)
     }

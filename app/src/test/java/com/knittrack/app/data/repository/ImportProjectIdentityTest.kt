@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
@@ -115,7 +116,7 @@ class ImportProjectIdentityTest {
             .addCallback(DatabaseCallback)
             .build()
 
-    private fun backupRepository() = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao())
+    private fun backupRepository() = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator())
 
     private suspend fun import(json: String): Result<Unit> = DataImporterImpl(
         backupRepository(), GsonBackupParser(Gson()), noBackupPreferences(), UnconfinedTestDispatcher()

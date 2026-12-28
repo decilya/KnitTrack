@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.data.local.AppDatabase
 import com.knittrack.app.data.local.DatabaseCallback
 import com.knittrack.app.domain.entity.Category
@@ -12,6 +13,7 @@ import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternUuid
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.Technique
 import com.knittrack.app.domain.service.AddProjectParams
@@ -50,7 +52,7 @@ class AttachedPatternPathTest {
             val moveChartRow = MoveChartRowUseCase(projects, ChartProgressService(patterns), dispatcher)
 
             val patternId = patterns.addPattern(emptyPattern(), RowCount.create(2)).value()
-            val projectId = AddProjectService(projects, dispatcher, FakeTimeProvider())
+            val projectId = AddProjectService(projects, dispatcher, FakeTimeProvider(), UuidGenerator())
                 .invoke(AddProjectParams("Шарф", Category.KNITTING)).value()
             AttachPatternService(projects, dispatcher).invoke(AttachPatternParams(projectId, patternId)).value()
 
@@ -75,7 +77,8 @@ class AttachedPatternPathTest {
     private fun emptyPattern() = Pattern(
         id = PatternId.ZERO,
         name = PatternName.create("Рис"),
-        reading = PatternReading(Technique.KNITTING, PatternDirection.ALTERNATING, isReversible = false)
+        reading = PatternReading(Technique.KNITTING, PatternDirection.ALTERNATING, isReversible = false),
+        uuid = PatternUuid.create("pattern-1")
     )
 
     private fun <T> Result<T>.value(): T = when (this) {

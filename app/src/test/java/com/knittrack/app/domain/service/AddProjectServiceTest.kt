@@ -1,5 +1,6 @@
 package com.knittrack.app.domain.service
 
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.FakeTimeProvider
@@ -42,11 +43,12 @@ class AddProjectServiceTest {
         addProjectService = AddProjectService(
             projectRepository = projectRepository,
             dispatcher = testDispatcher,
-            timeProvider = timeProvider
+            timeProvider = timeProvider,
+            uuids = UuidGenerator()
         )
     }
 
-    /** Новый проект сохраняется со статусом PENDING. */
+    /** Новый проект сохраняется со статусом PENDING и своим устойчивым ключом. */
     @Test
     fun execute_withPendingSyncStatus_savesProject() = runTest {
         val params = AddProjectParams(
@@ -63,7 +65,8 @@ class AddProjectServiceTest {
             projectRepository.addProject(match { project ->
                 project.name.value == "Test" &&
                 project.category == Category.KNITTING &&
-                project.metadata.syncStatus == SyncStatus.PENDING
+                project.metadata.syncStatus == SyncStatus.PENDING &&
+                project.uuid != null
             })
         }
     }

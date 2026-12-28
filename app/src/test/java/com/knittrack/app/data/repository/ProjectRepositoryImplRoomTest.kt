@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.domain.entity.PatternId
 import org.junit.Assert.assertNull
@@ -56,7 +57,8 @@ class ProjectRepositoryImplRoomTest {
                 name = "Схема",
                 technique = "KNITTING",
                 direction = "LTR",
-                isReversible = false
+                isReversible = false,
+                uuid = "pattern-1"
             )
         )
         db.patternDao().insertRowsOrThrow(
@@ -82,7 +84,8 @@ class ProjectRepositoryImplRoomTest {
         patternId = patternId,
         currentPatternRowId = currentPatternRowId,
         currentStitch = currentStitch,
-        syncStatus = "PENDING"
+        syncStatus = "PENDING",
+        uuid = UuidGenerator().next()
     )
 
     /**
@@ -227,7 +230,7 @@ class ProjectRepositoryImplRoomTest {
         try {
             seedPatternWithRows(db)
             val other = db.patternDao().insertPatternOrThrow(
-                PatternEntity(name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false)
+                PatternEntity(name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false, uuid = "pattern-3")
             )
             val id = ProjectId.create(db.projectDao().insertProject(projectEntity(currentStitch = 3).copy(totalRows = 40)))
             val repository = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())

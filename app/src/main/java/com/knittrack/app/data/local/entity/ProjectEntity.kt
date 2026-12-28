@@ -5,7 +5,6 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.util.UUID
 
 /**
  * Room-сущность проекта.
@@ -65,7 +64,7 @@ data class ProjectEntity(
     val syncStatus: String,
 
     @ColumnInfo(name = "uuid", defaultValue = "''")
-    val uuid: String = UUID.randomUUID().toString(),
+    val uuid: String,
 
     @ColumnInfo(name = "row_correction", defaultValue = "0")
     val rowCorrection: Int = 0,

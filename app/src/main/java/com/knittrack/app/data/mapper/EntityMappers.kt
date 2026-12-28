@@ -21,7 +21,6 @@ import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.StitchCount
 import com.knittrack.app.domain.entity.Session
-import java.util.UUID
 
 /**
  * Маппер [ProjectEntity] (Data слой) в [Project] (Domain слой).
@@ -57,6 +56,8 @@ private fun ProjectEntity.toDomainBase(): Project = Project(
 /**
  * Маппер [Project] (Domain слой) в [ProjectEntity] (Data слой).
  * Value Objects и enum разворачиваются в примитивы для SQLite.
+ *
+ * @throws IllegalArgumentException если у проекта нет uuid: подставленный здесь сменил бы запись.
  */
 fun Project.toEntity(): ProjectEntity = ProjectEntity(
     id = id.value,
@@ -73,7 +74,7 @@ fun Project.toEntity(): ProjectEntity = ProjectEntity(
     currentStitch = progress.currentStitch.value,
     updatedAt = metadata.updatedAt,
     syncStatus = metadata.syncStatus.name,
-    uuid = uuid?.value ?: UUID.randomUUID().toString()
+    uuid = requireNotNull(uuid) { "У проекта нет uuid" }.value
 )
 
 
@@ -111,6 +112,8 @@ fun SessionEntity.toDomain(): Session = Session(
 
 /**
  * Маппер [Session] (Domain слой) в [SessionEntity] (Data слой).
+ *
+ * @throws IllegalArgumentException если у сессии нет uuid.
  */
 fun Session.toEntity(): SessionEntity = SessionEntity(
     id = id.value,
@@ -121,5 +124,5 @@ fun Session.toEntity(): SessionEntity = SessionEntity(
     rowCount = rowCount.value,
     updatedAt = updatedAt,
     syncStatus = syncStatus.name,
-    uuid = uuid?.value ?: UUID.randomUUID().toString()
+    uuid = requireNotNull(uuid) { "У сессии нет uuid" }.value
 )

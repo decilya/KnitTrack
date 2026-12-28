@@ -3,6 +3,7 @@ package com.knittrack.app.data.repository
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
@@ -47,7 +48,7 @@ class CraftCardRoomTest {
         .addCallback(DatabaseCallback)
         .build()
     private val cards = CraftCardRepositoryImpl(db.craftCardDao())
-    private val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao())
+    private val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator())
     private val socks = ProjectId.create(1L)
     private val card = CraftCard(
         notes = CardNotes("Илья", "42", "Пятка классическая"),
@@ -66,7 +67,7 @@ class CraftCardRoomTest {
         db.projectDao().insertProject(
             ProjectEntity(
                 id = socks.value, name = "Носки", category = "KNITTING", createdAt = 5L, updatedAt = 0L,
-                totalTimeSeconds = 0L, syncStatus = "PENDING"
+                totalTimeSeconds = 0L, syncStatus = "PENDING", uuid = "project-1"
             )
         )
     }
@@ -128,7 +129,7 @@ class CraftCardRoomTest {
         db.projectDao().insertProject(
             ProjectEntity(
                 id = socks.value, name = "Чужой", category = "OTHER", createdAt = 9L, updatedAt = 0L,
-                totalTimeSeconds = 0L, syncStatus = "PENDING"
+                totalTimeSeconds = 0L, syncStatus = "PENDING", uuid = "project-2"
             )
         )
 

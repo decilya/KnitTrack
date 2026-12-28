@@ -3,6 +3,7 @@ package com.knittrack.app.domain.service
 import com.knittrack.app.core.base.BaseTest
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.PatternId
@@ -16,6 +17,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,7 +25,7 @@ import org.junit.Test
 class CreatePatternUseCaseTest : BaseTest() {
 
     private val repository: PatternRepository = mockk()
-    private val useCase = CreatePatternUseCase(repository, coroutineRule.testDispatcher)
+    private val useCase = CreatePatternUseCase(repository, UuidGenerator(), coroutineRule.testDispatcher)
 
     private fun params(rows: Int): CreatePatternParams = CreatePatternParams(
         name = PatternName.create("Схема"),
@@ -32,7 +34,7 @@ class CreatePatternUseCaseTest : BaseTest() {
         rowCount = RowCount.create(rows)
     )
 
-    /** Репозиторию передаются пустые ряды. */
+    /** Репозиторию передаётся схема без рядов, но уже со своим ключом. */
     @Test
     fun execute_callsRepositoryWithEmptyRows() = runTest {
         val captured = slot<Pattern>()
@@ -44,6 +46,7 @@ class CreatePatternUseCaseTest : BaseTest() {
         assertTrue(result is Result.Success)
         assertTrue(captured.captured.content.rows.isEmpty())
         assertEquals("Схема", captured.captured.name.value)
+        assertNotNull(captured.captured.uuid)
     }
 
     /** Схема без рядов отклоняется. */

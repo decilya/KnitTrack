@@ -15,7 +15,6 @@ import com.knittrack.app.domain.entity.PatternOperation
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.PatternUuid
-import java.util.UUID
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.entity.Technique
@@ -71,6 +70,8 @@ fun PatternRowEntity.toDomain(operations: List<PatternOperation> = emptyList()):
 /**
  * Метаданные схемы для INSERT в `patterns`. Ряды, легенда и раппорты
  * пишутся отдельными таблицами.
+ *
+ * @throws IllegalArgumentException если у схемы нет uuid.
  */
 fun Pattern.toEntity(): PatternEntity = PatternEntity(
     id = id.value,
@@ -82,7 +83,7 @@ fun Pattern.toEntity(): PatternEntity = PatternEntity(
     imageOffsetX = background.offsetX,
     imageOffsetY = background.offsetY,
     imageScale = background.scale,
-    uuid = uuid?.value ?: UUID.randomUUID().toString()
+    uuid = requireNotNull(uuid) { "У схемы нет uuid" }.value
 )
 
 /** Ряд для INSERT. `patternId` в Domain не хранится — его передаёт владелец. */

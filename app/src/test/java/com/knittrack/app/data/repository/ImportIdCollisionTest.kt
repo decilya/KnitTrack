@@ -1,5 +1,8 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.ProjectUuid
+import com.knittrack.app.domain.entity.PatternUuid
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.RecordMetadata
@@ -238,7 +241,7 @@ class ImportIdCollisionTest {
             .build()
 
     private fun exporter(db: AppDatabase) = DataExporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
         GsonBackupParser(Gson()),
         FakeTimeProvider(wallClock = 1L),
         noBackupPreferences(),
@@ -246,7 +249,7 @@ class ImportIdCollisionTest {
     )
 
     private fun importer(db: AppDatabase) = DataImporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
         GsonBackupParser(Gson()),
         noBackupPreferences(),
         UnconfinedTestDispatcher()
@@ -258,7 +261,7 @@ class ImportIdCollisionTest {
         patternName: String,
         withProject: Boolean = true,
         rowId: Long = 10L,
-        uuid: String? = null
+        uuid: String = UuidGenerator().next()
     ) {
         val symbol = Symbol(code = "K", displayName = "Лицевая", textGlyph = "V", category = SymbolCategory.STANDARD)
         db.symbolDao().upsertSymbols(listOf(symbol.toEntity()))
@@ -269,10 +272,10 @@ class ImportIdCollisionTest {
                 technique = Technique.KNITTING,
                 direction = PatternDirection.LTR,
                 isReversible = false
-            )
+            ),
+            uuid = PatternUuid.create(uuid)
         )
-        val entity = pattern.toEntity()
-        db.patternDao().insertPatternOrThrow(if (uuid == null) entity else entity.copy(uuid = uuid))
+        db.patternDao().insertPatternOrThrow(pattern.toEntity())
         val row = PatternRow(id = PatternRowId.create(rowId), rowNumber = RowNumber.create(1))
         db.patternDao().insertRowsOrThrow(listOf(row.toEntity(1L)))
         val repeat = PatternRepeat(code = "A", stitchCount = StitchCount.create(2), rowCount = RowCount.create(1))
@@ -300,6 +303,7 @@ class ImportIdCollisionTest {
             patternId = PatternId.create(1L),
             currentRowNumber = RowCount.create(1),
             currentPatternRowId = PatternRowId.create(rowId)
-        )
+        ),
+        uuid = ProjectUuid.create(UuidGenerator().next())
     )
 }

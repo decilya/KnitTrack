@@ -1,5 +1,9 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.SessionUuid
+import com.knittrack.app.domain.entity.ProjectUuid
+import com.knittrack.app.domain.entity.PatternUuid
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.domain.entity.PatternReading
 import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.RecordMetadata
@@ -199,7 +203,8 @@ class DataRoundTripTest {
                     technique = Technique.KNITTING,
                     direction = PatternDirection.LTR,
                     isReversible = false
-                )
+                ),
+                uuid = PatternUuid.create(UuidGenerator().next())
             )
             dest.patternDao().insertPatternOrThrow(localPattern.toEntity())
             val localRow = PatternRow(
@@ -309,7 +314,7 @@ class DataRoundTripTest {
             .build()
 
     private fun exporter(db: AppDatabase) = DataExporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
         GsonBackupParser(Gson()),
         FakeTimeProvider(wallClock = 1L),
         noBackupPreferences(),
@@ -317,7 +322,7 @@ class DataRoundTripTest {
     )
 
     private fun importer(db: AppDatabase) = DataImporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
         GsonBackupParser(Gson()),
         noBackupPreferences(),
         UnconfinedTestDispatcher()
@@ -348,7 +353,8 @@ class DataRoundTripTest {
             technique = Technique.KNITTING,
             direction = PatternDirection.LTR,
             isReversible = false
-        )
+        ),
+        uuid = PatternUuid.create(UuidGenerator().next())
     )
 
     private fun firstRow() = PatternRow(
@@ -382,7 +388,8 @@ class DataRoundTripTest {
             patternId = PatternId.create(1L),
             currentRowNumber = RowCount.create(1),
             currentPatternRowId = PatternRowId.create(10L)
-        )
+        ),
+        uuid = ProjectUuid.create(UuidGenerator().next())
     )
 
     private fun session() = Session(
@@ -393,7 +400,8 @@ class DataRoundTripTest {
         durationSeconds = Duration.create(100L),
         rowCount = RowCount.create(10),
         updatedAt = 200L,
-        syncStatus = SyncStatus.PENDING
+        syncStatus = SyncStatus.PENDING,
+        uuid = SessionUuid.create(UuidGenerator().next())
     )
 
     /**

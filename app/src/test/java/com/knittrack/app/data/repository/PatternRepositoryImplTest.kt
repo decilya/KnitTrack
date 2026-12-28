@@ -58,7 +58,8 @@ class PatternRepositoryImplTest {
         name = "Схема",
         technique = "KNITTING",
         direction = "LTR",
-        isReversible = false
+        isReversible = false,
+        uuid = "pattern-1"
     )
     private val rows = listOf(
         PatternRowEntity(id = 10L, patternId = 1L, rowNumber = 1),

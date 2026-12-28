@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.data.local.AppDatabase
@@ -114,7 +115,7 @@ class BackupPreferencesRoundTripTest {
         suspend fun export(): ByteArray {
             val bytes = ByteArrayOutputStream()
             val exporter = DataExporterImpl(
-                BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+                BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
                 GsonBackupParser(Gson()), FakeTimeProvider(wallClock = 1L), preferences, dispatcher
             )
             assertTrue(exporter.exportTo(bytes) is Result.Success)
@@ -122,7 +123,7 @@ class BackupPreferencesRoundTripTest {
         }
 
         suspend fun import(backup: ByteArray): Result<Unit> = DataImporterImpl(
-            BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+            BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
             GsonBackupParser(Gson()), preferences, dispatcher
         ).importFrom(ByteArrayInputStream(backup))
     }

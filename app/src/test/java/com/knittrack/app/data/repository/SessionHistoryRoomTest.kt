@@ -3,6 +3,8 @@ package com.knittrack.app.data.repository
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.knittrack.app.domain.entity.SessionUuid
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
@@ -52,7 +54,7 @@ class SessionHistoryRoomTest {
         db.projectDao().insertProject(
             ProjectEntity(
                 id = scarf.value, name = "Шарф", category = "KNITTING", createdAt = 5L, updatedAt = 0L,
-                totalTimeSeconds = 0L, syncStatus = "PENDING"
+                totalTimeSeconds = 0L, syncStatus = "PENDING", uuid = "project-1"
             )
         )
         add(start = 1_000L, seconds = 36_000L, rows = 10)
@@ -66,7 +68,8 @@ class SessionHistoryRoomTest {
     private suspend fun add(start: Long, seconds: Long, rows: Int) = repository.addSessionAtomically(
         Session(
             projectId = scarf, startTimestamp = start, endTimestamp = start + seconds * 1_000L,
-            durationSeconds = Duration.create(seconds), rowCount = RowCount.create(rows), updatedAt = 0L
+            durationSeconds = Duration.create(seconds), rowCount = RowCount.create(rows), updatedAt = 0L,
+            uuid = SessionUuid.create(UuidGenerator().next())
         )
     )
 
@@ -158,7 +161,7 @@ class SessionHistoryRoomTest {
     fun correctionSurvivesBackup() = runTest(UnconfinedTestDispatcher()) {
         projects.setRows(scarf, RowCount.create(47), RowRepeat.create(6), KnittingProgress())
         val copy = ByteArrayOutputStream()
-        val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao())
+        val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator())
         val dispatcher = UnconfinedTestDispatcher()
         DataExporterImpl(backup, GsonBackupParser(Gson()), FakeTimeProvider(), noBackupPreferences(), dispatcher)
             .exportTo(copy)

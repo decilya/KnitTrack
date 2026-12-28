@@ -4,7 +4,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.util.UUID
 
 /**
  * Room-сущность схемы вязания.
@@ -22,5 +21,5 @@ data class PatternEntity(
     @ColumnInfo(name = "image_offset_x") val imageOffsetX: Float = 0f,
     @ColumnInfo(name = "image_offset_y") val imageOffsetY: Float = 0f,
     @ColumnInfo(name = "image_scale") val imageScale: Float = 1f,
-    @ColumnInfo(name = "uuid", defaultValue = "''") val uuid: String = UUID.randomUUID().toString()
+    @ColumnInfo(name = "uuid", defaultValue = "''") val uuid: String
 )

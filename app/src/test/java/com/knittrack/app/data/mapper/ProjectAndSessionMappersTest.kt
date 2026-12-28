@@ -20,6 +20,7 @@ import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.SessionUuid
 import com.knittrack.app.domain.entity.StitchCount
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** Проекты и сессии на пути в базу, в бэкап и обратно. */
@@ -59,6 +60,13 @@ class ProjectAndSessionMappersTest {
         assertEquals("проект, бэкап", project, project.toDto().toDomain())
         assertEquals("сессия, база", session, session.toEntity().toDomain())
         assertEquals("сессия, бэкап", session, session.toDto().toDomain())
+    }
+
+    /** Запись без ключа не сохраняется: подставленный случайный сделал бы из неё другую запись. */
+    @Test
+    fun recordWithoutKeyIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) { project.copy(uuid = null).toEntity() }
+        assertThrows(IllegalArgumentException::class.java) { session.copy(uuid = null).toEntity() }
     }
 
     /** Испорченные значения заменяются безопасными: одна запись не срывает чтение всех. */

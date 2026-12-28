@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.data.parser.GsonBackupParser
@@ -116,7 +117,7 @@ class StarterPatternSeederTest {
     private fun List<Pattern>.summary() = associate { it.name.value to it.stitches() } to size
 
     private fun exporter(db: AppDatabase) = DataExporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
         GsonBackupParser(Gson()),
         FakeTimeProvider(wallClock = 1L),
         noBackupPreferences(),
@@ -124,7 +125,7 @@ class StarterPatternSeederTest {
     )
 
     private fun importer(db: AppDatabase) = DataImporterImpl(
-        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao()),
+        BackupRepositoryImpl(db, db.projectDao(), db.sessionDao(), UuidGenerator()),
         GsonBackupParser(Gson()),
         noBackupPreferences(),
         Dispatchers.IO

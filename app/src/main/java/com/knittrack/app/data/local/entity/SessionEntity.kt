@@ -5,7 +5,6 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.util.UUID
 
 /**
  * Room-сущность сессии.
@@ -59,5 +58,5 @@ data class SessionEntity(
     val syncStatus: String,
 
     @ColumnInfo(name = "uuid", defaultValue = "''")
-    val uuid: String = UUID.randomUUID().toString()
+    val uuid: String
 )

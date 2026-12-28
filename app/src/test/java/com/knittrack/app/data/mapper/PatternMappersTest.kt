@@ -16,7 +16,8 @@ class PatternMappersTest {
         name = "Схема",
         technique = "CROCHET",
         direction = "ALTERNATING",
-        isReversible = true
+        isReversible = true,
+        uuid = "pattern-1"
     )
 
     /** Ряды переносятся в схему. */

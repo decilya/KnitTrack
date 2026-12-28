@@ -1,5 +1,6 @@
 package com.knittrack.app.data.repository
 
+import com.knittrack.app.domain.entity.ProjectUuid
 import com.knittrack.app.domain.entity.ProjectTotals
 import com.knittrack.app.domain.entity.RecordMetadata
 import com.knittrack.app.core.common.AppError
@@ -43,7 +44,8 @@ class ProjectRepositoryImplTest {
         createdAt = 1_000L,
         updatedAt = 2_000L,
         totalTimeSeconds = 500L,
-        syncStatus = SyncStatus.PENDING.name
+        syncStatus = SyncStatus.PENDING.name,
+        uuid = "project-1"
     )
 
     /**
@@ -77,7 +79,8 @@ class ProjectRepositoryImplTest {
             ),
             totals = ProjectTotals(
                 time = Duration.ZERO
-            )
+            ),
+            uuid = ProjectUuid.create("project-new")
         )
 
         val result = repository.addProject(project)

@@ -53,7 +53,7 @@ class DeletionRoomTest {
     @Before
     fun seed() = runTest(UnconfinedTestDispatcher()) {
         db.patternDao().insertPatternOrThrow(
-            PatternEntity(id = PATTERN, name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false)
+            PatternEntity(id = PATTERN, name = "Рис", technique = "KNITTING", direction = "LTR", isReversible = false, uuid = "pattern-1")
         )
         db.patternDao().insertRowsOrThrow(listOf(PatternRowEntity(id = 10L, patternId = PATTERN, rowNumber = 1)))
         db.symbolDao().upsertSymbols(
@@ -70,13 +70,13 @@ class DeletionRoomTest {
             ProjectEntity(
                 id = PROJECT, name = "Шарф", category = "KNITTING", createdAt = 0L, updatedAt = 0L,
                 totalTimeSeconds = 60L, totalRows = 40, targetRowCount = 90, patternId = PATTERN,
-                currentPatternRowId = 10L, currentStitch = 3, syncStatus = "SYNCED"
+                currentPatternRowId = 10L, currentStitch = 3, syncStatus = "SYNCED", uuid = "project-2"
             )
         )
         db.sessionDao().insertSession(
             SessionEntity(
                 projectId = PROJECT, startTimestamp = 0L, endTimestamp = 60_000L, durationSeconds = 60L, rowCount = 40,
-                updatedAt = 0L, syncStatus = "PENDING"
+                updatedAt = 0L, syncStatus = "PENDING", uuid = "session-3"
             )
         )
     }

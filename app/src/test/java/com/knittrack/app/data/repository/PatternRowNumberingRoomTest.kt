@@ -43,7 +43,7 @@ class PatternRowNumberingRoomTest {
         repository = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())
         listOf(PATTERN_ID, OTHER_PATTERN_ID).forEach { id ->
             db.patternDao().insertPatternOrThrow(
-                PatternEntity(id = id, name = "Схема $id", technique = "KNITTING", direction = "LTR", isReversible = false)
+                PatternEntity(id = id, name = "Схема $id", technique = "KNITTING", direction = "LTR", isReversible = false, uuid = "pattern-$id")
             )
         }
         db.patternDao().insertRowsOrThrow((1..5).map { PatternRowEntity(id = 10L + it, patternId = PATTERN_ID, rowNumber = it) })

@@ -5,6 +5,7 @@ import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.core.common.Result
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
@@ -17,13 +18,16 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 /** Сохранение сессии: что попадает в базу и что туда не попадает. */
 class SaveSessionServiceTest : BaseTest() {
 
     private val repository: SessionRepository = mockk()
-    private val service = SaveSessionService(repository, FakeTimeProvider(wallClock = NOW), coroutineRule.testDispatcher)
+    private val service =
+        SaveSessionService(repository, FakeTimeProvider(wallClock = NOW), UuidGenerator(), coroutineRule.testDispatcher)
 
     private fun params(start: Long?, seconds: Long, rows: Int) = SaveSessionParams(
         projectId = ProjectId.create(1L), startTimestamp = start,
@@ -49,7 +53,11 @@ class SaveSessionServiceTest : BaseTest() {
         assertEquals("с таймером", listOf(1_000L, 5_000L), saved.captured.run { listOf(startTimestamp, endTimestamp) })
         assertEquals(RowCount.create(5), saved.captured.rowCount)
 
+        val firstKey = saved.captured.uuid
+
         service(params(start = null, seconds = 0, rows = 3))
+        assertNotNull(firstKey)
+        assertNotEquals("у каждой сессии свой ключ", firstKey, saved.captured.uuid)
         assertEquals("без таймера", listOf(NOW, NOW), saved.captured.run { listOf(startTimestamp, endTimestamp) })
         assertEquals(RowCount.create(3), saved.captured.rowCount)
     }

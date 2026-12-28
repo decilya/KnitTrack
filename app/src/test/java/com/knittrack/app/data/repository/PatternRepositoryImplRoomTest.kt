@@ -2,6 +2,7 @@ package com.knittrack.app.data.repository
 
 import com.knittrack.app.core.common.FakeTimeProvider
 import com.knittrack.app.domain.entity.PatternReading
+import com.knittrack.app.domain.entity.PatternUuid
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.PatternOperation
@@ -70,7 +71,8 @@ class PatternRepositoryImplRoomTest {
                     name = "Схема",
                     technique = "KNITTING",
                     direction = "LTR",
-                    isReversible = false
+                    isReversible = false,
+                    uuid = "pattern-1"
                 )
             )
             db.patternDao().insertRowsOrThrow(
@@ -148,7 +150,8 @@ class PatternRepositoryImplRoomTest {
                     name = "Схема",
                     technique = "KNITTING",
                     direction = "LTR",
-                    isReversible = false
+                    isReversible = false,
+                    uuid = "pattern-2"
                 )
             )
             db.patternDao().insertRowsOrThrow(
@@ -237,6 +240,7 @@ class PatternRepositoryImplRoomTest {
             technique = Technique.KNITTING,
             direction = PatternDirection.LTR,
             isReversible = false
-        )
+        ),
+        uuid = PatternUuid.create("pattern-new")
     )
 }

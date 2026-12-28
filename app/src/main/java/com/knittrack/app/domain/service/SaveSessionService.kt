@@ -4,10 +4,12 @@ import com.knittrack.app.core.base.BaseUseCase
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.TimeProvider
+import com.knittrack.app.core.common.UuidGenerator
 import com.knittrack.app.core.di.IoDispatcher
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Session
 import com.knittrack.app.domain.entity.SessionId
+import com.knittrack.app.domain.entity.SessionUuid
 import com.knittrack.app.domain.repository.SessionRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
@@ -21,6 +23,7 @@ import javax.inject.Inject
 class SaveSessionService @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val timeProvider: TimeProvider,
+    private val uuids: UuidGenerator,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher
 ) : BaseUseCase<SaveSessionParams, SessionId>(dispatcher) {
 
@@ -42,7 +45,8 @@ class SaveSessionService @Inject constructor(
             endTimestamp = duration.endAfter(start),
             durationSeconds = duration,
             rowCount = rowCount,
-            updatedAt = now
+            updatedAt = now,
+            uuid = SessionUuid.create(uuids.next())
         )
     }
 }
