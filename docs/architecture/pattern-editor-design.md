@@ -426,6 +426,7 @@ Icon-toggle в `TopAppBar`:
 | Изменить операцию (символ/цвет/span) | Long-press на ячейке Canvas | `EditOperationDialog` | `UpdatePatternOperationUseCase` |
 | Удалить операцию | Кнопка «Удалить» в `EditOperationDialog` | — | `DeleteOperationUseCase` |
 | Переместить ряд | Long-press на `FilterChip` ряда | `RowEditorSheet` (ввод номера) | `UpdatePatternRowNumberUseCase` |
+| Добавить ряд | Кнопка «+» справа от ленты рядов | — | `AddPatternRowUseCase` |
 | Удалить ряд | Кнопка «Удалить» в `RowEditorSheet` (с подтверждением) | — | `DeletePatternRowUseCase` |
 
 ### 13.2. Компенсация скрытого жеста

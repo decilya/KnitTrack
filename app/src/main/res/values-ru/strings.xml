@@ -12,6 +12,8 @@
     <string name="pattern_editor_mode_sheet">Ячейка, затем символ</string>
     <string name="pattern_editor_row_prefix">Ряд %1$d</string>
     <string name="pattern_editor_no_rows">В схеме нет рядов</string>
+    <string name="pattern_editor_no_rows_hint">Добавьте ряд, чтобы ставить петли</string>
+    <string name="pattern_editor_add_row">Добавить ряд</string>
     <string name="pattern_editor_create">Создать</string>
     <string name="pattern_editor_create_title">Новая схема</string>
     <string name="pattern_editor_name">Название</string>

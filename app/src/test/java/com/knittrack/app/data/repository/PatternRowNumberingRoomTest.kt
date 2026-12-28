@@ -80,6 +80,19 @@ class PatternRowNumberingRoomTest {
         assertEquals(listOf(11L, 13L, 14L, 15L, 12L), rowIdsInOrder())
     }
 
+    /** Новый ряд встаёт после последнего, а в пустой схеме становится первым. */
+    @Test
+    fun newRowIsLast() = runTest {
+        db.patternDao().deleteRow(21L)
+
+        listOf(PATTERN_ID, OTHER_PATTERN_ID).forEach {
+            assertEquals(Result.Success(Unit), repository.addRow(PatternId.create(it)))
+        }
+
+        assertEquals(listOf(11L, 12L, 13L, 14L, 15L), rowIdsInOrder().dropLast(1))
+        assertEquals(listOf(1), db.patternDao().getRowsForPattern(OTHER_PATTERN_ID).map { it.rowNumber })
+    }
+
     /** После удаления нумерация без пропуска, другая схема не затронута. */
     @Test
     fun deletionClosesGap() = runTest {

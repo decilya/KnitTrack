@@ -117,6 +117,8 @@ object PatternEditorContract {
             val rowId: PatternRowId,
             val newRowNumber: RowNumber
         ) : Intent()
+        /** Добавить пустой ряд в конец схемы. */
+        data object AddRow : Intent()
         /** Удалить ряд. */
         data class DeleteRow(val rowId: PatternRowId) : Intent()
         /**

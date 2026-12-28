@@ -30,12 +30,6 @@ interface PatternRepository {
     suspend fun getOperationSpansForRow(rowId: PatternRowId): Result<List<OperationSpan>>
 
     /**
-     * Вставляет операцию в ряд.
-     *
-     * @param operation Domain-модель операции.
-     * @return [Result.Success] или [Result.Error] с [com.knittrack.app.core.common.AppError.DatabaseError].
-     */
-    /**
      * Поток лёгких проекций всех схем для селектора.
      *
      * ISP: только `id + name`. Полный `Pattern` — через [getPatternById].
@@ -44,6 +38,10 @@ interface PatternRepository {
 
     /** Число рядов схемы. */
     suspend fun getRowCount(patternId: PatternId): Result<Int>
+
+    /** Добавляет пустой ряд после последнего. */
+    suspend fun addRow(patternId: PatternId): Result<Unit>
+
     /** Принадлежит ли ряд схеме. */
     suspend fun existsRow(patternId: PatternId, rowId: PatternRowId): Result<Boolean>
 

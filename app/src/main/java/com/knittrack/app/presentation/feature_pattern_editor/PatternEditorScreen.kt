@@ -3,6 +3,7 @@ package com.knittrack.app.presentation.feature_pattern_editor
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
@@ -105,7 +106,13 @@ private fun PatternEditorContent(
             onDelete = { onIntent(Intent.DeletePattern(it)) },
             modifier = modifier
         )
-        pattern.content.rows.isEmpty() -> Text(stringResource(R.string.pattern_editor_no_rows), modifier)
+        pattern.content.rows.isEmpty() -> EmptyStateView(
+            icon = Icons.Default.GridOn,
+            title = stringResource(R.string.pattern_editor_no_rows),
+            description = stringResource(R.string.pattern_editor_no_rows_hint),
+            action = EmptyStateAction(stringResource(R.string.pattern_editor_add_row)) { onIntent(Intent.AddRow) },
+            modifier = modifier.fillMaxSize()
+        )
         else -> PatternEditorBody(
             pattern = pattern,
             state = state,

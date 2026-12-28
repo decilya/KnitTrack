@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 509 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v14; формат бэкапа 1.6.
+**Метрики:** 514 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v14; формат бэкапа 1.6.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -600,7 +600,7 @@ domain — entity, model, repository, service.
 platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
 presentation — feature_add_project, feature_card, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 509 тестов (только debug: с AGP 9 release-прогона тестов нет, release проверяется сборкой с R8).
+app/src/test — 514 тестов (только debug: с AGP 9 release-прогона тестов нет, release проверяется сборкой с R8).
 
 app/proguard-rules.pro — имена полей DTO бэкапа; остальные правила приносят библиотеки.
 

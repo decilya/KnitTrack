@@ -27,6 +27,7 @@ import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.AddPatternOperationUseCase
 import com.knittrack.app.domain.service.AddSymbolUseCase
 import com.knittrack.app.domain.service.CreatePatternParams
+import com.knittrack.app.domain.service.AddPatternRowUseCase
 import com.knittrack.app.domain.service.CreatePatternUseCase
 import com.knittrack.app.domain.service.DeleteOperationUseCase
 import com.knittrack.app.domain.service.DeletePatternRowUseCase
@@ -74,6 +75,7 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
     protected val deleteOperationUseCase: DeleteOperationUseCase = mockk()
     protected val updatePatternOperationUseCase: UpdatePatternOperationUseCase = mockk()
     protected val updatePatternRowNumberUseCase: UpdatePatternRowNumberUseCase = mockk()
+    protected val addPatternRowUseCase: AddPatternRowUseCase = mockk()
     protected val deletePatternRowUseCase: DeletePatternRowUseCase = mockk()
     protected val addSymbolUseCase: AddSymbolUseCase = mockk()
     protected val deleteSymbolUseCase: DeleteSymbolUseCase = mockk()
@@ -183,6 +185,7 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
                 deleteOperation = deleteOperationUseCase
             ),
             rowUseCases = PatternEditorRowUseCases(
+                addPatternRow = addPatternRowUseCase,
                 updatePatternRowNumber = updatePatternRowNumberUseCase,
                 deletePatternRow = deletePatternRowUseCase
             ),

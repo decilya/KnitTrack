@@ -129,6 +129,10 @@ interface PatternDao {
     @Query("SELECT COUNT(*) FROM pattern_rows WHERE pattern_id = :patternId")
     suspend fun getRowCount(patternId: Long): Int
 
+    /** Номер, который получит следующий ряд схемы. */
+    @Query("SELECT COALESCE(MAX(row_number), 0) + 1 FROM pattern_rows WHERE pattern_id = :patternId")
+    suspend fun getNextRowNumber(patternId: Long): Int
+
     /** Ряд по id или null. */
     @Query("SELECT * FROM pattern_rows WHERE id = :rowId")
     suspend fun findRow(rowId: Long): PatternRowEntity?

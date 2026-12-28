@@ -22,7 +22,7 @@ class EditHistoryCommandsTest : PatternEditorViewModelTestBase() {
 
     private val editor = EditHistoryCommands(
         PatternEditorOperationUseCases(addPatternOperationUseCase, mockk(), deleteOperationUseCase),
-        PatternEditorRowUseCases(updatePatternRowNumberUseCase, mockk())
+        PatternEditorRowUseCases(mockk(), updatePatternRowNumberUseCase, mockk())
     )
 
     private fun data(history: EditHistory) = PatternEditorContract.DataState(

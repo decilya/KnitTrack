@@ -61,6 +61,7 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
                 R.string.error_retry,
                 R.string.pattern_editor_create_title,
                 R.string.pattern_editor_undo,
+                R.string.pattern_editor_add_row,
                 R.string.pattern_editor_add_error,
                 R.string.pattern_editor_more,
                 R.string.pattern_editor_tutorial_open,
@@ -130,6 +131,16 @@ class PatternEditorScreenTest : ComposeUiTestBase() {
         composeRule.onNodeWithText(text(R.string.error_retry)).performClick()
 
         verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.Retry) }
+    }
+
+    /** Из схемы удалили все ряды: добавить новый можно прямо с пустого экрана. */
+    @Test
+    fun emptyPatternOffersToAddRow() {
+        showScreen(idle.copy(data = PatternEditorContract.DataState(pattern = pattern.copy(content = PatternContent()))))
+
+        composeRule.onNodeWithText(text(R.string.pattern_editor_add_row)).performClick()
+
+        verify(exactly = 1) { viewModel.onIntent(PatternEditorContract.Intent.AddRow) }
     }
 
     /** Без операций отменять нечего: кнопка Undo выключена. */

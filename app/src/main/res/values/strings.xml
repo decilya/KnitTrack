@@ -46,6 +46,8 @@
     <string name="pattern_editor_mode_sheet">Cell then symbol</string>
     <string name="pattern_editor_row_prefix">Row %1$d</string>
     <string name="pattern_editor_no_rows">This pattern has no rows</string>
+    <string name="pattern_editor_no_rows_hint">Add a row to start placing stitches</string>
+    <string name="pattern_editor_add_row">Add row</string>
     <string name="pattern_editor_create">Create</string>
     <string name="pattern_editor_create_title">New pattern</string>
     <string name="pattern_editor_name">Name</string>

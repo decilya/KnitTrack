@@ -7,9 +7,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,14 +34,14 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * Лента рядов: тап выбирает ряд, протяжка за ручку переносит.
+ * Лента рядов: тап выбирает ряд, протяжка за ручку переносит. Кнопка «Добавить ряд» не уезжает с лентой.
  *
  * Порядок во время протяжки живёт только здесь; в схему уходит один перенос,
  * когда ряд отпущен. Если перенос не сохранился, лента возвращается к [rows].
  *
  * @param rows Ряды в порядке номеров.
  * @param selectedRowId Выбранный ряд.
- * @param isBusy Идёт сохранение или перечитывание схемы: переносить пока нельзя.
+ * @param isBusy Идёт сохранение или перечитывание схемы: переносить и добавлять пока нельзя.
  */
 @Composable
 internal fun PatternRowStrip(
@@ -47,6 +49,22 @@ internal fun PatternRowStrip(
     selectedRowId: PatternRowId?,
     isBusy: Boolean,
     onIntent: (Intent) -> Unit
+) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        RowChips(rows, selectedRowId, isBusy, onIntent, Modifier.weight(1f))
+        IconButton(onClick = { onIntent(Intent.AddRow) }, enabled = !isBusy) {
+            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.pattern_editor_add_row))
+        }
+    }
+}
+
+@Composable
+private fun RowChips(
+    rows: List<PatternRow>,
+    selectedRowId: PatternRowId?,
+    isBusy: Boolean,
+    onIntent: (Intent) -> Unit,
+    modifier: Modifier
 ) {
     var order by remember { mutableStateOf(rows) }
     LaunchedEffect(rows, isBusy) { if (!isBusy) order = rows }
@@ -59,7 +77,7 @@ internal fun PatternRowStrip(
             ?.let { onIntent(Intent.UpdateRowNumber(row.id, it.rowNumber)) }
     }
 
-    LazyRow(state = listState, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    LazyRow(state = listState, modifier = modifier) {
         itemsIndexed(order, key = { _, row -> row.id.value }) { index, row ->
             ReorderableItem(reorderState, key = row.id.value) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -40,7 +40,7 @@ import timber.log.Timber
  * UseCase разбиты на 4 группы по причине изменения:
  * - [PatternEditorPatternUseCases] — жизненный цикл Pattern (read + create).
  * - [PatternEditorOperationUseCases] — операции в рядах (add/update/delete).
- * - [PatternEditorRowUseCases] — ряды (update rowNumber, delete).
+ * - [PatternEditorRowUseCases] — ряды (add, update rowNumber, delete).
  * - [PatternEditorSymbolUseCases] — легенда (add/delete CUSTOM).
  *
  * [PatternEditorPlatformDeps] — платформенные зависимости
@@ -81,6 +81,9 @@ class PatternEditorViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var summariesJob: Job? = null
 
+    /** Схема, которую открыли последней; пока она читается, на экране ещё прежняя. */
+    private var requestedPatternId: PatternId? = null
+
     init {
         observePatternSummaries()
         observeLegendAddButtonSetting()
@@ -114,6 +117,7 @@ class PatternEditorViewModel @Inject constructor(
             is PatternEditorContract.Intent.UpdateOperation -> updateOperation(intent)
             is PatternEditorContract.Intent.DeleteOperationFromDialog -> deleteOperationFromDialog(intent.operation)
             is PatternEditorContract.Intent.UpdateRowNumber -> updateRowNumber(intent)
+            is PatternEditorContract.Intent.AddRow -> addRow()
             is PatternEditorContract.Intent.DeleteRow -> deleteRow(intent.rowId)
         }
     }
@@ -198,6 +202,7 @@ class PatternEditorViewModel @Inject constructor(
 
     private fun loadPattern(id: PatternId) {
         loadJob?.cancel()
+        requestedPatternId = id
         _state.update { it.copy(data = it.data.copy(isLoading = true, errorRes = null)) }
         loadJob = viewModelScope.launch {
             when (val result = patternUseCases.getPatternById(id)) {
@@ -213,6 +218,7 @@ class PatternEditorViewModel @Inject constructor(
                 }
                 is Result.Error -> {
                     Timber.e(result.error.cause, "Failed to load pattern id=%d", id.value)
+                    requestedPatternId = _state.value.data.currentPatternId
                     _state.update {
                         it.copy(data = it.data.copy(isLoading = false, errorRes = R.string.pattern_editor_load_error))
                     }
@@ -304,13 +310,15 @@ class PatternEditorViewModel @Inject constructor(
 
     private fun runHistory(action: HistoryAction) {
         executeWithSaving("Failed to change operation history", action) { step ->
-            updateHistory(step.update)
-            loadPattern(step.patternId)
+            showEdited(step.patternId, step.update)
         }
     }
 
-    private fun updateHistory(change: (EditHistory) -> EditHistory) {
+    /** После правки обновляет историю и перечитывает схему, если за это время не открыли другую. */
+    private fun showEdited(patternId: PatternId, change: (EditHistory) -> EditHistory = { it }) {
+        if (patternId != requestedPatternId) return
         _state.update { it.copy(data = it.data.copy(history = change(it.data.history))) }
+        loadPattern(patternId)
     }
 
     private fun updateOperation(intent: PatternEditorContract.Intent.UpdateOperation) {
@@ -318,8 +326,7 @@ class PatternEditorViewModel @Inject constructor(
             ?: return showError(R.string.pattern_editor_operation_not_found)
         executeWithSaving("Failed to update operation", { operationUseCases.updatePatternOperation(context.params) }) { updated ->
             _state.update { it.copy(ui = it.ui.copy(editingOperation = null)) }
-            updateHistory { it.replace(updated) }
-            loadPattern(context.patternId)
+            showEdited(context.patternId) { it.replace(updated) }
         }
     }
 
@@ -328,8 +335,7 @@ class PatternEditorViewModel @Inject constructor(
         val params = DeleteOperationParams(operation.patternRowId, operation.columnStart)
         executeWithSaving("Failed to delete operation", { operationUseCases.deleteOperation(params) }) {
             _state.update { it.copy(ui = it.ui.copy(editingOperation = null)) }
-            updateHistory { it.forget(operation) }
-            loadPattern(patternId)
+            showEdited(patternId) { it.forget(operation) }
         }
     }
 
@@ -348,9 +354,13 @@ class PatternEditorViewModel @Inject constructor(
         val params = DeletePatternRowParams(patternId, rowId)
         executeWithSaving("Failed to delete row", { rowUseCases.deletePatternRow(params) }) {
             _state.update { it.copy(ui = it.ui.copy(editingRow = null)) }
-            updateHistory { it.forgetRow(rowId) }
-            loadPattern(patternId)
+            showEdited(patternId) { it.forgetRow(rowId) }
         }
+    }
+
+    private fun addRow() {
+        val patternId = _state.value.data.currentPatternId ?: return
+        executeWithSaving("Failed to add row", { rowUseCases.addPatternRow(patternId) }) { showEdited(patternId) }
     }
 
     private fun addSymbol(intent: PatternEditorContract.Intent.AddSymbol) {
@@ -361,13 +371,13 @@ class PatternEditorViewModel @Inject constructor(
             textGlyph = intent.textGlyph,
             defaultColumnSpan = intent.defaultColumnSpan
         )
-        executeWithSaving("Failed to add symbol", { symbolUseCases.addSymbol(params) }) { loadPattern(patternId) }
+        executeWithSaving("Failed to add symbol", { symbolUseCases.addSymbol(params) }) { showEdited(patternId) }
     }
 
     private fun deleteSymbol(code: String) {
         val patternId = _state.value.data.currentPatternId ?: return
         val params = DeleteSymbolParams(patternId = patternId, code = code)
-        executeWithSaving("Failed to delete symbol", { symbolUseCases.deleteSymbol(params) }) { loadPattern(patternId) }
+        executeWithSaving("Failed to delete symbol", { symbolUseCases.deleteSymbol(params) }) { showEdited(patternId) }
     }
 
     private fun showError(@StringRes res: Int) {

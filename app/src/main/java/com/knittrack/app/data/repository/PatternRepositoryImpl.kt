@@ -104,6 +104,14 @@ class PatternRepositoryImpl @Inject constructor(
     override suspend fun getRowCount(patternId: PatternId): Result<Int> =
         databaseCall("getRowCount ${patternId.value}") { Result.Success(patternDao.getRowCount(patternId.value)) }
 
+    override suspend fun addRow(patternId: PatternId): Result<Unit> = databaseCall("addRow ${patternId.value}") {
+        database.withTransaction {
+            val number = patternDao.getNextRowNumber(patternId.value)
+            patternDao.insertRowOrThrow(PatternRowEntity(patternId = patternId.value, rowNumber = number))
+        }
+        Result.Success(Unit)
+    }
+
     override suspend fun existsRow(patternId: PatternId, rowId: PatternRowId): Result<Boolean> =
         databaseCall("existsRow ${rowId.value}") {
             Result.Success(patternDao.existsRow(rowId.value, patternId.value))

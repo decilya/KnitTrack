@@ -12,6 +12,7 @@ import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.SymbolCategory
 import io.mockk.coEvery
 import io.mockk.coVerify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,43 @@ class PatternEditorViewModelEditingTest : PatternEditorViewModelTestBase() {
             ErrorMapper.map(ErrorCode.INVALID_ARGUMENT),
             (effect as PatternEditorContract.Effect.ShowError).messageResId
         )
+    }
+
+    /** Пока правка сохранялась, открыли другую схему: прежняя не возвращается, её правка не попадает в чужую историю. */
+    @Test
+    fun savedEditDoesNotReopenLeftPattern() = runTest {
+        val other = PatternId.create(2L)
+        val gate = CompletableDeferred<Unit>()
+        coEvery { addPatternOperationUseCase(any()) } coAnswers {
+            gate.await()
+            Result.Success(operation(0))
+        }
+        val vm = loadedVm()
+        advanceUntilIdle()
+        vm.onIntent(PatternEditorContract.Intent.SelectSymbol("K"))
+        vm.onIntent(PatternEditorContract.Intent.AddOperation(PatternRowId.create(10L), ColumnStart.create(0)))
+
+        vm.onIntent(PatternEditorContract.Intent.SelectPattern(other))
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(other, vm.state.value.data.currentPatternId)
+        assertEquals(EditHistory(), vm.state.value.data.history)
+    }
+
+    /** Добавленный ряд сразу виден: схема перечитывается. */
+    @Test
+    fun addedRowIsShown() = runTest {
+        coEvery { addPatternRowUseCase(PatternId.create(1L)) } returns Result.Success(Unit)
+        val vm = loadedVm()
+        advanceUntilIdle()
+        val grown = pattern().let { it.copy(content = it.content.copy(rows = listOf(row(), row(11L).copy(rowNumber = RowNumber.create(2))))) }
+        coEvery { getPatternByIdService(any()) } returns Result.Success(grown)
+
+        vm.onIntent(PatternEditorContract.Intent.AddRow)
+        advanceUntilIdle()
+
+        assertEquals(grown, vm.state.value.data.pattern)
     }
 
     /**
