@@ -31,8 +31,8 @@ All data lives in Room (SQLite) on the device. The app works fully offline. Expo
 **Localization.**
 English and Russian. The app starts in English; the language is switched on the first screen. Adding a new language means editing `arrays.xml` and one strings file - no Kotlin changes.
 
-**Sync (after v1.0).**
-In v1.0 projects are moved with a backup file. Synchronization between a user's devices will come later; projects, sessions, and patterns already have a stable `uuid` for it.
+**Desktop and sync (planned for v1.0).**
+Today projects are moved with a backup file. A desktop app comes next, then free synchronization through the user's own Google Drive; projects, sessions, and patterns already have a stable `uuid` for it.
 
 ## Screenshots
 

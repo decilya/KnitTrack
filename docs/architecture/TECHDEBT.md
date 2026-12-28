@@ -7,7 +7,7 @@
 - [x] **P3 (ISP):** снимок таймера вынесен из `SettingsRepository` в `TimerSnapshotRepository`. **Закрыто 27.12.2026.**
 - [x] **P2 (DB):** у новой установки `craft_cards` и `card_measurements` создавались без `CHECK`: проверки были только в миграции 12→13. **Закрыто 27.12.2026** (`DatabaseSchema.kt`, `DatabaseCallbackTest`).
 - [ ] **P3 (SRP):** `PatternDao` превышает две оси из трёх. Разделить после релиза — вопрос 30 в [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
-- [ ] **P3:** `TimerViewModel` и `PatternEditorViewModel` длиннее 300 строк. Это одна ось из трёх, роль у каждого одна; делить при следующей крупной правке.
+- [x] **P3:** `TimerViewModel` и `PatternEditorViewModel` длиннее 300 строк. **Закрыто 28.12.2026:** выделены `TimerChart` и `SelectionMemory`.
 
 ### Внешнее ревью 27.12.2026: к исправлению
 
