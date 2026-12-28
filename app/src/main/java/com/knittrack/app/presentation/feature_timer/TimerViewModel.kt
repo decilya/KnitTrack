@@ -3,7 +3,6 @@ package com.knittrack.app.presentation.feature_timer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
@@ -13,6 +12,7 @@ import com.knittrack.app.domain.repository.SettingsRepository
 import com.knittrack.app.domain.service.SaveSessionParams
 import com.knittrack.app.domain.service.SetProjectRowsParams
 import com.knittrack.app.domain.service.TimerState
+import com.knittrack.app.presentation.common.ErrorMapper
 import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -42,7 +42,6 @@ class TimerViewModel @Inject constructor(
     private val sessionCoordinator: TimerSessionCoordinator,
     private val progressCoordinator: ProjectProgressCoordinator,
     private val savedStateHandle: SavedStateHandle,
-    private val errorStringProvider: ErrorStringProvider,
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
@@ -260,7 +259,7 @@ class TimerViewModel @Inject constructor(
     }
 
     private suspend fun showError(result: Result.Error) {
-        _effect.send(TimerContract.Effect.ShowError(errorStringProvider.getStringRes(result.error.code)))
+        _effect.send(TimerContract.Effect.ShowError(ErrorMapper.map(result.error.code)))
     }
 
     /**

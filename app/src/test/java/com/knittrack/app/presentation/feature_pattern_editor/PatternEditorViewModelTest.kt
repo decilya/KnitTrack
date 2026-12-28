@@ -3,11 +3,11 @@ package com.knittrack.app.presentation.feature_pattern_editor
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.ErrorMapper
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternName
 import com.knittrack.app.domain.model.PatternSummary
+import com.knittrack.app.presentation.common.ErrorMapper
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

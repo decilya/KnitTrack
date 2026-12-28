@@ -5,8 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.ErrorMapper
-import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.DailyStat
 import com.knittrack.app.domain.entity.Duration
@@ -21,7 +19,6 @@ import com.knittrack.app.domain.service.SessionCorrection
 import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,9 +41,6 @@ class StatsViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
 
-    private val errorStrings = mockk<ErrorStringProvider> {
-        every { getStringRes(any()) } answers { ErrorMapper.map(firstArg()) }
-    }
     private val correctSession = mockk<CorrectSessionService>()
     private val sessionRepository = mockk<SessionRepository>()
     private val session = Session(
@@ -62,7 +56,7 @@ class StatsViewModelTest {
         DailyStat(LocalDate.of(2026, 12, day), listOf(session))
 
     private fun openStats(route: SavedStateHandle) = StatsViewModel(
-        getProjectStatisticsService, correctSession, sessionRepository, errorStrings, route
+        getProjectStatisticsService, correctSession, sessionRepository, route
     )
 
     /** Подменяет диспетчер и готовит моки. */

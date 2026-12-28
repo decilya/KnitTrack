@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
-import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.Duration
 import com.knittrack.app.domain.entity.ProjectId
@@ -16,6 +15,7 @@ import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.domain.service.CorrectSessionService
 import com.knittrack.app.domain.service.GetProjectStatisticsService
 import com.knittrack.app.domain.service.SessionCorrection
+import com.knittrack.app.presentation.common.ErrorMapper
 import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -67,7 +67,6 @@ class StatsViewModel @Inject constructor(
     private val getProjectStatisticsService: GetProjectStatisticsService,
     private val correctSession: CorrectSessionService,
     private val sessionRepository: SessionRepository,
-    private val errorStringProvider: ErrorStringProvider,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -106,7 +105,7 @@ class StatsViewModel @Inject constructor(
         _state.update { it.copy(edited = null) }
         viewModelScope.launch {
             val result = operation()
-            if (result is Result.Error) _errors.send(errorStringProvider.getStringRes(result.error.code))
+            if (result is Result.Error) _errors.send(ErrorMapper.map(result.error.code))
             loadStats()
         }
     }

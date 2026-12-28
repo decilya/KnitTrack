@@ -13,7 +13,6 @@ import com.knittrack.app.domain.entity.Project
 import com.knittrack.app.domain.entity.Category
 import com.knittrack.app.core.common.SyncStatus
 import androidx.lifecycle.SavedStateHandle
-import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeSettingsRepository
@@ -74,7 +73,6 @@ class TimerViewModelProjectSwitchTest {
         }
         return TimerViewModel(
             session, progress, SavedStateHandle(mapOf("projectId" to opened)),
-            mockk { every { getStringRes(any()) } returns R.string.error_empty_session },
             FakeSettingsRepository()
         )
     }

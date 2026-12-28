@@ -2,9 +2,6 @@ package com.knittrack.app.presentation.feature_pattern_editor
 
 import androidx.lifecycle.SavedStateHandle
 import com.knittrack.app.core.base.BaseTest
-import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.ErrorMapper
-import com.knittrack.app.core.common.ErrorStringProvider
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
@@ -81,10 +78,6 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
     protected val addSymbolUseCase: AddSymbolUseCase = mockk()
     protected val deleteSymbolUseCase: DeleteSymbolUseCase = mockk()
     protected val settingsRepository: SettingsRepository = mockk()
-
-    private val errorStringProvider: ErrorStringProvider = object : ErrorStringProvider {
-        override fun getStringRes(code: ErrorCode): Int = ErrorMapper.map(code)
-    }
 
     /**
      * Стандартный символ для операций и легенды.
@@ -197,7 +190,6 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
             platformDeps = PatternEditorPlatformDeps(
                 settingsRepository = settingsRepository,
                 savedStateHandle = savedState,
-                errorStringProvider = errorStringProvider,
                 userFiles = UserFiles(coroutineRule.testDispatcher)
             )
         )

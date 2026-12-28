@@ -2,7 +2,6 @@ package com.knittrack.app.presentation.feature_timer
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.FakeSettingsRepository
@@ -85,7 +84,6 @@ class TimerViewModelRowsTest {
 
     private fun viewModel() = TimerViewModel(
         session, progress, SavedStateHandle(mapOf("projectId" to 1L)),
-        mockk { every { getStringRes(any()) } returns R.string.error_database },
         FakeSettingsRepository()
     )
 

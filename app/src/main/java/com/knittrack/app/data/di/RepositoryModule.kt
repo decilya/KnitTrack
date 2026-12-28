@@ -23,8 +23,6 @@ import com.knittrack.app.domain.repository.ProjectRepository
 import com.knittrack.app.domain.repository.SessionDraftRepository
 import com.knittrack.app.domain.repository.SessionRepository
 import com.knittrack.app.domain.repository.TimerSnapshotRepository
-import com.knittrack.app.core.common.ErrorStringProvider
-import com.knittrack.app.data.local.AndroidErrorStringProvider
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -82,11 +80,6 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindDataExporter(impl: DataExporterImpl): DataExporter
-
-    /** Связывает [ErrorStringProvider] с реализацией. */
-    @Binds
-    @Singleton
-    abstract fun bindErrorStringProvider(impl: AndroidErrorStringProvider): ErrorStringProvider
 
     /** Связывает [DataImporter] с реализацией. */
     @Binds

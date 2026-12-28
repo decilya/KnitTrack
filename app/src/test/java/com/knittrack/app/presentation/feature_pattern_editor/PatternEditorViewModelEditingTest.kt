@@ -2,7 +2,6 @@ package com.knittrack.app.presentation.feature_pattern_editor
 
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
-import com.knittrack.app.core.common.ErrorMapper
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.PatternId
@@ -10,6 +9,7 @@ import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.Span
 import com.knittrack.app.domain.entity.SymbolCategory
+import com.knittrack.app.presentation.common.ErrorMapper
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.CompletableDeferred

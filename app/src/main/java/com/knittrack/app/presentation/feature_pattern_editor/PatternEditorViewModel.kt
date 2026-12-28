@@ -17,6 +17,7 @@ import com.knittrack.app.domain.service.DeletePatternRowParams
 import com.knittrack.app.domain.service.DeleteSymbolParams
 import com.knittrack.app.domain.service.ExportPatternPdfParams
 import com.knittrack.app.domain.service.ExportPatternSvgParams
+import com.knittrack.app.presentation.common.ErrorMapper
 import com.knittrack.app.presentation.navigation.PATTERN_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.OutputStream
@@ -320,7 +321,7 @@ class PatternEditorViewModel @Inject constructor(
     }
 
     private fun showError(error: AppError) {
-        viewModelScope.launch { _effect.send(PatternEditorContract.Effect.ShowError(platformDeps.errorStringProvider.getStringRes(error.code))) }
+        viewModelScope.launch { _effect.send(PatternEditorContract.Effect.ShowError(ErrorMapper.map(error.code))) }
     }
 
     /** Открывает туториал из меню; настройка «уже показан» такой показ не закрывает. */
