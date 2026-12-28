@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface TimerService {
     val elapsedTime: StateFlow<Long>
     val state: StateFlow<TimerState>
-    val sessionStartTime: Long
+
+    /** Начало сессии по обычным часам, мс; 0 — сессии нет. */
+    val sessionStartTime: StateFlow<Long>
 
     /**
      * Становится `true` после завершения восстановления из snapshot

@@ -27,6 +27,7 @@ import com.knittrack.app.domain.entity.RowRepeat
 import com.knittrack.app.domain.entity.RowNumber
 import com.knittrack.app.domain.entity.SessionId
 import com.knittrack.app.domain.entity.Technique
+import com.knittrack.app.domain.model.SessionDraft
 import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.SetProjectRowsParams
 import com.knittrack.app.domain.service.TimerState
@@ -35,6 +36,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -130,6 +133,22 @@ class TimerViewModelRowsTest {
         viewModel.onIntent(Intent.IncrementRow)
 
         assertEquals(20, viewModel.state.value.knittedRows)
+    }
+
+    /** Нажатия до восстановления ждут его и продолжают прежнюю сессию, а не начинают новую. */
+    @Test
+    fun tapsWaitForRestoredSession() = runTest {
+        val saved = CompletableDeferred<SessionDraft?>()
+        coEvery { session.restoredDraft() } coAnswers { saved.await() }
+        val viewModel = viewModel()
+
+        listOf(Intent.Start, Intent.IncrementRow).forEach(viewModel::onIntent)
+        verify(exactly = 0) { session.start() }
+        coVerify(exactly = 0) { session.saveDraft(any()) }
+
+        saved.complete(SessionDraft(ProjectId.create(1L), RowCount.create(5)))
+        verify(exactly = 1) { session.start() }
+        assertEquals(6, viewModel.state.value.rowCount)
     }
 
     /** Схема не вернулась — сессия остаётся целой: иначе счётчик и схема разошлись бы. */

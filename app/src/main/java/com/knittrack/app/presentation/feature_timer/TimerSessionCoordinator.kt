@@ -42,7 +42,7 @@ class TimerSessionCoordinator @Inject constructor(
 
     /** Метка старта сессии (wall clock, мс). */
     val sessionStartTime: Long
-        get() = timerService.sessionStartTime
+        get() = timerService.sessionStartTime.value
 
     /**
      * Незавершённая сессия, если она есть. Ждёт восстановления таймера, чтобы

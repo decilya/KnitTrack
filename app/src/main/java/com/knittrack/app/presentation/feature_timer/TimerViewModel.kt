@@ -61,6 +61,9 @@ class TimerViewModel @Inject constructor(
 
     private var chartLoading: Job? = null
 
+    /** Пока идёт, счётчик ещё не знает о прежней сессии. */
+    private val resuming: Job
+
     /** Что сделать после сохранения, которое ждёт подтверждения времени. */
     private var afterConfirmedSave: () -> Unit = {}
 
@@ -110,7 +113,7 @@ class TimerViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.keepScreenOnFlow.collect { enabled -> _state.update { it.copy(keepScreenOn = enabled) } }
         }
-        viewModelScope.launch { resumeSession() }
+        resuming = viewModelScope.launch { resumeSession() }
     }
 
     /**
@@ -133,9 +136,17 @@ class TimerViewModel @Inject constructor(
     }
 
     /**
-     * Единая точка входа для действий UI (MVI).
+     * Единая точка входа для действий UI (MVI). Действие ждёт, пока восстановится прежняя
+     * сессия: иначе «Старт» или «+1» сразу после запуска записали бы новую поверх неё.
      */
     fun onIntent(intent: TimerContract.Intent) {
+        viewModelScope.launch {
+            resuming.join()
+            handle(intent)
+        }
+    }
+
+    private fun handle(intent: TimerContract.Intent) {
         when (intent) {
             is TimerContract.Intent.Start -> handleStart()
             is TimerContract.Intent.Pause -> sessionCoordinator.pause()

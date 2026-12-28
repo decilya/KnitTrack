@@ -99,7 +99,7 @@ class TimerServiceImplTest {
 
             assertEquals(
                 INITIAL_WALL_MILLIS,
-                timerManager.sessionStartTime
+                timerManager.sessionStartTime.value
             )
             assertEquals(TimerState.RUNNING, timerManager.state.value)
         }
@@ -112,7 +112,7 @@ class TimerServiceImplTest {
     @Test
     fun resumeAfterPauseDoesNotChangeSessionStartTime() = runTimerTest {
         timerManager.start()
-        val firstStartTime = timerManager.sessionStartTime
+        val firstStartTime = timerManager.sessionStartTime.value
 
         timerManager.pause()
 
@@ -121,7 +121,7 @@ class TimerServiceImplTest {
         fakeTime.monotonic += 60_000L
 
         timerManager.start()
-        val secondStartTime = timerManager.sessionStartTime
+        val secondStartTime = timerManager.sessionStartTime.value
 
         assertEquals(firstStartTime, secondStartTime)
     }
@@ -179,7 +179,7 @@ class TimerServiceImplTest {
         // sessionStartTime — по-прежнему начальное значение
         assertEquals(
             INITIAL_WALL_MILLIS,
-            timerManager.sessionStartTime
+            timerManager.sessionStartTime.value
         )
     }
 
@@ -273,7 +273,7 @@ class TimerServiceImplTest {
 
         timerManager.reset()
 
-        assertEquals(0L, timerManager.sessionStartTime)
+        assertEquals(0L, timerManager.sessionStartTime.value)
         assertEquals(0L, timerManager.elapsedTime.value)
         assertEquals(TimerState.IDLE, timerManager.state.value)
     }
@@ -358,7 +358,7 @@ class TimerServiceImplTest {
         restoreTest(running(elapsedMillis = 5_000L)) { restored ->
             assertEquals(TimerState.PAUSED, restored.state.value)
             assertEquals(65L, restored.elapsedTime.value)
-            assertEquals(INITIAL_WALL_MILLIS, restored.sessionStartTime)
+            assertEquals(INITIAL_WALL_MILLIS, restored.sessionStartTime.value)
             assertEquals(TimerState.PAUSED, snapshots.snapshot?.state)
         }
     }

@@ -46,8 +46,8 @@ class TimerServiceImpl @Inject constructor(
     override val isRestored: StateFlow<Boolean> = _isRestored.asStateFlow()
 
     /** Начало сессии по обычным часам. Пауза его не меняет: это `Session.startTimestamp`. */
-    override var sessionStartTime: Long = 0L
-        private set
+    private val _sessionStartTime = MutableStateFlow(0L)
+    override val sessionStartTime: StateFlow<Long> = _sessionStartTime.asStateFlow()
 
     /** Идущая сессия; `null` — таймер остановлен. */
     @Volatile
@@ -86,9 +86,9 @@ class TimerServiceImpl @Inject constructor(
     override fun reset() {
         job?.cancel()
         session = null
-        sessionStartTime = 0L
-        _elapsedTime.value = 0L
         _state.value = TimerState.IDLE
+        _sessionStartTime.value = 0L
+        _elapsedTime.value = 0L
         scope.launch { persist() }
     }
 
@@ -100,8 +100,9 @@ class TimerServiceImpl @Inject constructor(
 
     private fun show(snapshot: TimerSnapshot, now: ClockReading) {
         session = snapshot
-        sessionStartTime = snapshot.sessionStartTime
+        // Время первым: кто следит за началом и состоянием, прочитает его уже верным.
         _elapsedTime.value = snapshot.elapsedAt(now) / MILLIS_IN_SECOND
+        _sessionStartTime.value = snapshot.sessionStartTime
         _state.value = snapshot.state
     }
 

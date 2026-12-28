@@ -38,14 +38,14 @@ class TimerNotifierTest {
     private val timerState = MutableStateFlow(TimerState.IDLE)
     private val elapsedSeconds = MutableStateFlow(0L)
     private val restored = MutableStateFlow(true)
-    private var sessionStart = 0L
+    private val sessionStart = MutableStateFlow(0L)
     private var now = NOW
 
     private val timerService = mockk<TimerService> {
         every { state } returns timerState
         every { elapsedTime } returns elapsedSeconds
         every { isRestored } returns restored
-        every { sessionStartTime } answers { sessionStart }
+        every { sessionStartTime } returns sessionStart
     }
     private val timeProvider = mockk<TimeProvider> { every { currentTimeMillis() } answers { now } }
 
@@ -55,8 +55,8 @@ class TimerNotifierTest {
     }
 
     private fun setTimer(state: TimerState, elapsed: Long, start: Long = NOW) {
-        sessionStart = start
         elapsedSeconds.value = elapsed
+        sessionStart.value = start
         timerState.value = state
     }
 
@@ -117,7 +117,7 @@ class TimerNotifierTest {
         assertEquals(now, shown()?.`when`)
     }
 
-    /** Смахнутое уведомление не возвращается каждую секунду. */
+    /** Смахнутое уведомление не возвращается каждую секунду: за секундами никто и не следит. */
     @Test
     fun dismissedNotificationDoesNotReturnOnTick() = runTest {
         setTimer(TimerState.RUNNING, elapsed = 5L)
@@ -127,6 +127,7 @@ class TimerNotifierTest {
         elapsedSeconds.value = 6L
 
         assertNull(shown())
+        assertEquals(0, elapsedSeconds.subscriptionCount.value)
     }
 
     /** Пока таймер не восстановлен, уведомление прошлого процесса не трогается. */

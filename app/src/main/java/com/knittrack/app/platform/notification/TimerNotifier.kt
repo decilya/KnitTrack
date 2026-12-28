@@ -16,7 +16,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
 /**
@@ -45,10 +44,8 @@ class TimerNotifier @Inject constructor(
     suspend fun follow() {
         createChannel()
         timerService.isRestored.first { it }
-        combine(timerService.state, timerService.elapsedTime) { state, _ ->
-            // Старт различает две сессии подряд: при смене проекта IDLE между ними можно не увидеть.
-            state to timerService.sessionStartTime
-        }.distinctUntilChanged().collect { (state, _) -> show(state) }
+        // Начало различает две сессии подряд: при смене проекта IDLE между ними можно не увидеть.
+        combine(timerService.state, timerService.sessionStartTime) { state, _ -> state }.collect(::show)
     }
 
     private fun show(state: TimerState) {
