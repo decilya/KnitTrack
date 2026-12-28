@@ -129,6 +129,16 @@ class SvgPatternRendererTest {
         assertFalse(svg.contains("script"))
     }
 
+    /** Знак виден на петле любого цвета: на тёмной он белый, на светлой чёрный. */
+    @Test
+    fun glyphIsReadableOnAnyColor() {
+        mapOf("#000080" to "#FFFFFF", "#FFD700" to "#000000").forEach { (stitch, glyph) ->
+            val svg = (renderer.exportToSvg(createPattern(colorHex = stitch)) as Result.Success).data
+
+            assertTrue(stitch, svg.contains("""fill="$glyph" text-anchor="middle""""))
+        }
+    }
+
     /** Цвет Android `#AARRGGBB` записывается без прозрачности: SVG читает байты в другом порядке. */
     @Test
     fun androidColorIsConverted() {

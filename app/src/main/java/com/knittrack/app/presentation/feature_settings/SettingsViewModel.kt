@@ -1,6 +1,5 @@
 package com.knittrack.app.presentation.feature_settings
 
-import com.knittrack.app.presentation.common.consume
 import androidx.annotation.StringRes
 import com.knittrack.app.R
 import androidx.lifecycle.ViewModel
@@ -12,6 +11,7 @@ import com.knittrack.app.domain.entity.ThemeMode
 import com.knittrack.app.domain.repository.DataExporter
 import com.knittrack.app.domain.repository.DataImporter
 import com.knittrack.app.domain.repository.SettingsRepository
+import com.knittrack.app.presentation.common.UserFiles
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -36,7 +36,8 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val localeService: LocaleService,
     private val dataExporter: DataExporter,
-    private val dataImporter: DataImporter
+    private val dataImporter: DataImporter,
+    private val userFiles: UserFiles
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsContract.State())
@@ -103,10 +104,10 @@ class SettingsViewModel @Inject constructor(
                 persist("language") { localeService.setLanguage(action.code) }
 
             is SettingsContract.Action.RequestExport ->
-                exportData(action.outputStream)
+                exportData(action.open)
 
             is SettingsContract.Action.ImportData ->
-                importData(action.inputStream)
+                importData(action.open)
         }
     }
 
@@ -121,11 +122,11 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun exportData(outputStream: OutputStream) {
+    private fun exportData(open: () -> OutputStream?) {
         if (_state.value.isExporting) return
         _state.update { it.copy(isExporting = true) }
         viewModelScope.launch {
-            val saved = outputStream.consume { dataExporter.exportTo(it) }
+            val saved = userFiles.use(open) { dataExporter.exportTo(it) }
             _state.update { it.copy(isExporting = false) }
             showMessage(
                 when (saved) {
@@ -136,11 +137,11 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun importData(inputStream: InputStream) {
+    private fun importData(open: () -> InputStream?) {
         if (_state.value.isImporting) return
         _state.update { it.copy(isImporting = true) }
         viewModelScope.launch {
-            val imported = inputStream.consume { dataImporter.importFrom(it) }
+            val imported = userFiles.use(open) { dataImporter.importFrom(it) }
             _state.update { it.copy(isImporting = false) }
             when (imported) {
                 is Result.Success -> showMessage(R.string.settings_import_success)

@@ -11,6 +11,7 @@ import com.knittrack.app.domain.entity.ThemeMode
 import com.knittrack.app.domain.repository.DataExporter
 import com.knittrack.app.domain.repository.DataImporter
 import com.knittrack.app.domain.repository.SettingsRepository
+import com.knittrack.app.presentation.common.UserFiles
 import com.knittrack.app.presentation.feature_settings.SettingsContract.Action
 import com.knittrack.app.presentation.feature_settings.SettingsContract.Effect
 import io.mockk.coEvery
@@ -58,7 +59,7 @@ class SettingsViewModelTest {
     private val exporter = mockk<DataExporter>()
     private val importer = mockk<DataImporter>()
 
-    private fun viewModel() = SettingsViewModel(settings, locale, exporter, importer)
+    private fun viewModel() = SettingsViewModel(settings, locale, exporter, importer, UserFiles(UnconfinedTestDispatcher()))
 
     private fun message(res: Int) = Effect.ShowMessage(res)
 
@@ -118,7 +119,7 @@ class SettingsViewModelTest {
         coEvery { exporter.exportTo(output) } returnsMany listOf(failure, Result.Success(Unit))
         val viewModel = viewModel()
 
-        repeat(2) { viewModel.onAction(Action.RequestExport(output)) }
+        repeat(2) { viewModel.onAction(Action.RequestExport { output }) }
 
         assertEquals(
             listOf(message(R.string.settings_export_error), message(R.string.settings_export_success)),
@@ -139,7 +140,7 @@ class SettingsViewModelTest {
             coEvery { importer.importFrom(input) } returns outcome
             val viewModel = viewModel()
 
-            viewModel.onAction(Action.ImportData(input))
+            viewModel.onAction(Action.ImportData { input })
 
             assertEquals("$outcome", message(expected), viewModel.effect.first())
             assertEquals("$outcome", false, viewModel.state.value.isImporting)
@@ -157,8 +158,8 @@ class SettingsViewModelTest {
         coEvery { importer.importFrom(input) } returns Result.Success(Unit)
         val viewModel = viewModel()
 
-        repeat(2) { viewModel.onAction(Action.RequestExport(output)) }
-        viewModel.onAction(Action.ImportData(input))
+        repeat(2) { viewModel.onAction(Action.RequestExport { output }) }
+        viewModel.onAction(Action.ImportData { input })
         assertEquals(true, viewModel.state.value.isExporting)
         gate.complete(Unit)
 

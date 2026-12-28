@@ -159,7 +159,6 @@
     <!-- Export / Reorder / Stitch actions -->
     <string name="export_success">Файл сохранён</string>
     <string name="export_failed">Ошибка экспорта</string>
-    <string name="export_open_failed">Не удалось открыть файл</string>
     <string name="pattern_editor_move_row">Перенести ряд %1$d</string>
     <string name="pattern_editor_move_row_up">Раньше</string>
     <string name="pattern_editor_move_row_down">Позже</string>

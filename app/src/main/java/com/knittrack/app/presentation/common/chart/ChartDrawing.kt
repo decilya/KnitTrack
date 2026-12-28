@@ -5,13 +5,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.domain.entity.Pattern
 import com.knittrack.app.domain.model.PlacedOperation
+import com.knittrack.app.domain.model.isBlackReadableOn
 
 /** Цвета и стили текста холста схемы. */
 internal data class CanvasStyle(
@@ -78,10 +79,7 @@ private fun DrawScope.drawOperation(painter: CanvasPainter, placed: PlacedOperat
 
 /** Чёрный или белый: что лучше видно на петле цвета [background], в том числе в тёмной теме. */
 internal fun glyphColorOn(background: Color): Color =
-    if (background.luminance() > EQUAL_CONTRAST_LUMINANCE) Color.Black else Color.White
-
-/** Яркость, при которой чёрный и белый одинаково контрастны по WCAG. */
-private const val EQUAL_CONTRAST_LUMINANCE = 0.179f
+    if (isBlackReadableOn(background.toArgb())) Color.Black else Color.White
 
 /** Подсвечивает весь ряд: заливка с рамкой видна и на цветных схемах. */
 internal fun DrawScope.drawCurrentRow(painter: CanvasPainter, rowIndex: Int) {

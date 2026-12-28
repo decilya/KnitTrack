@@ -38,6 +38,7 @@ import com.knittrack.app.domain.service.GetAllPatternSummariesService
 import com.knittrack.app.domain.service.GetPatternByIdService
 import com.knittrack.app.domain.service.UpdatePatternOperationUseCase
 import com.knittrack.app.domain.service.UpdatePatternRowNumberUseCase
+import com.knittrack.app.presentation.common.UserFiles
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -196,7 +197,8 @@ abstract class PatternEditorViewModelTestBase : BaseTest() {
             platformDeps = PatternEditorPlatformDeps(
                 settingsRepository = settingsRepository,
                 savedStateHandle = savedState,
-                errorStringProvider = errorStringProvider
+                errorStringProvider = errorStringProvider,
+                userFiles = UserFiles(coroutineRule.testDispatcher)
             )
         )
     }

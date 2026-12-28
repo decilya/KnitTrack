@@ -54,7 +54,7 @@ class PdfPatternRenderer @Inject constructor(private val sheets: ChartSheetFacto
             box.x.toFloat(), box.y.toFloat(), (box.x + box.width).toFloat(), (box.y + box.height).toFloat()
         )
         paint.style = Paint.Style.FILL
-        paint.color = sheetCell.colorHex.toPdfColor()
+        paint.color = sheetCell.fill.toPdfColor()
         drawRect(cell, paint)
 
         paint.style = Paint.Style.STROKE
@@ -63,6 +63,7 @@ class PdfPatternRenderer @Inject constructor(private val sheets: ChartSheetFacto
         drawRect(cell, paint)
 
         paint.style = Paint.Style.FILL
+        paint.color = sheetCell.glyphColor.toPdfColor()
         paint.textSize = GLYPH_SIZE
         paint.textAlign = Paint.Align.CENTER
         drawText(sheetCell.glyph, cell.centerX(), cell.centerY() + GLYPH_SIZE * BASELINE_SHIFT, paint)
@@ -78,10 +79,6 @@ class PdfPatternRenderer @Inject constructor(private val sheets: ChartSheetFacto
         drawText(line.text, line.x.toFloat(), line.centerY + line.size * BASELINE_SHIFT, paint)
     }
 
-    private fun String?.toPdfColor(): Int = try {
-        this?.let(Color::parseColor) ?: Color.WHITE
-    } catch (e: IllegalArgumentException) {
-        Timber.w(e, "Неверный цвет операции: %s", this)
-        Color.WHITE
-    }
+    /** Чёрный цвет Android — это ноль с полной непрозрачностью. */
+    private fun Int.toPdfColor(): Int = Color.BLACK or this
 }

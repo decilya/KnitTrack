@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
-import com.knittrack.app.core.common.ErrorCode
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.ColumnStart
 import com.knittrack.app.domain.entity.Pattern
@@ -19,7 +18,6 @@ import com.knittrack.app.domain.service.DeletePatternRowParams
 import com.knittrack.app.domain.service.DeleteSymbolParams
 import com.knittrack.app.domain.service.ExportPatternPdfParams
 import com.knittrack.app.domain.service.ExportPatternSvgParams
-import com.knittrack.app.presentation.common.consume
 import com.knittrack.app.presentation.navigation.PATTERN_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.OutputStream
@@ -109,8 +107,8 @@ class PatternEditorViewModel @Inject constructor(
             is PatternEditorContract.Intent.ShowEditTutorial -> showEditTutorialManually()
             is PatternEditorContract.Intent.DismissEditTutorial -> dismissEditTutorial()
             is PatternEditorContract.Intent.Retry -> retry()
-            is PatternEditorContract.Intent.ExportSvg -> exportSvg(intent.outputStream)
-            is PatternEditorContract.Intent.ExportPdf -> exportPdf(intent.outputStream)
+            is PatternEditorContract.Intent.ExportSvg -> exportSvg(intent.open)
+            is PatternEditorContract.Intent.ExportPdf -> exportPdf(intent.open)
             is PatternEditorContract.Intent.Dialog -> _state.update { it.copy(ui = it.ui.after(intent)) }
             is PatternEditorContract.Intent.AddSymbol -> addSymbol(intent)
             is PatternEditorContract.Intent.DeleteSymbol -> deleteSymbol(intent.code)
@@ -177,20 +175,18 @@ class PatternEditorViewModel @Inject constructor(
         loadPattern(patternId)
     }
 
-    private fun exportSvg(outputStream: OutputStream) = export(outputStream) {
-        patternUseCases.exportSvg(ExportPatternSvgParams(it, outputStream))
+    private fun exportSvg(open: () -> OutputStream?) = export(open) { pattern, stream ->
+        patternUseCases.exportSvg(ExportPatternSvgParams(pattern, stream))
     }
 
-    private fun exportPdf(outputStream: OutputStream) = export(outputStream) {
-        patternUseCases.exportPdf(ExportPatternPdfParams(it, outputStream))
+    private fun exportPdf(open: () -> OutputStream?) = export(open) { pattern, stream ->
+        patternUseCases.exportPdf(ExportPatternPdfParams(pattern, stream))
     }
 
-    private fun export(outputStream: OutputStream, write: suspend (Pattern) -> Result<Unit>) {
-        val pattern = _state.value.data.pattern
+    private fun export(open: () -> OutputStream?, write: suspend (Pattern, OutputStream) -> Result<Unit>) {
+        val pattern = _state.value.data.pattern ?: return showError(R.string.export_failed)
         viewModelScope.launch {
-            val saved = outputStream.consume {
-                pattern?.let { write(it) } ?: Result.Error(AppError.ValidationError(ErrorCode.SCHEMA_EMPTY))
-            }
+            val saved = platformDeps.userFiles.use(open) { write(pattern, it) }
             _effect.send(
                 when (saved) {
                     is Result.Success -> PatternEditorContract.Effect.ExportSuccess

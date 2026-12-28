@@ -5,6 +5,7 @@ import com.knittrack.app.domain.entity.PatternDirection
 import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.domain.model.ChartArea
 import com.knittrack.app.domain.model.ChartLayout
+import com.knittrack.app.domain.model.isBlackReadableOn
 
 private const val CELL_SIZE = 32
 private const val MARGIN = 24
@@ -23,8 +24,21 @@ private const val LETTER_WIDTH = 0.6
 /** Прямоугольник на листе, в пикселях. */
 internal data class SheetBox(val x: Int, val y: Int, val width: Int, val height: Int)
 
-/** Петля на листе: клетка, цвет из схемы и глиф в середине. */
-internal data class SheetCell(val box: SheetBox, val colorHex: String?, val glyph: String)
+/** Чёрный цвет листа, `0xRRGGBB`. */
+internal const val SHEET_BLACK = 0x000000
+
+/** Белый цвет листа, `0xRRGGBB`. */
+internal const val SHEET_WHITE = 0xFFFFFF
+
+/** Цвет из схемы: `#RRGGBB` или `#AARRGGBB`. */
+private val HEX_COLOR = Regex("#([0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})")
+
+/** Петля на листе: клетка цвета [fill] (`0xRRGGBB`) и глиф в середине. */
+internal data class SheetCell(val box: SheetBox, val fill: Int, val glyph: String) {
+
+    /** Цвет глифа: тот, что виден на [fill]. */
+    val glyphColor: Int = if (isBlackReadableOn(fill)) SHEET_BLACK else SHEET_WHITE
+}
 
 /** К какому краю текста относится его координата `x`. */
 internal enum class SheetAlign { START, END }
@@ -74,7 +88,7 @@ internal class ChartSheet(
 
     /** Петли в порядке отрисовки. */
     val cells: List<SheetCell> = layout.operations().map { (operation, area) ->
-        SheetCell(area.toBox(), operation.colorHex, operation.symbol.textGlyph)
+        SheetCell(area.toBox(), operation.colorHex.toRgb(), operation.symbol.textGlyph)
     }
 
     /** Название, номера рядов, легенда и пояснения. */
@@ -106,6 +120,10 @@ internal class ChartSheet(
         height = rows * CELL_SIZE
     )
 }
+
+/** Прозрачность отбрасывается; без цвета или с неверной записью петля белая. */
+private fun String?.toRgb(): Int =
+    this?.let(HEX_COLOR::matchEntire)?.let { it.groupValues.last().toInt(radix = 16) } ?: SHEET_WHITE
 
 /** Переносит текст по словам; слово длиннее строки режется. */
 private fun String.wrap(limit: Int): List<String> =

@@ -158,7 +158,6 @@
     <!-- Export / Reorder / Stitch actions -->
     <string name="export_success">File saved</string>
     <string name="export_failed">Export failed</string>
-    <string name="export_open_failed">Failed to open file</string>
     <string name="pattern_editor_move_row">Move row %1$d</string>
     <string name="pattern_editor_move_row_up">Move earlier</string>
     <string name="pattern_editor_move_row_down">Move later</string>

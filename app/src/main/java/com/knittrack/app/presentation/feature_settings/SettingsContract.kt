@@ -9,11 +9,8 @@ import java.io.OutputStream
 /**
  * Контракт для экрана настроек (MVI).
  *
- * Особенность: Action несёт потоки [OutputStream]/[InputStream] для экспорта/импорта.
- * ViewModel не знает про Uri/ContentResolver/Context, соблюдая Clean Architecture.
- *
- * Тема представлена типобезопасным enum [ThemeMode] вместо строк —
- * устранены магические строки "SYSTEM"/"LIGHT"/"DARK".
+ * Для экспорта и импорта Action несёт способ открыть файл: про Uri и ContentResolver
+ * ViewModel не знает.
  */
 object SettingsContract {
 
@@ -55,10 +52,10 @@ object SettingsContract {
         data class ToggleCrashReports(val enabled: Boolean) : Action()
         /** Сменить язык. Экран пересоздаст MainActivity. */
         data class ChangeLanguage(val code: String) : Action()
-        /** Экспортировать данные в поток. */
-        data class RequestExport(val outputStream: OutputStream) : Action()
-        /** Импортировать данные из потока. */
-        data class ImportData(val inputStream: InputStream) : Action()
+        /** Экспортировать данные в файл, который открывает [open]. */
+        data class RequestExport(val open: () -> OutputStream?) : Action()
+        /** Импортировать данные из файла, который открывает [open]. */
+        data class ImportData(val open: () -> InputStream?) : Action()
     }
 
     /** Одноразовые события экрана. */

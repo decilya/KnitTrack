@@ -51,7 +51,7 @@ fun SettingsScreen(
             ) {
                 PreferenceSections(state, viewModel::onAction)
                 PrivacySection(state.crashReportsEnabled, viewModel::onAction)
-                BackupSection(state, viewModel::onAction, showMessage)
+                BackupSection(state, viewModel::onAction)
                 HorizontalDivider(thickness = 0.5.dp)
                 AboutSection(links = aboutLinks(), onOpenFailed = { showMessage(R.string.about_open_failed) })
             }

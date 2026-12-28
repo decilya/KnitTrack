@@ -31,7 +31,7 @@ class PatternEditorExportTest : PatternEditorViewModelTestBase() {
         val viewModel = loadedVm()
         advanceUntilIdle()
 
-        listOf(Intent.ExportSvg(stream), Intent.ExportPdf(stream)).forEach { intent ->
+        listOf(Intent.ExportSvg { stream }, Intent.ExportPdf { stream }).forEach { intent ->
             viewModel.onIntent(intent)
             assertEquals(Effect.ExportSuccess, viewModel.effect.first())
         }
@@ -48,7 +48,7 @@ class PatternEditorExportTest : PatternEditorViewModelTestBase() {
         val viewModel = loadedVm()
         advanceUntilIdle()
 
-        viewModel.onIntent(Intent.ExportSvg(stream))
+        viewModel.onIntent(Intent.ExportSvg { stream })
 
         assertEquals(Effect.ExportError, viewModel.effect.first())
         coVerify(exactly = 1) { exportPatternSvgUseCase(ExportPatternSvgParams(pattern(), stream)) }

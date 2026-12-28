@@ -1,7 +1,5 @@
 package com.knittrack.app.presentation.feature_settings
 
-import android.content.ContentResolver
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -22,34 +20,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.knittrack.app.R
-import java.io.Closeable
-import java.io.IOException
-import timber.log.Timber
+import com.knittrack.app.presentation.common.openForWriting
 
 private const val BACKUP_FILE = "knittrack_backup.json"
 private const val BACKUP_TYPE = "application/json"
+
+/** Android 8 и 9 не знают расширения `.json` и считают копию файлом неизвестного типа. */
+private val IMPORT_TYPES = arrayOf(BACKUP_TYPE, "application/octet-stream", "text/plain")
 
 /** Копия данных: сохранить в файл и загрузить из файла. */
 @Composable
 internal fun BackupSection(
     state: SettingsContract.State,
-    onAction: (SettingsContract.Action) -> Unit,
-    onOpenFailed: (message: Int) -> Unit
+    onAction: (SettingsContract.Action) -> Unit
 ) {
     val files = LocalContext.current.contentResolver
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
-        if (uri != null) {
-            files.open(uri) { openOutputStream(it) }
-                ?.let { onAction(SettingsContract.Action.RequestExport(it)) }
-                ?: onOpenFailed(R.string.settings_export_error)
-        }
+        if (uri != null) onAction(SettingsContract.Action.RequestExport { files.openForWriting(uri) })
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            files.open(uri) { openInputStream(it) }
-                ?.let { onAction(SettingsContract.Action.ImportData(it)) }
-                ?: onOpenFailed(R.string.settings_import_error)
-        }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onAction(SettingsContract.Action.ImportData { files.openInputStream(uri) })
     }
     SettingsSection(title = stringResource(R.string.settings_data)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,7 +53,7 @@ internal fun BackupSection(
                 Text(stringResource(R.string.settings_export_data))
             }
             OutlinedButton(
-                onClick = { importLauncher.launch(BACKUP_TYPE) },
+                onClick = { importLauncher.launch(IMPORT_TYPES) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !state.isImporting
             ) {
@@ -73,15 +63,4 @@ internal fun BackupSection(
             }
         }
     }
-}
-
-/** Открывает файл, выбранный пользователем; null — файла нет или доступ к нему закрыт. */
-private fun <S : Closeable> ContentResolver.open(uri: Uri, opener: ContentResolver.(Uri) -> S?): S? = try {
-    opener(uri)
-} catch (e: IOException) {
-    Timber.e(e, "Не удалось открыть файл копии")
-    null
-} catch (e: SecurityException) {
-    Timber.e(e, "Нет доступа к файлу копии")
-    null
 }

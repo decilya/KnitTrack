@@ -152,11 +152,11 @@ object PatternEditorContract {
         /** Повторить загрузку после ошибки. */
         data object Retry : Intent()
 
-        /** Сохранить схему в SVG; поток закрывает ViewModel. */
-        data class ExportSvg(val outputStream: OutputStream) : Intent()
+        /** Сохранить схему в SVG, в файл, который открывает [open]. */
+        data class ExportSvg(val open: () -> OutputStream?) : Intent()
 
-        /** Сохранить схему в PDF; поток закрывает ViewModel. */
-        data class ExportPdf(val outputStream: OutputStream) : Intent()
+        /** Сохранить схему в PDF, в файл, который открывает [open]. */
+        data class ExportPdf(val open: () -> OutputStream?) : Intent()
     }
 
     /**
