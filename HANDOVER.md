@@ -1,7 +1,7 @@
 # HANDOVER — KnitTrac
 
 **Состояние:** актуальный HEAD и рабочее дерево — в git (`git log --oneline -1`, `git status --short`); в документе их не фиксируем.
-**Метрики:** 507 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v14; формат бэкапа 1.6.
+**Метрики:** 512 тестов (по XML-отчёту debug), 0 failures; Detekt: 0, baseline пуст; Room v14; формат бэкапа 1.6.
 **История:** закрытые сессии, P0-блокеры и 7-дневный план — в [docs/architecture/HANDOVER-ARCHIVE.md](docs/architecture/HANDOVER-ARCHIVE.md). Долг — в [docs/architecture/TECHDEBT.md](docs/architecture/TECHDEBT.md).
 
 ---
@@ -41,9 +41,9 @@
 
 ## 2. ЦЕЛЬ v1.0
 
-Релиз в Google Play через 2.5–3 месяца от октября 2026 (ориентир — январь 2027). Scope: таймер, проекты, сессии, статистика, настройки, счётчик рядов, редактор схем, перенос данных бэкапом. Релиз не ждёт сервер Sync: если он не готов, v1.0 выходит локальной.
+Релиз в Google Play через 2.5–3 месяца от октября 2026 (ориентир — январь 2027). Scope: таймер, проекты, сессии, статистика, настройки, счётчик рядов, редактор схем, перенос данных бэкапом. v1.0 выходит без синхронизации, без своего сервера и без платных сервисов.
 
-Sync: свой сервер на Symfony по контракту OpenAPI, без Firestore.
+Sync после v1.0: сначала бесплатно, через Google Drive пользователя; свой сервер на Symfony — позже. Сравнение вариантов — [ROADMAP.md](ROADMAP.md#sync).
 
 Firebase используется только для Crashlytics. Data Safety Declaration в Play.
 
@@ -71,7 +71,7 @@ Firebase используется только для Crashlytics. Data Safety D
 | 20 | Переключатель «Уведомления» убирается из настроек и из бэкапа: разрешение запрашивается при старте таймера. |
 | 21 | UUID проектов и сессий — раньше Sync, в той же v11; бэкап 1.4 несёт все три uuid и сопоставляет по ним. Тег: `[Owner-approved: migration v11 - drop project_progress, CHECK pattern_repeats, trigger repeat_code guard, patterns.uuid, projects.uuid, sessions.uuid]`. |
 | 22 | Переключатель вибрации — один boolean в DataStore, по умолчанию включён, входит в бэкап. |
-| 23 | Сервер Sync — свой Symfony, без Firestore; Crashlytics остаётся. Сначала контракт OpenAPI, клиент по нему. Релиз v1.0 сервер не ждёт. |
+| 23 | Сервер Sync — свой Symfony, без Firestore; Crashlytics остаётся. Сначала контракт OpenAPI, клиент по нему. Релиз v1.0 сервер не ждёт. **Дополнено 28.12.2026:** до своего сервера — бесплатная синхронизация через Google Drive пользователя. |
 | 24 | Рекламы в v1.0 нет. Подписку рассматривать после релиза, если понадобится. |
 | 25 | State редактора остаётся разбитым на `data` / `ui` / `selection`. |
 
@@ -97,7 +97,8 @@ Firebase используется только для Crashlytics. Data Safety D
 Сделано: uuid и бэкап 1.4 (21), настройки (20, 22), ряды без времени (19), перетаскивание рядов по критериям §3.1, контракт Sync — [sync-openapi.yaml](docs/api/sync-openapi.yaml) (23), статистика по местным дням, понятные ошибки импорта, чистка неиспользуемого кода.
 
 1. **ТЗ до запуска v1.0** — [release-spec-v1.0.md](docs/product/release-spec-v1.0.md); основания: [анализ по шести ролям](docs/product/analysis-six-roles.md) и [обзор рынка](docs/product/market-2026-12.md). Код пунктов C-1–C-16 готов; остались шаги владельца и закрытый тест.
-2. **Сервер Sync** на Symfony и Android-клиент по контракту — после v1.0. В редакторе до релиза только исправления ошибок.
+   Из [внешнего ревью](docs/architecture/TECHDEBT.md) остался пункт 3 (`DataStoreModule.kt`): нужно разрешение владельца.
+2. **Sync** — после v1.0: сначала через Google Drive, свой сервер на Symfony позже ([ROADMAP.md](ROADMAP.md#sync)). В редакторе до релиза только исправления ошибок.
 3. **Проверка на устройстве** (владелец) — ни одно изменение 25–27.12.2026 на реальном устройстве не проверялось: старт таймера, жесты, PDF.
 4. **Замер скорости Canvas** — от него зависит, нужна ли отложенная загрузка операций.
 
@@ -599,7 +600,7 @@ domain — entity, model, repository, service.
 platform — timer (TimerServiceImpl, SystemTimeProvider), notification (TimerNotifier), di.
 presentation — feature_add_project, feature_card, feature_pattern_editor, feature_projects, feature_settings, feature_stats, feature_timer, navigation, common. ui — theme.
 
-app/src/test — 507 тестов (только debug: с AGP 9 release-прогона тестов нет, release проверяется сборкой с R8).
+app/src/test — 512 тестов (только debug: с AGP 9 release-прогона тестов нет, release проверяется сборкой с R8).
 
 app/proguard-rules.pro — имена полей DTO бэкапа; остальные правила приносят библиотеки.
 

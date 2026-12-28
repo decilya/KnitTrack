@@ -145,7 +145,7 @@
 ## 12. Тест-план
 - Pre-v7 PR: `test.assets`, Coil, Backup DTO 1.1, VO (6-8 часов).
 - Domain: `ProgressService`, `AddPatternOperationService`, `Pattern`.
-- Migration: `Migration4To5Test` (Robolectric + `RAISE(ABORT)`).
+- База: `DatabaseCallbackTest` (Robolectric, триггеры и `CHECK`).
 - Repository: overlap, `getOperationsForRow`, round-trip backup.
 - ViewModel: process-death, конкурентность.
 

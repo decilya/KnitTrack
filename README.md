@@ -2,9 +2,9 @@
 
 > Time tracking for knitters, crocheters, and other fiber crafters.
 
-KnitTrac is an Android app for tracking the time you spend on knitting, crochet, beadwork, and macrame. It is built for people who work on a project over weeks or months and want to know where their time goes - without juggling a spreadsheet.
+KnitTrac is an Android app for counting rows and tracking the time you spend on knitting, crochet, cross-stitch, beadwork, and macrame. It is built for people who work on a project over weeks or months and want to know where their time goes - without juggling a spreadsheet.
 
-The timer keeps running in the background, sessions are stored locally, and daily statistics show how a project progresses. When the sync feature lands, your projects will follow you between devices.
+The timer keeps running in the background, sessions are stored locally, and daily statistics show how a project progresses. You can move your projects to another device with a backup file.
 
 [Русская версия](README.ru.md)
 
@@ -14,10 +14,16 @@ The timer keeps running in the background, sessions are stored locally, and dail
 The timer is based on monotonic time (`elapsedRealtime`), not wall clock. NTP adjustments, manual clock changes, and daylight-saving transitions do not distort the elapsed time. It is counted from the saved start, so it stays correct when you leave the app or the system stops it; no background service is needed.
 
 **Projects with categories.**
-Every project has a name, a category (knitting, crochet, beading, macrame), and a global row counter. The counter is on the project level, not the session level: you can pick up the same scarf tomorrow and continue where you left off.
+Every project has a name, a category (knitting, crochet, cross-stitch, beading, macrame), and a global row counter. The counter is on the project level, not the session level: you can pick up the same scarf tomorrow and continue where you left off.
+
+**Charts.**
+Start from a ready-made chart or draw your own in the editor. A chart can be attached to a project: it follows the row counter and opens full screen. Export to PDF and SVG.
+
+**Project card.**
+Tools, materials, gauge, and measurements are kept with the project. Every field is optional.
 
 **Sessions and daily statistics.**
-Each timer run creates a session with a start time, duration, and optional notes. Sessions aggregate into per-day statistics with a chart, so you can see how much time you actually spent this week.
+Each timer run creates a session with a start time, duration, and row count. Sessions aggregate into per-day statistics with a chart, so you can see how much time you actually spent this week.
 
 **Local-first.**
 All data lives in Room (SQLite) on the device. The app works fully offline. Export and import use streaming JSON (`JsonWriter` / `JsonReader`) so even large backups do not blow up memory.
@@ -25,8 +31,8 @@ All data lives in Room (SQLite) on the device. The app works fully offline. Expo
 **Localization.**
 Russian and English out of the box. Adding a new language means editing `arrays.xml` and one strings file - no Kotlin changes.
 
-**Sync (in progress).**
-Two-way synchronization between a user's devices is on the roadmap for v1.0. Projects and sessions already carry `updated_at` and `sync_status`; patterns have a stable `uuid`.
+**Sync (after v1.0).**
+In v1.0 projects are moved with a backup file. Synchronization between a user's devices will come later; projects, sessions, and patterns already have a stable `uuid` for it.
 
 ## Screenshots
 
@@ -91,7 +97,7 @@ A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Cl
 
 ## Testing
 
-507 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
+512 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
 
     .\gradlew.bat clean test
 
