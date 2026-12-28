@@ -25,6 +25,9 @@ import org.junit.Test
 class ProjectsListScreenTest : ComposeUiTestBase() {
 
     private val viewModel = mockk<ProjectsListViewModel>(relaxed = true)
+    private val languageViewModel = mockk<LanguageViewModel>(relaxed = true) {
+        every { current } returns MutableStateFlow(null)
+    }
     private val events = mutableListOf<ProjectsDestination>()
     private val strings = mutableMapOf<Int, String>()
 
@@ -42,7 +45,7 @@ class ProjectsListScreenTest : ComposeUiTestBase() {
                 R.string.project_menu, R.string.pattern_choose, R.string.pattern_none,
                 R.string.project_edit, R.string.project_delete, R.string.action_delete)
                 .forEach { strings[it] = stringResource(it) }
-            ProjectsListScreen(onNavigate = { events += it }, viewModel = viewModel)
+            ProjectsListScreen({ events += it }, viewModel, languageViewModel)
         }
     }
 

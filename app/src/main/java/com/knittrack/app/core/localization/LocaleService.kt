@@ -2,10 +2,8 @@ package com.knittrack.app.core.localization
 
 import android.content.Context
 import android.content.res.Configuration
-import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
@@ -14,7 +12,6 @@ import com.knittrack.app.core.common.Result
 import com.knittrack.app.core.preferences.editSafely
 import com.knittrack.app.core.preferences.safeData
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,19 +32,15 @@ import javax.inject.Singleton
 data class LanguageOption(val code: String, val displayName: String)
 
 /**
- * Сервис локализации приложения.
+ * Язык приложения: один на весь интерфейс и не зависит от языка телефона.
  *
- * Особенности:
- * - Список поддерживаемых языков читается из res/values/arrays.xml,
- *   что позволяет добавлять новые языки БЕЗ правок Kotlin-кода.
- * - Первый запуск: берёт язык системы, если он поддерживается; иначе fallback "en".
- * - Смена языка: сохраняет в DataStore + применяет к Configuration + требует recreate().
+ * - Список языков читается из res/values/arrays.xml, новый добавляется без правок Kotlin.
+ * - Пока язык не выбран, приложение на английском.
+ * - Ресурсы переводит [localize]: у приложения и у каждого экрана они свои.
  *
- * DataStore<Preferences> инжектится через Hilt из core/di/DataStoreModule —
- * единственный источник истины для файла settings.preferences_pb. Это исключает
- * дубликат DataStore и рантайм-краш "multiple DataStores active for the same file".
+ * DataStore один на приложение и приходит из DataStoreModule: второй на тот же файл роняет приложение.
  *
- * @param context Контекст приложения — для доступа к Configuration и ресурсам.
+ * @param context Контекст приложения.
  * @param dataStore Общий DataStore, предоставляемый DataStoreModule.
  */
 @Singleton
@@ -58,14 +50,10 @@ class LocaleService @Inject constructor(
 ) {
     private val languageKey = stringPreferencesKey("app_language")
 
-    /**
-     * Флаг завершения инициализации языка.
-     *
-     * true — [ensureLanguageInitialized] отработала (успех или ошибка),
-     * можно скрывать splash-экран. false — splash ещё держится.
-     */
-    private val _isInitialized = MutableStateFlow(false)
-    val isInitialized: StateFlow<Boolean> = _isInitialized.asStateFlow()
+    private val _language = MutableStateFlow<String?>(null)
+
+    /** Действующий язык; null — настройки ещё не прочитаны и показывать экран рано. */
+    val language: StateFlow<String?> = _language.asStateFlow()
 
     /**
      * Список поддерживаемых языков, читается из ресурсов.
@@ -90,56 +78,13 @@ class LocaleService @Inject constructor(
         }
     }
 
-    /**
-     * Язык по умолчанию.
-     * Если системный язык поддерживается — используется он, иначе fallback (en).
-     */
-    private val defaultLanguage: String
-        get() {
-            val systemLang = Locale.getDefault().language
-            return if (supportedLanguages.any { it.code == systemLang }) systemLang
-            else FALLBACK_LANGUAGE
-        }
+    /** Включает сохранённый язык. Вызывается один раз при запуске, до первого экрана. */
+    suspend fun ensureLanguageInitialized() = use(getCurrentLanguageFlow().first())
 
-    /**
-     * Инициализирует язык при первом запуске и применяет сохранённый язык при каждом старте.
-     *
-     * Вызывается синхронно из Application.onCreate — до первого рендера UI,
-     * чтобы первый кадр показывался на нужном языке.
-     */
-    suspend fun ensureLanguageInitialized() {
-        try {
-            val prefs = dataStore.data.first()
-            val storedLanguage = prefs[languageKey]
-            val initial = storedLanguage ?: defaultLanguage
-
-            // Если язык ранее не сохранялся — сохраняем его для консистентности.
-            if (storedLanguage == null) {
-                dataStore.edit { it[languageKey] = initial }
-            }
-
-            // Всегда применяем к Configuration — на первом и последующих запусках.
-            updateLocale(initial)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            // DataStore недоступен — работаем на системной локали.
-            // UI-поток getCurrentLanguageFlow() вернёт defaultLanguage.
-            Timber.e(e, "ensureLanguageInitialized: DataStore I/O failed, using system locale")
-        } catch (e: Exception) {
-            Timber.e(e, "ensureLanguageInitialized: unexpected error, using system locale")
-        } finally {
-            // Сбрасываем splash даже при ошибке: лучше показать UI на системном
-            // языке, чем застрять на splash-экране навсегда.
-            _isInitialized.value = true
-        }
+    /** Выбранный язык, а пока его не выбирали — [DEFAULT_LANGUAGE]. */
+    fun getCurrentLanguageFlow(): Flow<String> = dataStore.safeData.map { prefs ->
+        prefs[languageKey]?.takeIf { stored -> supportedLanguages.any { it.code == stored } } ?: DEFAULT_LANGUAGE
     }
-
-    /**
-     * Поток текущего кода языка (для UI-селектора в настройках).
-     */
-    fun getCurrentLanguageFlow(): Flow<String> =
-        dataStore.safeData.map { prefs -> prefs[languageKey] ?: defaultLanguage }
 
     /**
      * Устанавливает язык пользователя.
@@ -158,28 +103,37 @@ class LocaleService @Inject constructor(
             )
         }
         return dataStore.editSafely("setLanguage") { it[languageKey] = langCode }
-            .onSuccess { updateLocale(langCode) }
+            .onSuccess { use(langCode) }
+    }
+
+    private fun use(langCode: String) {
+        translate(context, langCode)
+        _language.value = langCode
     }
 
     /**
-     * Применяет локаль к ресурсам приложения.
-     * Использует deprecated API updateConfiguration — актуально до Android 13 (T).
-     *
-     * VisibleForTesting: метод вызывается напрямую только из LocaleServiceTest.
-     * В продукте всегда идёт через ensureLanguageInitialized или setLanguage.
+     * Переводит ресурсы [target] на действующий язык. Нужно каждому новому экрану, а приложению —
+     * после смены настроек телефона: система возвращает ресурсы к своему языку.
      */
-    @VisibleForTesting
-    internal fun updateLocale(langCode: String) {
-        val locale = Locale.forLanguageTag(langCode)
-        Locale.setDefault(locale)
-        val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
-        @Suppress("DEPRECATION")
-        context.resources.updateConfiguration(config, context.resources.displayMetrics)
+    fun localize(target: Context) {
+        language.value?.let { translate(target, it) }
     }
 
-    /** Константы сервиса локализации. */
+    /** Контекст на языке [langCode]; действующий язык не меняется. */
+    fun contextIn(langCode: String): Context = context.createConfigurationContext(configurationOf(context, langCode))
+
+    private fun translate(target: Context, langCode: String) {
+        Locale.setDefault(Locale.forLanguageTag(langCode))
+        @Suppress("DEPRECATION") // Замена работает только с Android 13.
+        target.resources.updateConfiguration(configurationOf(target, langCode), target.resources.displayMetrics)
+    }
+
+    private fun configurationOf(target: Context, langCode: String): Configuration =
+        Configuration(target.resources.configuration).apply { setLocale(Locale.forLanguageTag(langCode)) }
+
+    /** Язык до первого выбора. */
     companion object {
-        /** Fallback-язык, если системный не поддерживается. */
-        const val FALLBACK_LANGUAGE = "en"
+        /** Английский — решение владельца; переключатель есть на первом экране. */
+        const val DEFAULT_LANGUAGE = "en"
     }
 }

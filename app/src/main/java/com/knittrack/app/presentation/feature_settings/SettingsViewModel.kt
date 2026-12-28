@@ -19,7 +19,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -31,7 +30,6 @@ import javax.inject.Inject
  * ViewModel для экрана настроек.
  *
  * Собирает настройки приложения и запускает экспорт и импорт данных.
- * Язык влияет на Configuration, поэтому после смены требуется recreate() Activity.
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -97,7 +95,7 @@ class SettingsViewModel @Inject constructor(
                 persist("legend add button") { settingsRepository.setLegendAddButtonVisible(action.enabled) }
 
             is SettingsContract.Action.ChangeLanguage ->
-                changeLanguage(action.code)
+                persist("language") { localeService.setLanguage(action.code) }
 
             is SettingsContract.Action.RequestExport ->
                 exportData(action.outputStream)
@@ -114,22 +112,6 @@ class SettingsViewModel @Inject constructor(
             if (result is Result.Error) {
                 Timber.e(result.error.cause, "Failed to save setting: %s", name)
                 showMessage(R.string.settings_error_generic)
-            }
-        }
-    }
-
-    /**
-     * Меняет язык и эмитит [SettingsContract.Effect.RecreateActivity], чтобы Screen
-     * переприменил ресурсы.
-     */
-    private fun changeLanguage(code: String) {
-        viewModelScope.launch {
-            when (val r = localeService.setLanguage(code)) {
-                is Result.Success -> _effect.send(SettingsContract.Effect.RecreateActivity)
-                is Result.Error -> {
-                    Timber.e(r.error.cause, "Failed to change language to: %s", code)
-                    showMessage(R.string.settings_error_generic)
-                }
             }
         }
     }
@@ -156,7 +138,7 @@ class SettingsViewModel @Inject constructor(
             val imported = inputStream.consume { dataImporter.importFrom(it) }
             _state.update { it.copy(isImporting = false) }
             when (imported) {
-                is Result.Success -> announceImportSuccess()
+                is Result.Success -> showMessage(R.string.settings_import_success)
                 is Result.Error -> showMessage(importErrorMessage(imported.error.code))
             }
         }
@@ -172,15 +154,6 @@ class SettingsViewModel @Inject constructor(
 
     private suspend fun showMessage(@StringRes messageRes: Int) =
         _effect.send(SettingsContract.Effect.ShowMessage(messageRes))
-
-    /** Сообщает об успехе; если бэкап сменил язык, экран пересоздаётся. */
-    private suspend fun announceImportSuccess() {
-        val languageBefore = _state.value.currentLanguage
-        showMessage(R.string.settings_import_success)
-        if (localeService.getCurrentLanguageFlow().first() != languageBefore) {
-            _effect.send(SettingsContract.Effect.RecreateActivity)
-        }
-    }
 
     /** Значения потоков настроек на один момент. */
     private data class SettingsSnapshot(

@@ -48,7 +48,7 @@ object SettingsContract {
         data class ToggleKeepScreenOn(val enabled: Boolean) : Action()
         /** Показать или скрыть кнопку добавления в легенде. */
         data class ToggleLegendAddButton(val enabled: Boolean) : Action()
-        /** Смена языка. Требует recreate() Activity для применения. */
+        /** Сменить язык. Экран пересоздаст MainActivity. */
         data class ChangeLanguage(val code: String) : Action()
         /** Экспортировать данные в поток. */
         data class RequestExport(val outputStream: OutputStream) : Action()
@@ -60,7 +60,5 @@ object SettingsContract {
     sealed class Effect {
         /** Показать итог действия. */
         data class ShowMessage(@StringRes val messageRes: Int) : Effect()
-        /** Требуется перезапуск Activity для применения нового языка. */
-        data object RecreateActivity : Effect()
     }
 }

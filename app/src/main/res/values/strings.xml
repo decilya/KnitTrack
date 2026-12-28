@@ -28,7 +28,7 @@
     <string name="no_projects_yet">No projects yet. Create your first one!</string>
     <string name="no_projects_available">No projects available</string>
     <string name="select_project">Select a project</string>
-    <string name="project_rows_count">%1$d rows</string>
+    <string name="project_rows_count">Rows: %1$d</string>
     <string name="project_rows_progress">%1$d / %2$d rows</string>
 
     <!-- Timer -->
@@ -99,7 +99,7 @@
     <string name="error_retry">Retry</string>
     <string name="pattern_editor_edit_operation_title">Edit operation</string>
     <string name="pattern_editor_edit_operation_symbol">Symbol</string>
-    <string name="pattern_editor_edit_operation_span">Span override</string>
+    <string name="pattern_editor_edit_operation_span">Width (columns)</string>
     <string name="pattern_editor_edit_operation_row_span">Height (rows)</string>
     <string name="pattern_editor_edit_operation_color">Color (HEX)</string>
     <string name="pattern_editor_edit_operation_color_hex">HEX code (e.g., #FF0000)</string>
@@ -117,7 +117,7 @@
     <string name="pattern_editor_legend_title">Legend</string>
     <string name="pattern_editor_legend_open">Legend</string>
     <string name="pattern_editor_legend_add">Add symbol</string>
-    <string name="pattern_editor_legend_system">System symbols</string>
+    <string name="pattern_editor_legend_system">Built-in symbols</string>
     <string name="pattern_editor_legend_custom">Custom symbols</string>
     <string name="pattern_editor_legend_code">Code</string>
     <string name="pattern_editor_legend_name">Display name</string>
@@ -131,12 +131,12 @@
     <string name="error_invalid_backup">Invalid backup data</string>
     <string name="error_import_row_conflict">Backup rows conflict with local pattern rows. Update the backup and try again</string>
     <string name="error_stitch_without_row">Cannot count stitches without a row</string>
-    <string name="error_repeat_not_in_schema">Repeat not found in schema</string>
+    <string name="error_repeat_not_in_schema">Repeat not found in the pattern</string>
     <string name="error_symbol_already_exists">Symbol already exists</string>
     <string name="error_invalid_row_count">Row count must be at least 1</string>
-    <string name="error_system_symbol_delete">Cannot delete system symbol</string>
+    <string name="error_system_symbol_delete">Built-in symbols cannot be deleted</string>
     <string name="error_symbol_in_use">Symbol is used in operations</string>
-    <string name="error_schema_empty">Schema has no rows</string>
+    <string name="error_schema_empty">The pattern has no rows</string>
     <string name="error_empty_session">Empty session</string>
     <string name="error_symbol_not_in_legend">Symbol not in legend</string>
     <string name="error_pattern_overlap">Operation overlaps with existing one</string>
@@ -175,7 +175,7 @@
     <string name="error_target_negative">Target cannot be negative</string>
     <string name="error_project_save">Failed to save the project</string>
     <string name="error_project_name_empty">Project name cannot be empty</string>
-    <string name="error_category_required">Select a category</string>
+    <string name="error_category_required">Choose what you are making</string>
     <string name="open_projects_list">Go to projects</string>
     <string name="pattern_editor_redo">Redo</string>
     <string name="pattern_editor_operations_open">List of operations</string>
@@ -238,7 +238,7 @@
     <string name="card_recipient">Made for</string>
     <string name="card_size">Size</string>
     <string name="card_remarks">Notes</string>
-    <string name="card_colors">Colours, codes, dye lot</string>
+    <string name="card_colors">Colors, codes, dye lot</string>
     <string name="card_yarn">Yarn</string>
     <string name="card_yarn_thickness">Yarn weight</string>
     <string name="card_needles">Needles: body, ribbing</string>

@@ -66,6 +66,10 @@ interface PatternDao {
     @Query("SELECT * FROM patterns WHERE uuid = :uuid")
     suspend fun getPatternByUuid(uuid: String): PatternEntity?
 
+    /** Даёт схеме [newName], если она ещё называется одним из [oldNames]. */
+    @Query("UPDATE patterns SET name = :newName WHERE uuid = :uuid AND name IN (:oldNames) AND name <> :newName")
+    suspend fun replaceName(uuid: String, oldNames: List<String>, newName: String)
+
     /**
      * Сохраняет схемы бэкапа. С uuid схема узнаётся только по нему; без uuid
      * (бэкап до 1.4) — по совпадению id, названия, техники и направления.

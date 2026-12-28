@@ -13,12 +13,12 @@
     4. Готово. UI автоматически покажет новую опцию, Kotlin-код менять не нужно.
     -->
     <string-array name="supported_language_codes" translatable="false">
-        <item>ru</item>
         <item>en</item>
+        <item>ru</item>
     </string-array>
 
     <string-array name="supported_language_names" translatable="false">
-        <item>Русский</item>
         <item>English</item>
+        <item>Русский</item>
     </string-array>
 </resources>

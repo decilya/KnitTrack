@@ -29,7 +29,7 @@ Each timer run creates a session with a start time, duration, and row count. Ses
 All data lives in Room (SQLite) on the device. The app works fully offline. Export and import use streaming JSON (`JsonWriter` / `JsonReader`) so even large backups do not blow up memory.
 
 **Localization.**
-Russian and English out of the box. Adding a new language means editing `arrays.xml` and one strings file - no Kotlin changes.
+English and Russian. The app starts in English; the language is switched on the first screen. Adding a new language means editing `arrays.xml` and one strings file - no Kotlin changes.
 
 **Sync (after v1.0).**
 In v1.0 projects are moved with a backup file. Synchronization between a user's devices will come later; projects, sessions, and patterns already have a stable `uuid` for it.
@@ -97,7 +97,7 @@ A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Cl
 
 ## Testing
 
-513 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
+507 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
 
     .\gradlew.bat clean test
 

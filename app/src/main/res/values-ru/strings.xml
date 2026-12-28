@@ -24,7 +24,7 @@
     <string name="add_mode_project">Проект</string>
     <string name="add_mode_pattern">Схемы</string>
     <string name="save">Сохранить</string>
-    <string name="target_row_count">Целевое количество рядов (опционально)</string>
+    <string name="target_row_count">Целевое количество рядов (необязательно)</string>
     <string name="start">Старт</string>
     <string name="pause">Пауза</string>
     <string name="reset">Сброс</string>
@@ -45,7 +45,7 @@
     <string name="no_projects_yet">Пока нет проектов. Создайте первый!</string>
     <string name="no_projects_available">Нет доступных проектов</string>
     <string name="select_project">Выберите проект</string>
-    <string name="project_rows_count">%1$d рядов</string>
+    <string name="project_rows_count">Рядов: %1$d</string>
     <string name="project_rows_progress">%1$d из %2$d рядов</string>
 
     <!-- Timer -->
@@ -97,7 +97,7 @@
     <string name="pattern_editor_add_error">Не удалось добавить операцию</string>
     <string name="pattern_editor_edit_operation_title">Редактировать операцию</string>
     <string name="pattern_editor_edit_operation_symbol">Символ</string>
-    <string name="pattern_editor_edit_operation_span">Ширина (override)</string>
+    <string name="pattern_editor_edit_operation_span">Ширина (столбцы)</string>
     <string name="pattern_editor_edit_operation_row_span">Высота (ряды)</string>
     <string name="pattern_editor_edit_operation_color">Цвет (HEX)</string>
     <string name="pattern_editor_edit_operation_color_hex">HEX-код (например, #FF0000)</string>
@@ -116,11 +116,11 @@
     <string name="pattern_editor_legend_title">Легенда</string>
     <string name="pattern_editor_legend_open">Легенда</string>
     <string name="pattern_editor_legend_add">Добавить символ</string>
-    <string name="pattern_editor_legend_system">Системные символы</string>
-    <string name="pattern_editor_legend_custom">Кастомные символы</string>
+    <string name="pattern_editor_legend_system">Встроенные символы</string>
+    <string name="pattern_editor_legend_custom">Свои символы</string>
     <string name="pattern_editor_legend_code">Код</string>
     <string name="pattern_editor_legend_name">Название</string>
-    <string name="pattern_editor_legend_glyph">Глиф</string>
+    <string name="pattern_editor_legend_glyph">Знак</string>
     <string name="pattern_editor_legend_span">Ширина (колонки)</string>
     <string name="pattern_editor_legend_delete">Удалить символ</string>
     <string name="settings_pattern_editor">Редактор схем</string>
@@ -130,8 +130,8 @@
     <string name="error_database">Ошибка базы данных</string>
     <string name="error_empty_session">Пустая сессия</string>
     <string name="error_invalid_argument">Некорректный аргумент</string>
-    <string name="error_invalid_backup">Некорректные данные бэкапа</string>
-    <string name="error_import_row_conflict">Конфликт рядов схемы с локальными данными. Обновите бэкап и повторите импорт</string>
+    <string name="error_invalid_backup">Файл копии повреждён или не подходит</string>
+    <string name="error_import_row_conflict">Ряды схемы в копии не совпадают с рядами на телефоне. Сделайте новую копию и повторите импорт</string>
     <string name="error_invalid_row_count">Количество рядов должно быть не меньше 1</string>
     <string name="error_io">Ошибка ввода-вывода</string>
     <string name="error_operation_not_found">Операция не найдена</string>
@@ -148,7 +148,7 @@
     <string name="error_symbol_in_use">Символ используется в операциях</string>
     <string name="error_symbol_not_found">Символ не найден</string>
     <string name="error_symbol_not_in_legend">Символ отсутствует в легенде</string>
-    <string name="error_system_symbol_delete">Нельзя удалить системный символ</string>
+    <string name="error_system_symbol_delete">Встроенный символ нельзя удалить</string>
     <string name="error_unknown">Неизвестная ошибка</string>
     <string name="error_unsupported_language">Неподдерживаемый язык</string>
     <string name="pattern_editor_tutorial_open">Повторить обучение</string>

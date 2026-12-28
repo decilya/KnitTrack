@@ -56,9 +56,11 @@ sealed interface ProjectsDestination {
 @Composable
 fun ProjectsListScreen(
     onNavigate: (ProjectsDestination) -> Unit,
-    viewModel: ProjectsListViewModel = hiltViewModel()
+    viewModel: ProjectsListViewModel = hiltViewModel(),
+    languageViewModel: LanguageViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val language by languageViewModel.current.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
@@ -69,8 +71,16 @@ fun ProjectsListScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        languageViewModel.failures.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    }
+
     Scaffold(
-        topBar = { ProjectsTopBar(onOpenSettings = { onNavigate(ProjectsDestination.Settings) }) },
+        topBar = {
+            ProjectsTopBar(onOpenSettings = { onNavigate(ProjectsDestination.Settings) }) {
+                language?.let { LanguageMenu(languageViewModel.languages, it, languageViewModel::choose) }
+            }
+        },
         floatingActionButton = { AddButton(onNavigate) }
     ) { padding ->
         ProjectsContent(state, onNavigate, viewModel::onAction, Modifier.fillMaxSize().padding(padding))
@@ -80,10 +90,11 @@ fun ProjectsListScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProjectsTopBar(onOpenSettings: () -> Unit) {
+private fun ProjectsTopBar(onOpenSettings: () -> Unit, languageMenu: @Composable () -> Unit) {
     TopAppBar(
         title = { Text(stringResource(R.string.app_name)) },
         actions = {
+            languageMenu()
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
             }

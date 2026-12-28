@@ -79,11 +79,13 @@ class SettingsViewModelTest {
         coEvery { settings.setHapticsEnabled(any()) } returns Result.Success(Unit)
         coEvery { settings.setKeepScreenOn(any()) } returns Result.Success(Unit)
         coEvery { settings.setLegendAddButtonVisible(any()) } returns Result.Success(Unit)
+        coEvery { locale.setLanguage(any()) } returns Result.Success(Unit)
         val viewModel = viewModel()
 
         listOf(
             Action.ChangeThemeMode(ThemeMode.LIGHT), Action.ToggleHaptics(true),
-            Action.ToggleKeepScreenOn(true), Action.ToggleLegendAddButton(true)
+            Action.ToggleKeepScreenOn(true), Action.ToggleLegendAddButton(true),
+            Action.ChangeLanguage("ru")
         ).forEach(viewModel::onAction)
 
         coVerify(exactly = 1) {
@@ -91,6 +93,7 @@ class SettingsViewModelTest {
             settings.setHapticsEnabled(true)
             settings.setKeepScreenOn(true)
             settings.setLegendAddButtonVisible(true)
+            locale.setLanguage("ru")
         }
     }
 
@@ -103,22 +106,6 @@ class SettingsViewModelTest {
         viewModel.onAction(Action.ToggleHaptics(true))
 
         assertEquals(message(R.string.settings_error_generic), viewModel.effect.first())
-    }
-
-    /** Экран пересоздаётся, только если язык действительно сменился. */
-    @Test
-    fun languageChangeRecreatesScreen() = runTest {
-        coEvery { locale.setLanguage("ru") } returns Result.Success(Unit)
-        coEvery { locale.setLanguage("xx") } returns failure
-        val viewModel = viewModel()
-
-        viewModel.onAction(Action.ChangeLanguage("xx"))
-        viewModel.onAction(Action.ChangeLanguage("ru"))
-
-        assertEquals(
-            listOf(message(R.string.settings_error_generic), Effect.RecreateActivity),
-            viewModel.effect.take(2).toList()
-        )
     }
 
     /** Об исходе экспорта сообщается, и его можно запустить снова. */
@@ -176,20 +163,5 @@ class SettingsViewModelTest {
             viewModel.effect.take(2).toList()
         )
         coVerify(exactly = 1) { exporter.exportTo(output) }
-    }
-
-    /** Бэкап сменил язык — после сообщения об успехе экран пересоздаётся. */
-    @Test
-    fun importThatChangesLanguageRecreatesScreen() = runTest {
-        every { locale.getCurrentLanguageFlow() } returnsMany listOf(flowOf("ru"), flowOf("en"))
-        coEvery { importer.importFrom(input) } returns Result.Success(Unit)
-        val viewModel = viewModel()
-
-        viewModel.onAction(Action.ImportData(input))
-
-        assertEquals(
-            listOf(message(R.string.settings_import_success), Effect.RecreateActivity),
-            viewModel.effect.take(2).toList()
-        )
     }
 }

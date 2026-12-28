@@ -1,6 +1,6 @@
 package com.knittrack.app.presentation.feature_settings
 
-import androidx.activity.ComponentActivity
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +19,6 @@ import com.knittrack.app.domain.entity.ThemeMode
 import com.knittrack.app.presentation.common.BackTopBar
 import com.knittrack.app.presentation.common.LoadingView
 import com.knittrack.app.presentation.common.RadioRow
-import kotlinx.coroutines.launch
 
 /** Настройки приложения. Файлы копии открывает экран, а закрывает ViewModel, когда операция закончилась. */
 @Composable
@@ -29,25 +28,18 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val showMessage: (Int) -> Unit = { message ->
-        scope.launch { snackbarHostState.showSnackbar(context.getString(message)) }
-    }
+    // Toast, а не Snackbar: после импорта с другим языком экран пересоздаётся, и Snackbar исчез бы с ним.
+    val showMessage: (Int) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                is SettingsContract.Effect.ShowMessage ->
-                    snackbarHostState.showSnackbar(context.getString(effect.messageRes))
-                // Новый язык применяется к ресурсам только при пересоздании Activity.
-                SettingsContract.Effect.RecreateActivity -> (context as? ComponentActivity)?.recreate()
+                is SettingsContract.Effect.ShowMessage -> showMessage(effect.messageRes)
             }
         }
     }
 
     Scaffold(
-        topBar = { BackTopBar(onBack = onNavigateBack, title = { Text(stringResource(R.string.settings_title)) }) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        topBar = { BackTopBar(onBack = onNavigateBack, title = { Text(stringResource(R.string.settings_title)) }) }
     ) { padding ->
         if (state.isLoading) {
             LoadingView(Modifier.padding(padding))

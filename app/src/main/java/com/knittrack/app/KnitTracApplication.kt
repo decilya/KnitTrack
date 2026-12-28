@@ -1,10 +1,12 @@
 package com.knittrack.app
 
 import android.app.Application
+import android.content.res.Configuration
 import android.util.Log
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.core.logging.FileLoggingTree
+import com.knittrack.app.data.local.StarterPatternTranslator
 import com.knittrack.app.platform.notification.TimerNotifier
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
@@ -12,6 +14,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -29,7 +33,7 @@ import timber.log.Timber
  *
  * Гарантия корректного первого кадра обеспечивается на уровне UI:
  * [com.knittrack.app.MainActivity] удерживает splash-экран, пока
- * [LocaleService.isInitialized] не станет true.
+ * не известен [LocaleService.language].
  */
 @HiltAndroidApp
 class KnitTracApplication : Application() {
@@ -39,6 +43,9 @@ class KnitTracApplication : Application() {
 
     @Inject
     lateinit var timerNotifier: TimerNotifier
+
+    @Inject
+    lateinit var starterPatternTranslator: StarterPatternTranslator
 
     /**
      * Долгоживущий scope приложения. Не отменяется — живёт весь жизненный цикл
@@ -64,9 +71,17 @@ class KnitTracApplication : Application() {
             Timber.plant(CrashlyticsTree())
         }
 
-        applicationScope.launch { timerNotifier.follow() }
-
         applicationScope.launch { localeService.ensureLanguageInitialized() }
+        applicationScope.launch {
+            // Новый язык — слежение начинается заново: канал и уведомление получают новые тексты.
+            localeService.language.filterNotNull().collectLatest { timerNotifier.follow() }
+        }
+        applicationScope.launch { starterPatternTranslator.follow() }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        localeService.localize(this)
     }
 }
 
