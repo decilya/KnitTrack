@@ -87,7 +87,7 @@ internal class ChartSheet(
         gridY + layout.height * CELL_SIZE + SECTION_GAP + legend.size * LEGEND_LINE + MARGIN
 
     /** Петли в порядке отрисовки. */
-    val cells: List<SheetCell> = layout.operations().map { (operation, area) ->
+    val cells: List<SheetCell> = layout.operations.map { (operation, area) ->
         SheetCell(area.toBox(), operation.colorHex.toRgb(), operation.symbol.textGlyph)
     }
 

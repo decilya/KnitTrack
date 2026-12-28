@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -26,14 +27,14 @@ import androidx.compose.ui.input.pointer.positionChanged
  *
  * @param viewport Что видно сейчас. Функция, а не значение: за кадр бывает несколько сдвигов подряд.
  * @param onViewportChange Схему сдвинули или увеличили.
- * @param onDraw Рисует схему в её собственных координатах.
+ * @param onDraw Рисует схему в её собственных координатах; получает часть, которую видно.
  */
 @Composable
 internal fun ChartCanvas(
     viewport: () -> ChartViewport,
     onViewportChange: (ChartViewport) -> Unit,
     modifier: Modifier = Modifier,
-    onDraw: DrawScope.() -> Unit
+    onDraw: DrawScope.(visible: Rect) -> Unit
 ) {
     val current by rememberUpdatedState(viewport)
     val change by rememberUpdatedState(onViewportChange)
@@ -55,7 +56,7 @@ internal fun ChartCanvas(
         withTransform({
             translate(view.offset.x, view.offset.y)
             scale(view.scale, view.scale, pivot = Offset.Zero)
-        }) { onDraw() }
+        }) { onDraw(view.visible) }
     }
 }
 

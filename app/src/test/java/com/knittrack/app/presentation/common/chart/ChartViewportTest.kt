@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -49,6 +50,14 @@ class ChartViewportTest {
 
             assertEquals(before.offset.y + height, after.offset.y + height + 32f, 0.01f)
         }
+    }
+
+    /** Видимая часть схемы считается без увеличения. */
+    @Test
+    fun visiblePartFollowsZoomAndShift() {
+        val shifted = view.copy(scale = 2f).movedTo(Offset(-100f, -300f))
+
+        assertEquals(Rect(left = 50f, top = 150f, right = 250f, bottom = 400f), shifted.visible)
     }
 
     /** Ряд встаёт в середину окна при любом увеличении. */

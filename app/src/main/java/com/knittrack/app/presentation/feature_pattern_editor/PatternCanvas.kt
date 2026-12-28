@@ -23,9 +23,7 @@ import com.knittrack.app.presentation.common.chart.CanvasPainter
 import com.knittrack.app.presentation.common.chart.ChartAnchor
 import com.knittrack.app.presentation.common.chart.ChartCanvas
 import com.knittrack.app.presentation.common.chart.ChartViewport
-import com.knittrack.app.presentation.common.chart.drawGrid
-import com.knittrack.app.presentation.common.chart.drawOperations
-import com.knittrack.app.presentation.common.chart.drawRowNumbers
+import com.knittrack.app.presentation.common.chart.drawChart
 import com.knittrack.app.presentation.common.chart.rememberCanvasPainter
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.Intent
 import com.knittrack.app.presentation.feature_pattern_editor.PatternEditorContract.State
@@ -62,10 +60,8 @@ internal fun PatternCanvas(
                 onLongPress = { tap -> target(tap)?.let { callbacks.onCellLongPress(it.rowId, it.column) } },
                 onTap = { tap -> target(tap)?.let { callbacks.dispatchTap(it, state.selection) } }
             )
-        ) {
-            drawGrid(painter)
-            drawRowNumbers(painter, pattern)
-            drawOperations(painter)
+        ) { visible ->
+            drawChart(painter, visible)
             drawSelection(painter, pattern, state.selection)
         }
     }

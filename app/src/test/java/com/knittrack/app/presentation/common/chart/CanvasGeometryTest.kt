@@ -1,13 +1,17 @@
 package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import com.knittrack.app.domain.entity.PatternContent
 import com.knittrack.app.domain.entity.PatternRow
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.RowNumber
+import com.knittrack.app.domain.model.ChartArea
 import com.knittrack.app.domain.model.ChartLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Перевод точки касания в клетку схемы. */
@@ -39,4 +43,14 @@ class CanvasGeometryTest {
         assertNull(cellAt(x = 25f, y = 30f))
     }
 
+    /** Рисуются клетки, которые видны хотя бы краем: широкая петля с одной видимой клеткой не пропадает. */
+    @Test
+    fun partlyVisibleStitchIsDrawn() {
+        val visible = geometry.cellsIn(Rect(left = 45f, top = 5f, right = 61f, bottom = 20f))
+
+        assertEquals(ChartArea(column = 2, top = 0, columns = 3, rows = 2), visible)
+        assertTrue(ChartArea(column = 0, top = 1, columns = 3, rows = 1).overlaps(visible))
+        assertFalse(ChartArea(column = 0, top = 1, columns = 2, rows = 1).overlaps(visible))
+        assertFalse(ChartArea(column = 2, top = 2, columns = 1, rows = 1).overlaps(visible))
+    }
 }

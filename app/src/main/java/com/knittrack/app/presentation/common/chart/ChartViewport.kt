@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 
 /**
@@ -46,6 +47,9 @@ internal data class ChartViewport(
 
     /** Точка схемы без увеличения, которая видна в точке окна [point]. */
     fun contentAt(point: Offset): Offset = (point - offset) / scale
+
+    /** Часть схемы без увеличения, которую видно в окне. */
+    val visible: Rect get() = Rect(contentAt(Offset.Zero), window / scale)
 
     /** Сдвигает схему на [delta], не дальше края. */
     fun movedBy(delta: Offset): ChartViewport = movedTo(offset + delta)

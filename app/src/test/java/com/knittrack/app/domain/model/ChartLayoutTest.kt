@@ -45,7 +45,7 @@ class ChartLayoutTest {
     /** Высокий символ занимает свой ряд и ряды над ним. */
     @Test
     fun tallSymbolGrowsUpwards() {
-        val placed = layout(row(1, 0 to 2), row(2), row(3)).operations().single()
+        val placed = layout(row(1, 0 to 2), row(2), row(3)).operations.single()
 
         assertEquals(ChartArea(column = 0, top = 1, columns = 1, rows = 2), placed.area)
     }
@@ -56,7 +56,7 @@ class ChartLayoutTest {
         val layout = layout(row(1), row(2, 0 to 3))
 
         assertEquals(4, layout.height)
-        assertEquals(0, layout.operations().single().area.top)
+        assertEquals(0, layout.operations.single().area.top)
         assertNull(layout.rowIndexAt(1))
         assertEquals(1, layout.rowIndexAt(2))
     }
@@ -74,7 +74,7 @@ class ChartLayoutTest {
     /** Высокие символы рисуются поверх соседних рядов. */
     @Test
     fun tallSymbolsAreDrawnLast() {
-        val order = layout(row(1, 0 to 2), row(2, 1 to 1)).operations().map { it.area.rows }
+        val order = layout(row(1, 0 to 2), row(2, 1 to 1)).operations.map { it.area.rows }
 
         assertEquals(listOf(1, 2), order)
     }

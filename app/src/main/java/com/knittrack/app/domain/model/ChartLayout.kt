@@ -9,6 +9,11 @@ data class ChartArea(val column: Int, val top: Int, val columns: Int, val rows: 
     /** Лежит ли клетка внутри. */
     fun contains(cellColumn: Int, cellTop: Int): Boolean =
         cellColumn in column until column + columns && cellTop in top until top + rows
+
+    /** Есть ли с [other] общие клетки. */
+    fun overlaps(other: ChartArea): Boolean =
+        column < other.column + other.columns && other.column < column + columns &&
+            top < other.top + other.rows && other.top < top + rows
 }
 
 /** Петля схемы и её место на сетке. */
@@ -31,13 +36,15 @@ data class ChartLayout(val content: PatternContent) {
     fun rowIndexAt(top: Int): Int? = (height - 1 - top).takeIf { it in content.rows.indices }
 
     /** Петли в порядке отрисовки: высокие последними, чтобы их не перекрыли соседние ряды. */
-    fun operations(): List<PlacedOperation> = content.rows
-        .flatMapIndexed { rowIndex, row -> row.operations.map { PlacedOperation(it, it.areaAt(rowIndex)) } }
-        .sortedBy { it.area.rows > 1 }
+    val operations: List<PlacedOperation> by lazy {
+        content.rows
+            .flatMapIndexed { rowIndex, row -> row.operations.map { PlacedOperation(it, it.areaAt(rowIndex)) } }
+            .sortedBy { it.area.rows > 1 }
+    }
 
     /** Петля, которую видно в клетке: широкая и высокая занимают несколько. `null` — клетка пуста. */
     fun operationAt(rowIndex: Int, column: Int): PatternOperation? =
-        operations().lastOrNull { it.area.contains(column, topOf(rowIndex)) }?.operation
+        operations.lastOrNull { it.area.contains(column, topOf(rowIndex)) }?.operation
 
     private fun PatternOperation.areaAt(rowIndex: Int) = ChartArea(
         column = columnStart.value,

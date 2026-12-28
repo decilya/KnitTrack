@@ -25,9 +25,7 @@ import com.knittrack.app.presentation.common.chart.CanvasPainter
 import com.knittrack.app.presentation.common.chart.ChartCanvas
 import com.knittrack.app.presentation.common.chart.ChartViewport
 import com.knittrack.app.presentation.common.chart.drawCurrentRow
-import com.knittrack.app.presentation.common.chart.drawGrid
-import com.knittrack.app.presentation.common.chart.drawOperations
-import com.knittrack.app.presentation.common.chart.drawRowNumbers
+import com.knittrack.app.presentation.common.chart.drawChart
 
 /**
  * Окно со схемой: один палец двигает, два увеличивают, а при смене ряда [rowIndex]
@@ -74,10 +72,8 @@ internal fun ChartWindow(
                 contentDescription = description
                 verticalScrollAxisRange = viewport.value.verticalRange()
             }
-        ) {
-            drawGrid(painter)
-            drawRowNumbers(painter, chart)
-            drawOperations(painter)
+        ) { visible ->
+            drawChart(painter, visible)
             if (rowIndex != null) drawCurrentRow(painter, rowIndex)
         }
     }

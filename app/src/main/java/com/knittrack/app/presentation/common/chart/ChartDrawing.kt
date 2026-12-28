@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -10,7 +11,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
-import com.knittrack.app.domain.entity.Pattern
+import com.knittrack.app.domain.model.ChartArea
 import com.knittrack.app.domain.model.PlacedOperation
 import com.knittrack.app.domain.model.isBlackReadableOn
 
@@ -31,8 +32,17 @@ internal data class CanvasPainter(
     val textMeasurer: TextMeasurer
 )
 
+/** Рисует сетку, номера рядов и петли, которые попадают в область [visible]. */
+internal fun DrawScope.drawChart(painter: CanvasPainter, visible: Rect) {
+    val cells = painter.geometry.cellsIn(visible)
+    drawGrid(painter)
+    drawRowNumbers(painter, cells)
+    // В порядке раскладки: высокие петли поверх соседних.
+    painter.geometry.layout.operations.forEach { if (it.area.overlaps(cells)) drawOperation(painter, it) }
+}
+
 /** Рисует горизонтальные и вертикальные линии сетки. */
-internal fun DrawScope.drawGrid(painter: CanvasPainter) {
+private fun DrawScope.drawGrid(painter: CanvasPainter) {
     val geometry = painter.geometry
     val layout = geometry.layout
     val top = (layout.height - layout.content.rows.size) * geometry.cell
@@ -46,10 +56,11 @@ internal fun DrawScope.drawGrid(painter: CanvasPainter) {
     }
 }
 
-/** Рисует номера рядов в левой колонке. */
-internal fun DrawScope.drawRowNumbers(painter: CanvasPainter, pattern: Pattern) {
+/** Рисует в левой колонке номера рядов, которые видны в [cells]. */
+private fun DrawScope.drawRowNumbers(painter: CanvasPainter, cells: ChartArea) {
     val geometry = painter.geometry
-    pattern.content.rows.forEachIndexed { rowIndex, row ->
+    (cells.top until cells.top + cells.rows).mapNotNull(geometry.layout::rowIndexAt).forEach { rowIndex ->
+        val row = geometry.layout.content.rows[rowIndex]
         val layout = painter.textMeasurer.measure(row.rowNumber.value.toString(), painter.style.rowNumber)
         val topLeft = Offset(
             x = (geometry.header - layout.size.width) / 2f,
@@ -57,11 +68,6 @@ internal fun DrawScope.drawRowNumbers(painter: CanvasPainter, pattern: Pattern) 
         )
         drawText(textLayoutResult = layout, topLeft = topLeft)
     }
-}
-
-/** Рисует петли в порядке раскладки. */
-internal fun DrawScope.drawOperations(painter: CanvasPainter) {
-    painter.geometry.layout.operations().forEach { drawOperation(painter, it) }
 }
 
 private fun DrawScope.drawOperation(painter: CanvasPainter, placed: PlacedOperation) {

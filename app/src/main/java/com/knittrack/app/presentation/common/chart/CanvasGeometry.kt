@@ -1,8 +1,12 @@
 package com.knittrack.app.presentation.common.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.knittrack.app.domain.model.ChartArea
 import com.knittrack.app.domain.model.ChartLayout
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /** Клетка сетки: индекс ряда в схеме и номер колонки с нуля. */
 internal data class CanvasCell(val rowIndex: Int, val column: Int)
@@ -29,6 +33,18 @@ internal data class CanvasGeometry(
 
     /** Размер сетки вместе с номерами рядов. */
     val size: Size get() = Size(width, height)
+
+    /** Клетки, которые хотя бы краем попадают в область [visible]. */
+    fun cellsIn(visible: Rect): ChartArea {
+        val column = floor((visible.left - header) / cell).toInt()
+        val top = floor(visible.top / cell).toInt()
+        return ChartArea(
+            column = column,
+            top = top,
+            columns = ceil((visible.right - header) / cell).toInt() - column,
+            rows = ceil(visible.bottom / cell).toInt() - top
+        )
+    }
 
     /** Клетка в точке сетки [point] или `null`, если точка вне сетки. */
     fun cellAt(point: Offset): CanvasCell? {
