@@ -65,8 +65,8 @@ class SettingsViewModel @Inject constructor(
                 settingsRepository.keepScreenOnFlow,
                 ::SettingsSnapshot
             )
-                .combine(settingsRepository.crashReportsEnabledFlow, ::Pair)
-                .collect { (snapshot, crashReportsEnabled) ->
+                .combine(settingsRepository.crashReportsChoiceFlow, ::Pair)
+                .collect { (snapshot, crashReportsChoice) ->
                     _state.update {
                         it.copy(
                             themeMode = snapshot.theme,
@@ -74,7 +74,7 @@ class SettingsViewModel @Inject constructor(
                             keepScreenOn = snapshot.keepScreenOn,
                             currentLanguage = snapshot.language,
                             legendAddButtonVisible = snapshot.legendAddButtonVisible,
-                            crashReportsEnabled = crashReportsEnabled,
+                            crashReportsEnabled = crashReportsChoice != false,
                             isLoading = false
                         )
                     }

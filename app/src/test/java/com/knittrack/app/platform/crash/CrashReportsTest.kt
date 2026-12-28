@@ -1,5 +1,8 @@
 package com.knittrack.app.platform.crash
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import kotlinx.coroutines.flow.flow
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.knittrack.app.data.repository.SettingsRepositoryImpl
@@ -56,11 +59,25 @@ class CrashReportsTest {
         settings.setCrashReportsEnabled(true)
 
         verify(ordering = Ordering.SEQUENCE) {
-            crashlytics.setCrashlyticsCollectionEnabled(true)
             crashlytics.setCrashlyticsCollectionEnabled(false)
             crashlytics.deleteUnsentReports()
             crashlytics.setCrashlyticsCollectionEnabled(true)
         }
+    }
+
+    /** Выбор не прочитался: Firebase остаётся при последнем известном, отказ не превращается в согласие. */
+    @Test
+    fun lostChoiceDoesNotTurnReportsOn() = runTest(UnconfinedTestDispatcher()) {
+        val unreadable = object : DataStore<Preferences> {
+            override val data = flow<Preferences> { throw IOException("файл не читается") }
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = error("не нужна")
+        }
+
+        listOf(settings(), SettingsRepositoryImpl(unreadable)).forEach { lost ->
+            backgroundScope.launch { CrashReports(lost).follow() }
+        }
+
+        verify(exactly = 0) { crashlytics.setCrashlyticsCollectionEnabled(any<Boolean>()) }
     }
 
     /** Без разрешения ошибка не попадает даже в отчёт, который ждёт на телефоне. */

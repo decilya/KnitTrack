@@ -58,8 +58,8 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setEditTutorialShown(shown: Boolean): Result<Unit> =
         dataStore.editSafely("setEditTutorialShown") { it[SettingsKeys.EDIT_TUTORIAL_SHOWN] = shown }
 
-    override val crashReportsEnabledFlow: Flow<Boolean> = dataStore.safeData
-        .map { it[SettingsKeys.CRASH_REPORTS_ENABLED] ?: true }
+    override val crashReportsChoiceFlow: Flow<Boolean?> = dataStore.safeData
+        .map { it[SettingsKeys.CRASH_REPORTS_ENABLED] }
 
     override suspend fun setCrashReportsEnabled(enabled: Boolean): Result<Unit> =
         dataStore.editSafely("setCrashReportsEnabled") { it[SettingsKeys.CRASH_REPORTS_ENABLED] = enabled }

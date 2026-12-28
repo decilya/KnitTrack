@@ -97,7 +97,7 @@ A detailed standard (Clean Architecture, DDD, SOLID, Symfony-inspired layout, Cl
 
 ## Testing
 
-516 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
+517 unit tests (JUnit 4, MockK, Robolectric), including DAOs, database constraints and Compose screens.
 
     .\gradlew.bat clean test
 

@@ -50,7 +50,7 @@ class SettingsViewModelTest {
         every { hapticsEnabledFlow } returns flowOf(false)
         every { keepScreenOnFlow } returns flowOf(false)
         every { legendAddButtonVisibleFlow } returns flowOf(false)
-        every { crashReportsEnabledFlow } returns flowOf(false)
+        every { crashReportsChoiceFlow } returns flowOf(false)
     }
     private val locale = mockk<LocaleService> {
         every { supportedLanguages } returns languages

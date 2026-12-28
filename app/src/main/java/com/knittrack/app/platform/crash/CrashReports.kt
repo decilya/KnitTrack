@@ -4,6 +4,7 @@ import android.util.Log
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.knittrack.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -13,10 +14,13 @@ class CrashReports @Inject constructor(private val settingsRepository: SettingsR
     /**
      * Передаёт выбор пользователя в Firebase при запуске и при каждой перемене, пока не отменят корутину.
      *
+     * Firebase сам помнит последний выбор. Поэтому, если настройки не прочитались или файл пришлось
+     * создать заново, он не трогается: иначе отказ превратился бы в согласие.
+     *
      * Без разрешения Firebase копит отчёты на телефоне и отправил бы их, как только разрешение вернут.
      * Поэтому накопленное удаляется.
      */
-    suspend fun follow() = settingsRepository.crashReportsEnabledFlow.distinctUntilChanged().collect { isEnabled ->
+    suspend fun follow() = settingsRepository.crashReportsChoiceFlow.filterNotNull().distinctUntilChanged().collect { isEnabled ->
         crashlytics()?.run {
             setCrashlyticsCollectionEnabled(isEnabled)
             if (!isEnabled) deleteUnsentReports()
