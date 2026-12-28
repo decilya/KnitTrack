@@ -132,6 +132,20 @@ class TimerViewModelRowsTest {
         assertEquals(20, viewModel.state.value.knittedRows)
     }
 
+    /** Схема не вернулась — сессия остаётся целой: иначе счётчик и схема разошлись бы. */
+    @Test
+    fun failedResetKeepsSession() = runTest {
+        val viewModel = viewModel()
+        repeat(2) { viewModel.onIntent(Intent.IncrementRow) }
+        coEvery { progress.moveChart(any()) } returns Result.Error(AppError.ValidationError(ErrorCode.INVALID_ARGUMENT))
+
+        viewModel.onIntent(Intent.Reset)
+
+        assertEquals(22, viewModel.state.value.knittedRows)
+        assertEquals(false, viewModel.state.value.isSaving)
+        coVerify(exactly = 0) { session.reset() }
+    }
+
     /** Пока сессия сохраняется, нажатие не сдвигает схему в отрыве от счётчика. */
     @Test
     fun tapWhileSavingIsIgnored() = runTest {
@@ -197,9 +211,9 @@ class TimerViewModelRowsTest {
         const val PATTERN = 9L
     }
 
-    /** Новое число рядов: сессия берёт остаток, схема сдвигается на разницу и получает новый итог. */
+    /** Новое число рядов: в сессии остаётся то, что вернула запись; схему сдвигает она же. */
     @Test
-    fun settingRowsMovesChart() = runTest {
+    fun settingRowsKeepsRestInSession() = runTest {
         coEvery { progress.setRows(any()) } returns Result.Success(RowCount.ZERO)
         val viewModel = viewModel()
         viewModel.onIntent(Intent.IncrementRow)
@@ -213,7 +227,7 @@ class TimerViewModelRowsTest {
         }
         assertEquals(0, viewModel.state.value.rowCount)
         assertEquals(false, viewModel.state.value.isSaving)
-        assertEquals(move(-6, 15), moves.last())
+        assertEquals(listOf(move(1, 21)), moves)
     }
 
     /** Не записалось — ни счётчик, ни схема не меняются. */

@@ -18,8 +18,11 @@ import com.knittrack.app.domain.service.AddProjectParams
 import com.knittrack.app.domain.service.AddProjectService
 import com.knittrack.app.domain.service.AttachPatternParams
 import com.knittrack.app.domain.service.AttachPatternService
+import com.knittrack.app.domain.service.ChartProgressService
 import com.knittrack.app.domain.service.MoveChartRowParams
 import com.knittrack.app.domain.service.MoveChartRowUseCase
+import com.knittrack.app.domain.service.SetProjectRowsParams
+import com.knittrack.app.domain.service.SetProjectRowsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -33,7 +36,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AttachedPatternPathTest {
 
-    /** После привязки схема идёт за счётчиком вперёд и назад, а за последним рядом начинается снова. */
+    /** После привязки схема идёт за счётчиком и за введённым числом рядов, а за последним рядом начинается снова. */
     @Test
     fun createdPatternIsAttachedAndFollowed() = runTest(UnconfinedTestDispatcher()) {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
@@ -44,7 +47,7 @@ class AttachedPatternPathTest {
             val dispatcher = UnconfinedTestDispatcher(testScheduler)
             val patterns = PatternRepositoryImpl(db, db.patternDao(), db.symbolDao(), db.patternRepeatDao(), FakeTimeProvider())
             val projects = ProjectRepositoryImpl(db.projectDao(), FakeTimeProvider())
-            val moveChartRow = MoveChartRowUseCase(projects, patterns, dispatcher)
+            val moveChartRow = MoveChartRowUseCase(projects, ChartProgressService(patterns), dispatcher)
 
             val patternId = patterns.addPattern(emptyPattern(), RowCount.create(2)).value()
             val projectId = AddProjectService(projects, dispatcher, FakeTimeProvider())
@@ -59,6 +62,11 @@ class AttachedPatternPathTest {
             }
 
             assertEquals(listOf(1, 2, 1, 2, 1, 0), chartRows)
+
+            val setRows = SetProjectRowsUseCase(projects, ChartProgressService(patterns), dispatcher)
+            setRows(SetProjectRowsParams(projectId, RowCount.create(4), sessionRows = RowCount.ZERO, repeat = null)).value()
+            val project = projects.getProjectById(projectId).value()
+            assertEquals(4 to 2, project.totals.rows.value to project.progress.currentRowNumber.value)
         } finally {
             db.close()
         }

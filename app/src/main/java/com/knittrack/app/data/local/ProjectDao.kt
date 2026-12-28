@@ -1,6 +1,7 @@
 package com.knittrack.app.data.local
 
 import com.knittrack.app.data.local.entity.ProjectDetailsUpdate
+import com.knittrack.app.data.local.entity.ProjectRowsUpdate
 import androidx.room.*
 import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.data.local.entity.ProjectEntity
@@ -134,6 +135,13 @@ interface ProjectDao {
         updatedAt: Long,
         pendingStatus: String = SyncStatus.PENDING.name
     ): Int
+
+    /** Ставит число рядов, повтор и место в схеме одной транзакцией. @return 0, если проекта нет. */
+    @Transaction
+    suspend fun setRowsAndProgress(update: ProjectRowsUpdate, updatedAt: Long): Int {
+        updateProjectProgress(update.projectId, update.currentPatternRowId, update.currentStitch, updatedAt)
+        return setRows(update.projectId, update.rows, update.repeatRows, updatedAt)
+    }
 
     /**
      * Пересчитывает итоги всех проектов из их сессий и поправок. Возвращает количество обновлённых строк.

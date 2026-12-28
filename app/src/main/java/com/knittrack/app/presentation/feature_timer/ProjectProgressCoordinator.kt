@@ -46,9 +46,12 @@ class ProjectProgressCoordinator @Inject constructor(
     suspend fun moveChart(params: MoveChartRowParams): Result<Unit> =
         withContext(NonCancellable) { moves.withLock { moveChartRow(params) } }
 
-    /** Ставит число рядов и повтор; возвращает, сколько рядов осталось в идущей сессии. */
+    /**
+     * Ставит число рядов и повтор, схема сдвигается следом; стоит в той же очереди, что и сдвиги.
+     * Возвращает, сколько рядов осталось в идущей сессии.
+     */
     suspend fun setRows(params: SetProjectRowsParams): Result<RowCount> =
-        withContext(NonCancellable) { setProjectRows(params) }
+        withContext(NonCancellable) { moves.withLock { setProjectRows(params) } }
 
     /** Меняет счёт петель в текущем ряду; стоит в той же очереди, что и сдвиги рядов. */
     suspend fun updateStitch(params: UpdateStitchParams): Result<Unit> =

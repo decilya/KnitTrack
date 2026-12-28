@@ -1,6 +1,7 @@
 package com.knittrack.app.domain.repository
 
 import com.knittrack.app.domain.model.ProjectDetails
+import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.core.common.Result
 import com.knittrack.app.domain.entity.PatternRowId
@@ -46,6 +47,14 @@ interface ProjectRepository {
      */
     suspend fun attachPattern(projectId: ProjectId, patternId: PatternId?): Result<Unit>
 
-    /** Ставит сохранённым рядам проекта число [rows], не трогая сессии, и повтор узора; null — без повтора. */
-    suspend fun setRows(projectId: ProjectId, rows: RowCount, repeat: RowRepeat?): Result<Unit>
+    /**
+     * Одной записью ставит сохранённым рядам проекта число [rows], не трогая сессии,
+     * повтор узора (null — без повтора) и место в схеме из [progress].
+     */
+    suspend fun setRows(
+        projectId: ProjectId,
+        rows: RowCount,
+        repeat: RowRepeat?,
+        progress: KnittingProgress
+    ): Result<Unit>
 }

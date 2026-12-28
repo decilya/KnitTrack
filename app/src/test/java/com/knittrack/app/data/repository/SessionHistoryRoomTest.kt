@@ -12,6 +12,7 @@ import com.knittrack.app.data.local.DatabaseCallback
 import com.knittrack.app.data.local.entity.ProjectEntity
 import com.knittrack.app.data.parser.GsonBackupParser
 import com.knittrack.app.domain.entity.Duration
+import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.ProjectId
 import com.knittrack.app.domain.entity.RowCount
 import com.knittrack.app.domain.entity.RowRepeat
@@ -131,7 +132,7 @@ class SessionHistoryRoomTest {
     /** Число рядов ставится поверх сессий: они целы, а новая прибавляется к нему. */
     @Test
     fun rowsAreSetOverSessions() = runTest(UnconfinedTestDispatcher()) {
-        projects.setRows(scarf, RowCount.create(3), RowRepeat.create(6))
+        projects.setRows(scarf, RowCount.create(3), RowRepeat.create(6), KnittingProgress())
         add(start = 99_000_000L, seconds = 60L, rows = 2)
 
         assertEquals(36_660L to 5, totals())
@@ -142,7 +143,7 @@ class SessionHistoryRoomTest {
     /** Удалили сессию, ряды которой уже распустили: итог не уходит ниже нуля, и следующие ряды считаются верно. */
     @Test
     fun totalIsNeverNegative() = runTest(UnconfinedTestDispatcher()) {
-        projects.setRows(scarf, RowCount.create(3), null)
+        projects.setRows(scarf, RowCount.create(3), null, KnittingProgress())
         repository.deleteSession(sessions().last().id)
         assertEquals(600L to 0, totals())
 
@@ -155,7 +156,7 @@ class SessionHistoryRoomTest {
     /** Поправка и повтор переживают перенос на другой телефон, где итог считается заново. */
     @Test
     fun correctionSurvivesBackup() = runTest(UnconfinedTestDispatcher()) {
-        projects.setRows(scarf, RowCount.create(47), RowRepeat.create(6))
+        projects.setRows(scarf, RowCount.create(47), RowRepeat.create(6), KnittingProgress())
         val copy = ByteArrayOutputStream()
         val backup = BackupRepositoryImpl(db, db.projectDao(), db.sessionDao())
         val dispatcher = UnconfinedTestDispatcher()

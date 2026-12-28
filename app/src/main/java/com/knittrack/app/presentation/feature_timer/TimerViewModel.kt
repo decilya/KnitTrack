@@ -21,6 +21,7 @@ import com.knittrack.app.presentation.navigation.PROJECT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -223,13 +225,28 @@ class TimerViewModel @Inject constructor(
         persistDraft()
     }
 
+    /** Сначала возвращается схема: если это не удалось, сессия остаётся целой. Уход с экрана сброс не прерывает. */
     private fun handleReset() {
         val current = _state.value
         if (current.isSaving) return
-        val sessionRows = current.rowCount
-        _state.update { it.copy(rowCount = 0) }
-        if (sessionRows > 0) moveChart(-sessionRows)
-        viewModelScope.launch { resetSession() }
+        _state.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                when (val returned = returnChart(current)) {
+                    is Result.Success -> resetSession()
+                    is Result.Error -> showError(returned)
+                }
+                _state.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    /** Возвращает схему туда, где она была до начала сессии. */
+    private suspend fun returnChart(current: TimerContract.State): Result<Unit> {
+        val projectId = current.projectId?.let(ProjectId::createOrNull)
+        if (projectId == null || current.rowCount == 0) return Result.Success(Unit)
+        val rowsBefore = RowCount.createOrDefault(current.savedRowCount)
+        return progressCoordinator.moveChart(MoveChartRowParams(projectId, -current.rowCount, rowsBefore))
     }
 
     /** Пока число записывается, «+1» ждёт: иначе ряд посчитался бы от старого. */
@@ -244,23 +261,16 @@ class TimerViewModel @Inject constructor(
             val result = progressCoordinator.setRows(params)
             _state.update { it.copy(isSaving = false) }
             when (result) {
-                is Result.Success -> {
-                    addSessionRows(result.data.value - sessionRows.value)
-                    val delta = intent.total.value - current.knittedRows
-                    if (delta != 0) moveChart(delta, knittedRows = intent.total)
-                }
+                is Result.Success -> addSessionRows(result.data.value - sessionRows.value)
                 is Result.Error -> showError(result)
             }
         }
     }
 
-    private fun moveChart(
-        delta: Int,
-        knittedRows: RowCount = RowCount.createOrDefault(_state.value.knittedRows),
-        onFailure: () -> Unit = {}
-    ) {
-        val projectId = _state.value.projectId?.let(ProjectId::createOrNull) ?: return
-        val params = MoveChartRowParams(projectId, delta, knittedRows)
+    private fun moveChart(delta: Int, onFailure: () -> Unit) {
+        val current = _state.value
+        val projectId = current.projectId?.let(ProjectId::createOrNull) ?: return
+        val params = MoveChartRowParams(projectId, delta, RowCount.createOrDefault(current.knittedRows))
         viewModelScope.launch {
             val result = progressCoordinator.moveChart(params)
             if (result is Result.Error) {

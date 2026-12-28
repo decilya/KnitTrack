@@ -7,8 +7,10 @@ import com.knittrack.app.core.common.SyncStatus
 import com.knittrack.app.core.common.TimeProvider
 import com.knittrack.app.data.local.ProjectDao
 import com.knittrack.app.data.local.entity.ProjectDetailsUpdate
+import com.knittrack.app.data.local.entity.ProjectRowsUpdate
 import com.knittrack.app.data.mapper.toDomain
 import com.knittrack.app.data.mapper.toEntity
+import com.knittrack.app.domain.entity.KnittingProgress
 import com.knittrack.app.domain.entity.PatternId
 import com.knittrack.app.domain.entity.PatternRowId
 import com.knittrack.app.domain.entity.Project
@@ -73,10 +75,23 @@ class ProjectRepositoryImpl @Inject constructor(
             projectDao.attachPattern(projectId.value, patternId?.value, now)
         }
 
-    override suspend fun setRows(projectId: ProjectId, rows: RowCount, repeat: RowRepeat?): Result<Unit> =
-        change("setRows", projectId) { now ->
-            projectDao.setRows(projectId.value, rows.value, repeat?.rows, now)
-        }
+    override suspend fun setRows(
+        projectId: ProjectId,
+        rows: RowCount,
+        repeat: RowRepeat?,
+        progress: KnittingProgress
+    ): Result<Unit> = change("setRows", projectId) { now ->
+        projectDao.setRowsAndProgress(
+            ProjectRowsUpdate(
+                projectId = projectId.value,
+                rows = rows.value,
+                repeatRows = repeat?.rows,
+                currentPatternRowId = progress.currentPatternRowId?.value,
+                currentStitch = progress.currentStitch.value
+            ),
+            now
+        )
+    }
 
     private inline fun change(operation: String, id: ProjectId, update: (now: Long) -> Int): Result<Unit> =
         changeExisting("$operation ${id.value}", notFound(id)) { update(timeProvider.currentTimeMillis()) }
