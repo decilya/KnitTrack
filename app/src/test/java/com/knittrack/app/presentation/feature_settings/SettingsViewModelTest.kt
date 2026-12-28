@@ -49,6 +49,7 @@ class SettingsViewModelTest {
         every { hapticsEnabledFlow } returns flowOf(false)
         every { keepScreenOnFlow } returns flowOf(false)
         every { legendAddButtonVisibleFlow } returns flowOf(false)
+        every { crashReportsEnabledFlow } returns flowOf(false)
     }
     private val locale = mockk<LocaleService> {
         every { supportedLanguages } returns languages
@@ -66,6 +67,7 @@ class SettingsViewModelTest {
     fun savedSettingsAreShown() = runTest {
         val expected = SettingsContract.State(
             themeMode = ThemeMode.DARK, hapticsEnabled = false, keepScreenOn = false, legendAddButtonVisible = false,
+            crashReportsEnabled = false,
             currentLanguage = "en", supportedLanguages = languages, isLoading = false
         )
 
@@ -79,13 +81,14 @@ class SettingsViewModelTest {
         coEvery { settings.setHapticsEnabled(any()) } returns Result.Success(Unit)
         coEvery { settings.setKeepScreenOn(any()) } returns Result.Success(Unit)
         coEvery { settings.setLegendAddButtonVisible(any()) } returns Result.Success(Unit)
+        coEvery { settings.setCrashReportsEnabled(any()) } returns Result.Success(Unit)
         coEvery { locale.setLanguage(any()) } returns Result.Success(Unit)
         val viewModel = viewModel()
 
         listOf(
             Action.ChangeThemeMode(ThemeMode.LIGHT), Action.ToggleHaptics(true),
             Action.ToggleKeepScreenOn(true), Action.ToggleLegendAddButton(true),
-            Action.ChangeLanguage("ru")
+            Action.ToggleCrashReports(false), Action.ChangeLanguage("ru")
         ).forEach(viewModel::onAction)
 
         coVerify(exactly = 1) {
@@ -93,6 +96,7 @@ class SettingsViewModelTest {
             settings.setHapticsEnabled(true)
             settings.setKeepScreenOn(true)
             settings.setLegendAddButtonVisible(true)
+            settings.setCrashReportsEnabled(false)
             locale.setLanguage("ru")
         }
     }

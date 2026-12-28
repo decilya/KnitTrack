@@ -2,11 +2,11 @@ package com.knittrack.app
 
 import android.app.Application
 import android.content.res.Configuration
-import android.util.Log
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.knittrack.app.core.localization.LocaleService
 import com.knittrack.app.core.logging.FileLoggingTree
 import com.knittrack.app.data.local.StarterPatternTranslator
+import com.knittrack.app.platform.crash.CrashReports
+import com.knittrack.app.platform.crash.CrashlyticsTree
 import com.knittrack.app.platform.notification.TimerNotifier
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
@@ -47,6 +47,9 @@ class KnitTracApplication : Application() {
     @Inject
     lateinit var starterPatternTranslator: StarterPatternTranslator
 
+    @Inject
+    lateinit var crashReports: CrashReports
+
     /**
      * Долгоживущий scope приложения. Не отменяется — живёт весь жизненный цикл
      * процесса. SupervisorJob — чтобы падение одного дочернего корутина не
@@ -71,6 +74,7 @@ class KnitTracApplication : Application() {
             Timber.plant(CrashlyticsTree())
         }
 
+        applicationScope.launch { crashReports.follow() }
         applicationScope.launch { localeService.ensureLanguageInitialized() }
         applicationScope.launch {
             // Новый язык — слежение начинается заново: канал и уведомление получают новые тексты.
@@ -82,27 +86,5 @@ class KnitTracApplication : Application() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         localeService.localize(this)
-    }
-}
-
-/**
- * Дерево Timber, которое пересылает логи уровня ERROR и исключения в Firebase Crashlytics.
- *
- * Обычные логи не уходят (чтобы не засорять Crashlytics и не жечь квоту).
- * Работает только в release-сборках.
- */
-private class CrashlyticsTree : Timber.Tree() {
-    override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-        if (priority >= Log.ERROR) {
-            try {
-                val crashlytics = FirebaseCrashlytics.getInstance()
-                crashlytics.log("$tag: $message")
-                t?.let { crashlytics.recordException(it) }
-            } catch (e: Exception) {
-                // Firebase не инициализирован (нет google-services.json или это unit-тест).
-                // Не используем Timber, чтобы избежать рекурсии.
-                Log.w("CrashlyticsTree", "Firebase not initialized", e)
-            }
-        }
     }
 }

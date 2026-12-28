@@ -56,7 +56,7 @@ Actions → Release AAB → Run workflow, или тег `v1.0.0`. Готовый
 | Данные шифруются при передаче? | Да |
 | Можно ли запросить удаление? | Нет: отчёты не связаны с человеком и хранятся 90 дней |
 | Есть ли аккаунты? | Нет |
-| App info and performance → Crash logs | собираются, не передаются третьим лицам, обязательны; цель: App functionality, Analytics |
+| App info and performance → Crash logs | собираются, не передаются третьим лицам, необязательны: их можно отключить в настройках; цель: App functionality, Analytics |
 | App info and performance → Diagnostics | то же |
 | Device or other IDs | то же: идентификатор установки Firebase |
 | App activity → App interactions | время открытия приложения: его собирает [Firebase sessions](https://firebase.google.com/docs/android/play-data-disclosure) внутри Crashlytics |

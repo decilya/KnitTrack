@@ -49,6 +49,12 @@ interface SettingsRepository {
     /** Сохраняет флаг «туториал показан». */
     suspend fun setEditTutorialShown(shown: Boolean): Result<Unit>
 
+    /** Разрешает ли пользователь отправлять отчёты об ошибках. В копию данных выбор не входит. */
+    val crashReportsEnabledFlow: Flow<Boolean>
+
+    /** Разрешает или запрещает отправлять отчёты об ошибках. */
+    suspend fun setCrashReportsEnabled(enabled: Boolean): Result<Unit>
+
     /** Просили ли уже оценить приложение. */
     val reviewRequestedFlow: Flow<Boolean>
 

@@ -64,6 +64,8 @@
     <string name="settings_counter">Счётчик</string>
     <string name="settings_haptics">Вибрация при прибавлении</string>
     <string name="settings_keep_screen_on">Не гасить экран на счётчике</string>
+    <string name="settings_privacy">Конфиденциальность</string>
+    <string name="settings_crash_reports">Отправлять отчёты об ошибках</string>
     <string name="settings_data">Данные</string>
     <string name="settings_export_data">Экспорт данных</string>
     <string name="settings_import_data">Импорт данных</string>

@@ -50,6 +50,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 PreferenceSections(state, viewModel::onAction)
+                PrivacySection(state.crashReportsEnabled, viewModel::onAction)
                 BackupSection(state, viewModel::onAction, showMessage)
                 HorizontalDivider(thickness = 0.5.dp)
                 AboutSection(links = aboutLinks(), onOpenFailed = { showMessage(R.string.about_open_failed) })
@@ -91,6 +92,17 @@ private fun PreferenceSections(state: SettingsContract.State, onAction: (Setting
     SettingsSection(title = stringResource(R.string.settings_pattern_editor)) {
         SwitchRow(R.string.settings_legend_add_button, state.legendAddButtonVisible) {
             onAction(SettingsContract.Action.ToggleLegendAddButton(it))
+        }
+    }
+    HorizontalDivider(thickness = 0.5.dp)
+}
+
+/** Что приложение отправляет в интернет. */
+@Composable
+private fun PrivacySection(crashReportsEnabled: Boolean, onAction: (SettingsContract.Action) -> Unit) {
+    SettingsSection(title = stringResource(R.string.settings_privacy)) {
+        SwitchRow(R.string.settings_crash_reports, crashReportsEnabled) {
+            onAction(SettingsContract.Action.ToggleCrashReports(it))
         }
     }
     HorizontalDivider(thickness = 0.5.dp)

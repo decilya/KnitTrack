@@ -35,7 +35,10 @@ object SettingsContract {
         val supportedLanguages: List<LanguageOption> = emptyList(),
 
         /** Видимость кнопки «Добавить» в LegendEditorSheet. */
-        val legendAddButtonVisible: Boolean = true
+        val legendAddButtonVisible: Boolean = true,
+
+        /** Разрешено ли отправлять отчёты об ошибках. */
+        val crashReportsEnabled: Boolean = true
     )
 
     /** Действия пользователя. */
@@ -48,6 +51,8 @@ object SettingsContract {
         data class ToggleKeepScreenOn(val enabled: Boolean) : Action()
         /** Показать или скрыть кнопку добавления в легенде. */
         data class ToggleLegendAddButton(val enabled: Boolean) : Action()
+        /** Разрешить или запретить отчёты об ошибках. */
+        data class ToggleCrashReports(val enabled: Boolean) : Action()
         /** Сменить язык. Экран пересоздаст MainActivity. */
         data class ChangeLanguage(val code: String) : Action()
         /** Экспортировать данные в поток. */

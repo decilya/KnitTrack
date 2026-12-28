@@ -64,7 +64,8 @@ class SettingsViewModel @Inject constructor(
                 settingsRepository.keepScreenOnFlow,
                 ::SettingsSnapshot
             )
-                .collect { snapshot ->
+                .combine(settingsRepository.crashReportsEnabledFlow, ::Pair)
+                .collect { (snapshot, crashReportsEnabled) ->
                     _state.update {
                         it.copy(
                             themeMode = snapshot.theme,
@@ -72,6 +73,7 @@ class SettingsViewModel @Inject constructor(
                             keepScreenOn = snapshot.keepScreenOn,
                             currentLanguage = snapshot.language,
                             legendAddButtonVisible = snapshot.legendAddButtonVisible,
+                            crashReportsEnabled = crashReportsEnabled,
                             isLoading = false
                         )
                     }
@@ -93,6 +95,9 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsContract.Action.ToggleLegendAddButton ->
                 persist("legend add button") { settingsRepository.setLegendAddButtonVisible(action.enabled) }
+
+            is SettingsContract.Action.ToggleCrashReports ->
+                persist("crash reports") { settingsRepository.setCrashReportsEnabled(action.enabled) }
 
             is SettingsContract.Action.ChangeLanguage ->
                 persist("language") { localeService.setLanguage(action.code) }

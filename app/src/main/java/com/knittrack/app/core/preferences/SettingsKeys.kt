@@ -21,6 +21,9 @@ object SettingsKeys {
     /** Показан ли одноразовый туториал Pattern Editor. */
     val EDIT_TUTORIAL_SHOWN = booleanPreferencesKey("edit_tutorial_shown")
 
+    /** Отправлять отчёты об ошибках, по умолчанию включено. */
+    val CRASH_REPORTS_ENABLED = booleanPreferencesKey("crash_reports_enabled")
+
     /** Просили ли уже оценить приложение. */
     val REVIEW_REQUESTED = booleanPreferencesKey("review_requested")
 
