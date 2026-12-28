@@ -16,6 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import kotlin.concurrent.thread
 import timber.log.Timber
 
 /**
@@ -55,6 +56,9 @@ class TimerServiceImplTest {
     private companion object {
         /** 2001-09-09, чтобы начало сессии отличалось от нуля. */
         const val INITIAL_WALL_MILLIS = 1_000_000_000_000L
+
+        /** Столько тик ждёт сброса; под замком сброс за это время не пройдёт. */
+        const val RESET_WAIT_MILLIS = 200L
     }
 
     private lateinit var timerManager: TimerServiceImpl
@@ -85,6 +89,25 @@ class TimerServiceImplTest {
                 timerManager.reset()
             }
         }
+
+    /** Сброс из другого потока посреди тика: время сброшенной сессии не возвращается на счётчик. */
+    @Test
+    fun lateTickDoesNotReviveResetSession() = runTimerTest {
+        timerManager.start()
+        advanceTimeBy(1L)
+        fakeTime.monotonic += 5_000L
+        val resetting = thread(start = false) { timerManager.reset() }
+        fakeTime.onRead = {
+            fakeTime.onRead = {}
+            resetting.start()
+            resetting.join(RESET_WAIT_MILLIS)
+        }
+
+        advanceTimeBy(1_000L)
+        resetting.join()
+
+        assertEquals(0L, timerManager.elapsedTime.value)
+    }
 
     // Старт
 

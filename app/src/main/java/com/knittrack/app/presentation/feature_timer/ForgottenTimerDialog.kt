@@ -8,7 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,7 +20,7 @@ import com.knittrack.app.presentation.common.DurationForm
 /** Таймер шёл очень долго: перед сохранением предлагает поправить время [measured]. */
 @Composable
 internal fun ForgottenTimerDialog(measured: Duration, onIntent: (TimerContract.Intent) -> Unit) {
-    var form by remember(measured) { mutableStateOf(DurationForm.of(measured)) }
+    var form by rememberSaveable(measured) { mutableStateOf(DurationForm.of(measured)) }
     val duration = form.toDuration(measured)
     AlertDialog(
         onDismissRequest = { onIntent(TimerContract.Intent.PostponeSaving) },

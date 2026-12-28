@@ -8,7 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,9 +24,9 @@ import com.knittrack.app.presentation.common.toNumberIn
 /** Правка времени и рядов сохранённой сессии; удаление переспрашивает. */
 @Composable
 internal fun SessionEditor(session: Session, onAction: (StatsContract.Action) -> Unit) {
-    var time by remember(session) { mutableStateOf(DurationForm.of(session.durationSeconds)) }
-    var rowsText by remember(session) { mutableStateOf("${session.rowCount.value}") }
-    var isDeleting by remember(session) { mutableStateOf(false) }
+    var time by rememberSaveable(session) { mutableStateOf(DurationForm.of(session.durationSeconds)) }
+    var rowsText by rememberSaveable(session) { mutableStateOf("${session.rowCount.value}") }
+    var isDeleting by rememberSaveable(session) { mutableStateOf(false) }
     val duration = time.toDuration(session.durationSeconds)
     val rows = rowsText.toNumberIn(0L..MAX_ROWS)?.let { RowCount.create(it.toInt()) }
 

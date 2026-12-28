@@ -30,7 +30,7 @@ internal fun SwatchSection(state: CraftCardContract.State, onEdit: EditCard) {
     val stitches = state.category.cardTexts.stitches
     val isWashed = state.category.isElastic
     SectionTitle(R.string.card_swatch, if (isWashed) R.string.card_swatch_hint_wash else R.string.card_swatch_hint)
-    NumberField(form.swatchSide, R.string.card_swatch_side, Modifier.fillMaxWidth()) { text ->
+    AmountField(form.swatchSide, R.string.card_swatch_side, Modifier.fillMaxWidth()) { text ->
         onEdit { it.copy(swatchSide = text) }
     }
     if (isWashed) Text(stringResource(R.string.card_before_wash), style = MaterialTheme.typography.labelLarge)
@@ -46,8 +46,8 @@ internal fun SwatchSection(state: CraftCardContract.State, onEdit: EditCard) {
 @Composable
 private fun GaugeRow(@StringRes stitches: Int, gauge: GaugeForm, onEdit: ((GaugeForm) -> GaugeForm) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        NumberField(gauge.stitches, stitches, Modifier.weight(1f)) { text -> onEdit { it.copy(stitches = text) } }
-        NumberField(gauge.rows, R.string.card_rows, Modifier.weight(1f)) { text -> onEdit { it.copy(rows = text) } }
+        AmountField(gauge.stitches, stitches, Modifier.weight(1f)) { text -> onEdit { it.copy(stitches = text) } }
+        AmountField(gauge.rows, R.string.card_rows, Modifier.weight(1f)) { text -> onEdit { it.copy(rows = text) } }
     }
 }
 
@@ -69,7 +69,7 @@ private val MULTIPLE_PRESETS = listOf(
 internal fun StretchSection(stretch: String, onChange: (String) -> Unit) {
     SectionTitle(R.string.card_stretch, R.string.card_stretch_hint)
     ChoiceRow(STRETCH_PRESETS, stretch, onChange)
-    NumberField(stretch, R.string.card_stretch_percent, Modifier.fillMaxWidth(), CardForm::isStretchValid, onChange)
+    AmountField(stretch, R.string.card_stretch_percent, Modifier.fillMaxWidth(), CardForm::isStretchValid, onChange)
 }
 
 /** Кратность: число для узора, а у вязаного ещё и готовые варианты для резинки. */
@@ -77,7 +77,7 @@ internal fun StretchSection(stretch: String, onChange: (String) -> Unit) {
 internal fun MultipleSection(multiple: String, hasRibbing: Boolean, onChange: (String) -> Unit) {
     SectionTitle(R.string.card_multiple, R.string.card_multiple_hint)
     if (hasRibbing) ChoiceRow(MULTIPLE_PRESETS, multiple, onChange)
-    NumberField(multiple, R.string.card_multiple_number, Modifier.fillMaxWidth(), CardForm::isMultipleValid, onChange)
+    AmountField(multiple, R.string.card_multiple_number, Modifier.fillMaxWidth(), CardForm::isMultipleValid, onChange)
 }
 
 private val HEELS = listOf(
@@ -135,9 +135,9 @@ internal fun ResultText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Поле с числом; непонятное число подсвечено. */
+/** Поле с мерой, бывает дробной; непонятное число подсвечено. */
 @Composable
-internal fun NumberField(
+internal fun AmountField(
     value: String,
     @StringRes label: Int,
     modifier: Modifier = Modifier,

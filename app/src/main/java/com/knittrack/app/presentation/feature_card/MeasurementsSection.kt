@@ -76,7 +76,7 @@ private fun MeasurementCard(
                     singleLine = true,
                     modifier = Modifier.weight(NAME_WEIGHT)
                 )
-                NumberField(measurement.centimeters, R.string.measure_cm, Modifier.weight(1f)) {
+                AmountField(measurement.centimeters, R.string.measure_cm, Modifier.weight(1f)) {
                     onChange(measurement.copy(centimeters = it))
                 }
                 IconButton(onClick = onDelete) {

@@ -93,7 +93,7 @@ adb не в PATH. Эмулятор запускать через Android Studio,
 
 ## Тесты
 
-519 unit-тестов (JUnit 4, MockK, Robolectric), включая DAO, проверки базы и экраны Compose.
+515 unit-тестов (JUnit 4, MockK, Robolectric), включая DAO, проверки базы и экраны Compose.
 
     .\gradlew.bat clean test
 

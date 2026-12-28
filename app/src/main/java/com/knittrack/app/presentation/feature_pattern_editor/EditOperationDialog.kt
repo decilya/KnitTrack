@@ -12,7 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,6 +24,7 @@ import com.knittrack.app.domain.entity.Symbol
 import com.knittrack.app.presentation.common.DeleteDialog
 import com.knittrack.app.presentation.common.NumberField
 import com.knittrack.app.presentation.common.SymbolChips
+import java.io.Serializable
 
 private val HEX_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
 
@@ -33,7 +34,7 @@ private data class OperationForm(
     val columnSpan: String,
     val rowSpan: String,
     val colorHex: String
-) {
+) : Serializable {
     val isColorValid: Boolean get() = colorHex.isBlank() || HEX_PATTERN.matches(colorHex)
     val isColumnSpanValid: Boolean get() = isSpanValid(columnSpan)
     val isRowSpanValid: Boolean get() = isSpanValid(rowSpan)
@@ -60,8 +61,8 @@ fun EditOperationDialog(
     onUpdate: (symbolCode: String, newColumnSpan: Span?, newRowSpan: Span?, newColorHex: String?) -> Unit,
     onDelete: () -> Unit
 ) {
-    var form by remember { mutableStateOf(operation.toForm()) }
-    var isDeleting by remember { mutableStateOf(false) }
+    var form by rememberSaveable { mutableStateOf(operation.toForm()) }
+    var isDeleting by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pattern_editor_edit_operation_title)) },

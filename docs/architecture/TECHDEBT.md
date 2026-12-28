@@ -576,6 +576,6 @@ overlap detection, iteration order), затем для каждой реализ
 
 - [x] **P3 (infra):** Обновление стека до Kotlin 2 (K2 Compiler). **Закрыто 26.12.2026** (Kotlin 2.4.21). Требует синхронного обновления Compose Compiler, KSP, Hilt и Firebase BoM (до 34+). Несет риски регрессии.
 - [ ] **P3 (ci):** Настроить передачу `google-services.json` в CI (решение владельца: секрет репозитория в base64, Crashlytics не отключать; сейчас используется `missingGoogleServicesStrategy = WARN`).
-- [x] **P1 (CI):** Добавлен `assembleDebugAndroidTest` в workflow (чтобы androidTest не гнил). **(Закрыто 16.11.2026)**
+- [x] **P1 (CI):** Добавлен `assembleDebugAndroidTest` в workflow (чтобы androidTest не гнил). **(Закрыто 16.11.2026)** Убран 28.12.2026: папки androidTest больше нет.
 - [x] **P1 (targetSdk):** Обновлен до 35, включен `enableEdgeToEdge`, `TimerScreen` обернут в `systemBarsPadding`. **(Закрыто 16.11.2026)**
 - [x] **P1 (Canvas):** Добавлена отрисовка глифов символов на Canvas (было: только прямоугольники). **(Закрыто 16.11.2026)**

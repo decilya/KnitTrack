@@ -14,7 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -70,11 +70,11 @@ internal fun CreatePatternDialog(
     onDismiss: () -> Unit,
     onCreate: (CreatePatternParams) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var rowCountText by remember { mutableStateOf("1") }
-    var technique by remember { mutableStateOf(Technique.KNITTING) }
-    var direction by remember { mutableStateOf(PatternDirection.ALTERNATING) }
-    var error by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var rowCountText by rememberSaveable { mutableStateOf("1") }
+    var technique by rememberSaveable { mutableStateOf(Technique.KNITTING) }
+    var direction by rememberSaveable { mutableStateOf(PatternDirection.ALTERNATING) }
+    var error by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pattern_editor_create_title)) },

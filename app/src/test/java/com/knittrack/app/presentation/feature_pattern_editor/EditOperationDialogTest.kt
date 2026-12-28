@@ -1,10 +1,12 @@
 package com.knittrack.app.presentation.feature_pattern_editor
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,8 +37,8 @@ class EditOperationDialogTest : ComposeUiTestBase() {
     private val symbol =
         Symbol(code = "K", displayName = "Лицевая", textGlyph = "V", category = SymbolCategory.STANDARD)
 
-    private fun showDialog() {
-        composeRule.setContent {
+    private fun showDialog(setContent: (@Composable () -> Unit) -> Unit = composeRule::setContent) {
+        setContent {
             ok = stringResource(R.string.pattern_editor_ok)
             colorError = stringResource(R.string.pattern_editor_edit_operation_color_invalid)
             red = stringResource(R.string.color_red)
@@ -65,6 +67,19 @@ class EditOperationDialogTest : ComposeUiTestBase() {
         composeRule.onNodeWithText(ok).performClick()
 
         assertEquals(listOf("K:null:null:null"), events)
+    }
+
+    /** Поворот экрана не стирает набранное. */
+    @Test
+    fun rotationKeepsInput() {
+        val screen = StateRestorationTester(composeRule)
+        showDialog(screen::setContent)
+        field(0).performTextInput("2")
+
+        screen.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText(ok).performClick()
+
+        assertEquals(listOf("K:2:null:null"), events)
     }
 
     /** Готовый цвет назван словом: на слух кружки иначе не различить. */

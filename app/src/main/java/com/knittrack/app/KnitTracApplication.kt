@@ -3,13 +3,11 @@ package com.knittrack.app
 import android.app.Application
 import android.content.res.Configuration
 import com.knittrack.app.core.localization.LocaleService
-import com.knittrack.app.core.logging.FileLoggingTree
 import com.knittrack.app.data.local.StarterPatternTranslator
 import com.knittrack.app.platform.crash.CrashReports
 import com.knittrack.app.platform.crash.CrashlyticsTree
 import com.knittrack.app.platform.notification.TimerNotifier
 import dagger.hilt.android.HiltAndroidApp
-import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,18 +20,8 @@ import timber.log.Timber
 /**
  * Точка входа приложения.
  *
- * Инициализация языка запускается асинхронно в [applicationScope] — это
- * заменяет прежний `runBlocking`, который подвешивал главный поток на время
- * чтения DataStore (~50ms) и создавал jank на старте.
- *
- * Диспетчер [Dispatchers.Default]: инициализация локали не требует Main.
- * Чтение DataStore уходит на IO внутри самой библиотеки, мутация
- * Configuration и Locale.setDefault — потокобезопасны. Main-поток остаётся
- * свободным для первого кадра.
- *
- * Гарантия корректного первого кадра обеспечивается на уровне UI:
- * [com.knittrack.app.MainActivity] удерживает splash-экран, пока
- * не известен [LocaleService.language].
+ * Язык читается в фоне, чтобы не задерживать запуск; до тех пор
+ * [com.knittrack.app.MainActivity] держит заставку.
  */
 @HiltAndroidApp
 class KnitTracApplication : Application() {
@@ -50,16 +38,7 @@ class KnitTracApplication : Application() {
     @Inject
     lateinit var crashReports: CrashReports
 
-    /**
-     * Долгоживущий scope приложения. Не отменяется — живёт весь жизненный цикл
-     * процесса. SupervisorJob — чтобы падение одного дочернего корутина не
-     * отменяло остальные.
-     *
-     * Диспетчер [Dispatchers.Default], а не [Dispatchers.Main]: scope
-     * предназначен для фоновой инициализации, ничего UI-специфичного здесь
-     * быть не должно. Если в будущем понадобится Main — конкретная задача
-     * должна явно указать его через launch(Dispatchers.Main).
-     */
+    /** Живёт, пока жив процесс; сбой одной задачи не отменяет остальные. */
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -68,9 +47,6 @@ class KnitTracApplication : Application() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         } else {
-            // В release DebugTree недоступен — plant file-logger, иначе
-            // все вызовы Timber.e превращаются в no-op.
-            Timber.plant(FileLoggingTree(File(filesDir, "logs")))
             Timber.plant(CrashlyticsTree())
         }
 

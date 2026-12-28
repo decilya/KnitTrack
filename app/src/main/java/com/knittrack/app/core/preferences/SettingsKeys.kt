@@ -27,10 +27,7 @@ object SettingsKeys {
     /** Просили ли уже оценить приложение. */
     val REVIEW_REQUESTED = booleanPreferencesKey("review_requested")
 
-    /**
-     * Состояние таймера для персистентности (P2 таймер-персистентность).
-     * Строковое имя [com.knittrack.app.domain.service.TimerState.name].
-     */
+    /** Состояние таймера: [com.knittrack.app.domain.service.TimerState.name]. */
     val TIMER_STATE = stringPreferencesKey("timer_state")
 
     /** Wall clock (Unix epoch) старта сессии. */

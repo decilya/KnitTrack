@@ -23,7 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +59,7 @@ data class LegendEditorCallbacks(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LegendEditorSheet(pattern: Pattern, showAddButton: Boolean, callbacks: LegendEditorCallbacks) {
-    var isAdding by remember { mutableStateOf(false) }
+    var isAdding by rememberSaveable { mutableStateOf(false) }
     if (isAdding) {
         AddSymbolDialog(
             onDismiss = { isAdding = false },

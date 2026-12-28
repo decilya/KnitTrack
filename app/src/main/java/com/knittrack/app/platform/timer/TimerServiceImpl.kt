@@ -57,6 +57,9 @@ class TimerServiceImpl @Inject constructor(
 
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
 
+    /** Смены сессии и тики идут по одному: иначе запоздалый тик вернул бы время сброшенной сессии. */
+    private val sessionLock = Any()
+
     /** Записи идут по одной, и каждая берёт свежее [session]: поздняя не вернёт сброшенную сессию. */
     private val persistLock = Mutex()
 
@@ -64,8 +67,11 @@ class TimerServiceImpl @Inject constructor(
         scope.launch { restore() }
     }
 
-    override fun start() {
-        if (job?.isActive == true) return
+    override fun start() = synchronized(sessionLock) {
+        if (job?.isActive != true) run()
+    }
+
+    private fun run() {
         val now = readClock()
         val started = session?.measured(now, TimerState.RUNNING)
             ?: TimerSnapshot(TimerState.RUNNING, now.wallClock, elapsedMillis = 0L, measuredAt = now)
@@ -75,15 +81,18 @@ class TimerServiceImpl @Inject constructor(
     }
 
     /** Ставит на паузу. Остановленный или уже стоящий таймер не меняется. */
-    override fun pause() {
-        val running = session?.takeIf { it.state == TimerState.RUNNING } ?: return
+    override fun pause() = synchronized(sessionLock) {
+        session?.takeIf { it.state == TimerState.RUNNING }?.let(::pause) ?: Unit
+    }
+
+    private fun pause(running: TimerSnapshot) {
         job?.cancel()
         val now = readClock()
         show(running.measured(now, TimerState.PAUSED), now)
         scope.launch { persist() }
     }
 
-    override fun reset() {
+    override fun reset(): Unit = synchronized(sessionLock) {
         job?.cancel()
         session = null
         _state.value = TimerState.IDLE
@@ -110,25 +119,34 @@ class TimerServiceImpl @Inject constructor(
         job = scope.launch {
             var ticks = 0
             while (isActive) {
-                session?.let { _elapsedTime.value = it.elapsedAt(readClock()) / MILLIS_IN_SECOND }
+                tick()
                 delay(MILLIS_IN_SECOND)
                 if (++ticks % TICKS_BETWEEN_SAVES == 0) persist()
             }
         }
     }
 
-    /** Поднимает сохранённую сессию, если за это время не начали новую. */
+    private fun tick() = synchronized(sessionLock) {
+        session?.let { _elapsedTime.value = it.elapsedAt(readClock()) / MILLIS_IN_SECOND }
+    }
+
     private suspend fun restore() {
         try {
             val saved = snapshotRepository.find() ?: return
-            if (session != null) return
+            resume(saved)
+            if (session != saved) persist()
+        } finally {
+            _isRestored.value = true
+        }
+    }
+
+    /** Поднимает сохранённую сессию, если за это время не начали новую. */
+    private fun resume(saved: TimerSnapshot) = synchronized(sessionLock) {
+        if (session == null) {
             val now = readClock()
             val restored = saved.restored(now)
             show(restored, now)
-            if (restored != saved) persist()
             if (restored.state == TimerState.RUNNING) startTicking()
-        } finally {
-            _isRestored.value = true
         }
     }
 

@@ -26,7 +26,7 @@
 
 | Слой | Пакеты | Содержимое |
 |---|---|---|
-| Core | core/base, core/common, core/di, core/localization, core/logging, core/preferences | Result, AppError, ErrorCode, ErrorMapper, AppErrorMapper, ErrorStringProvider, SyncStatus, TimeProvider, BaseUseCase, BaseFlowUseCase, LocaleService, FileLoggingTree, SettingsKeys, DI-квалификаторы |
+| Core | core/base, core/common, core/di, core/localization, core/preferences | Result, AppError, ErrorCode, ErrorMapper, AppErrorMapper, ErrorStringProvider, SyncStatus, TimeProvider, BaseUseCase, BaseFlowUseCase, LocaleService, SettingsKeys, DI-квалификаторы |
 | Domain | domain/entity, domain/model, domain/service, domain/repository | Value Objects, агрегаты, Params, UseCase/Service, интерфейсы репозиториев |
 | Data | data/repository, data/mapper, data/local, data/dto, data/di | *RepositoryImpl, мапперы Entity/Dto <-> Domain, Room (DAO, Entity, AppDatabase, DatabaseSchema), DTO бэкапа |
 | Platform | platform/timer, platform/notification, platform/di | Android-адаптеры: SystemTimeProvider, уведомление таймера (TimerNotifier) |
