@@ -22,6 +22,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -356,7 +357,10 @@ class TimerViewModel @Inject constructor(
         storeSession(duration, afterConfirmedSave)
     }
 
-    /** Записывает сессию с временем [duration]; [TimerContract.State.isSaving] ставится до запуска корутины. */
+    /**
+     * Записывает сессию с временем [duration]; [TimerContract.State.isSaving] ставится до запуска корутины.
+     * Уход с экрана не разрывает запись и сброс: иначе та же сессия осталась бы на счётчике и записалась бы дважды.
+     */
     private fun storeSession(duration: Duration, afterSaved: () -> Unit) {
         val currentState = _state.value
         if (currentState.isSaving) return
@@ -376,7 +380,11 @@ class TimerViewModel @Inject constructor(
                     duration = duration,
                     rowCount = RowCount.createOrDefault(currentState.rowCount)
                 )
-                handleSessionResult(sessionCoordinator.saveSession(params), afterSaved)
+                val saved = withContext(NonCancellable) {
+                    sessionCoordinator.saveSession(params).also { if (it is Result.Success) resetSession() }
+                }
+                ensureActive()
+                handleSessionResult(saved, afterSaved)
             } finally {
                 _state.update { it.copy(isSaving = false) }
             }
@@ -387,7 +395,6 @@ class TimerViewModel @Inject constructor(
         when (result) {
             is Result.Success -> {
                 _effect.send(TimerContract.Effect.SessionSaved)
-                resetSession()
                 afterSaved()
             }
             is Result.Error -> {

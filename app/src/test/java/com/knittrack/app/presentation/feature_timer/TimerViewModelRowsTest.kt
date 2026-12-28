@@ -1,6 +1,7 @@
 package com.knittrack.app.presentation.feature_timer
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.knittrack.app.R
 import com.knittrack.app.core.common.AppError
 import com.knittrack.app.core.common.ErrorCode
@@ -41,6 +42,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -259,6 +261,25 @@ class TimerViewModelRowsTest {
 
         assertEquals(20, viewModel.state.value.knittedRows)
         assertEquals(emptyList<MoveChartRowParams>(), moves)
+    }
+
+    /** Ушли с экрана во время записи: сохранённая сессия всё равно сбрасывается и не запишется второй раз. */
+    @Test
+    fun savedSessionIsResetAfterLeaving() = runTest {
+        val written = CompletableDeferred<Unit>()
+        coEvery { session.saveSession(any()) } coAnswers {
+            written.await()
+            Result.Success(SessionId.create(1L))
+        }
+        val viewModel = viewModel()
+        viewModel.onIntent(Intent.IncrementRow)
+        viewModel.onIntent(Intent.SaveSession)
+
+        viewModel.viewModelScope.cancel()
+        written.complete(Unit)
+
+        coVerify(exactly = 1) { session.reset() }
+        verify(exactly = 0) { session.start() }
     }
 
     /** Окно оценки открывается после «Сохранить», когда пришло время. */
